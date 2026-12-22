@@ -1,18 +1,66 @@
-# Finny Animation v1
+# Drawarium
 
-Applies on top of Finny v7. Only two files change:
+Draw a fish on paper, scan it, and watch it swim in a 3D aquarium on the TV.
 
-- `apps/web/src/components/Fish3D/Fish3DPreview.tsx`
-- `apps/web/src/components/Fish3D/createFinny3DModel.ts`
+Drawarium is a family aquarium filled with the fish you make. Draw one on screen or photograph a paper drawing, and it joins a live tank that every connected screen shares.
 
-Adds gentle tail wag, pectoral fin flutter, float and sway, and a periodic blink. Other species' animation is unchanged. No backend changes or premium locking.
+**Status:** personal project, nearly finished.
 
-From repository root:
+## What it does
 
-```sh
-unzip -o ~/Downloads/finny-animation-v1.zip
-pnpm exec prettier --write apps/web/src/components/Fish3D/Fish3DPreview.tsx apps/web/src/components/Fish3D/createFinny3DModel.ts
-pnpm --filter @aquarium/web typecheck && pnpm --filter @aquarium/web build
+- **Scan:** finds the fish in a photo and removes the paper around it. White details inside the outline, such as eyes, stay.
+- **Draw:** create a fish in the browser. An iPhone app is in progress and is not in this repository yet.
+- **Swim:** a 3D tank in Three.js. Fish cruise, idle, turn and chase food.
+- **Share:** pair a TV with a QR code. The owner can pause or revoke each display.
+
+## How it is built
+
+| Part                       | Technology                                      |
+| -------------------------- | ----------------------------------------------- |
+| `apps/web`                 | React, Vite, Three.js                           |
+| `apps/api`                 | Fastify, Socket.IO, Better Auth                 |
+| `packages/database`        | PostgreSQL, Prisma                              |
+| `packages/aquarium-engine` | How fish move, separate from how they are drawn |
+| `packages/drawing`         | Shared drawing tools                            |
+| `packages/types`           | Shared types                                    |
+
+### Decisions worth knowing
+
+- **The scan fills inward from the edges** of the photo and stops at the drawn outline. Removing everything white would be simpler, but it would erase the eyes.
+- **A bad scan fails with advice.** If there is no clear outline, the app explains how to retake the photo.
+- **A TV has its own session.** It never holds the owner's login.
+
+## Run it locally
+
+You need Node.js 24, pnpm 10 and Docker.
+
+```bash
+pnpm install
+docker compose up -d
 ```
 
-Test in Create Fish > 3D > Finny. Blink repeats every 4.7 seconds. No browser build has been run here.
+Create `packages/database/.env` and `apps/api/.env` with the local database address:
+
+```
+DATABASE_URL=postgresql://aquarium:aquarium_dev@localhost:5434/aquarium
+```
+
+Then prepare the database and start everything:
+
+```bash
+pnpm --filter @aquarium/database db:generate
+pnpm --filter @aquarium/database db:deploy
+pnpm dev
+```
+
+The API listens on port 3001.
+
+## Checks
+
+```bash
+pnpm test
+pnpm typecheck
+pnpm build
+```
+
+GitHub Actions checks formatting, types, unit tests and the web build on every pull request.
