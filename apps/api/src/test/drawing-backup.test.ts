@@ -24,6 +24,11 @@ let failing = false;
 let server: Server;
 let directory: string;
 
+const fish = (paintKey: string, createdAt = '2027-01-01') => ({
+  paintKey,
+  createdAt: new Date(createdAt),
+});
+
 async function load() {
   vi.resetModules();
   return {
@@ -121,7 +126,7 @@ describe('copying older drawings to the bucket', () => {
   it('copies only what the bucket lacks and keeps the disk as it was', async () => {
     await writeFile(join(directory, key), drawing);
     objects.set(otherKey, drawing);
-    mocks.findMany.mockResolvedValue([{ paintKey: key }, { paintKey: otherKey }]);
+    mocks.findMany.mockResolvedValue([fish(key), fish(otherKey)]);
 
     await (await load()).syncDrawingsToBucket(logger);
 
@@ -135,7 +140,7 @@ describe('copying older drawings to the bucket', () => {
 
   it('does not keep a copy of a fish deleted during the sync', async () => {
     await writeFile(join(directory, key), drawing);
-    mocks.findMany.mockResolvedValue([{ paintKey: key }]);
+    mocks.findMany.mockResolvedValue([fish(key)]);
     mocks.count.mockResolvedValue(0);
 
     await (await load()).syncDrawingsToBucket(logger);
@@ -143,7 +148,7 @@ describe('copying older drawings to the bucket', () => {
   });
 
   it('reports drawings missing everywhere and goes on after a failure', async () => {
-    mocks.findMany.mockResolvedValue([{ paintKey: key }]);
+    mocks.findMany.mockResolvedValue([fish(key)]);
     const { syncDrawingsToBucket } = await load();
 
     await syncDrawingsToBucket(logger);
@@ -158,5 +163,19 @@ describe('copying older drawings to the bucket', () => {
       { total: 1, copied: 0, missing: 0, failed: 1 },
       expect.any(String),
     );
+  });
+
+  it('alerts about a newly lost drawing, not one lost before there were copies', async () => {
+    const { syncDrawingsToBucket } = await load();
+    const report = vi.fn();
+    (await import('../lib/error-alerts.js')).startErrorAlerts({ log: report });
+
+    mocks.findMany.mockResolvedValue([fish(key, '2026-12-01')]);
+    await syncDrawingsToBucket(logger);
+    expect(report).not.toHaveBeenCalled();
+
+    mocks.findMany.mockResolvedValue([fish(key)]);
+    await syncDrawingsToBucket(logger);
+    expect(report).toHaveBeenCalledOnce();
   });
 });
