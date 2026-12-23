@@ -4,6 +4,9 @@ import { prisma } from '@aquarium/database';
 import { reportServerError } from './error-alerts.js';
 import { drawingBucket, readTextureFromDisk, TEXTURE_KEY_PATTERN } from './texture-storage.js';
 
+/** Some drawings were lost before there was a second copy. Only a new loss is worth an alert. */
+const COPIES_SINCE = new Date('2026-12-23T06:00:00Z');
+
 const SYNC_INTERVAL_MS = 24 * 60 * 60 * 1000;
 
 /**
@@ -16,12 +19,12 @@ export async function syncDrawingsToBucket(log: FastifyBaseLogger) {
 
   const fish = await prisma.fish.findMany({
     where: { paintKey: { not: null } },
-    select: { paintKey: true },
+    select: { paintKey: true, createdAt: true },
   });
 
   const result = { total: 0, copied: 0, missing: 0, failed: 0 };
 
-  for (const { paintKey } of fish) {
+  for (const { paintKey, createdAt } of fish) {
     if (!paintKey || !TEXTURE_KEY_PATTERN.test(paintKey)) continue;
     result.total += 1;
 
@@ -43,10 +46,12 @@ export async function syncDrawingsToBucket(log: FastifyBaseLogger) {
       } else if (!data) {
         result.missing += 1;
         log.warn({ paintKey }, 'Fish texture is missing from both the disk and the bucket');
-        reportServerError(
-          new Error('A drawing is missing from the disk and the bucket'),
-          'drawing copies',
-        );
+        if (createdAt >= COPIES_SINCE) {
+          reportServerError(
+            new Error('A drawing is missing from the disk and the bucket'),
+            'drawing copies',
+          );
+        }
       }
     } catch (error) {
       result.failed += 1;
