@@ -46,6 +46,9 @@ export async function fetchPublishedThemes(): Promise<readonly AquariumTheme[]> 
       appearance,
     });
   }
+  // Nothing is published yet: offer every built-in theme.
+  if (themes.length === 0) return supportedThemes;
+
   const missing = supportedThemes.filter(
     (theme) => theme.alwaysAvailable && !themes.some(({ id }) => id === theme.id),
   );
