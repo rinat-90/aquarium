@@ -3,6 +3,7 @@ import * as THREE from 'three';
 
 import type { FishSpeciesId } from '../../config/fishSpecies';
 import { createFishModel } from '../Fish3D/createFishModel';
+import { Skeleton } from '../ui/Skeleton';
 
 type Props = {
   species: FishSpeciesId;
@@ -100,6 +101,6 @@ export function FishListThumbnail(props: Props) {
   return image ? (
     <img className="fish-panel__image" src={image} alt="" aria-hidden="true" />
   ) : (
-    <span className="fish-panel__thumbnail-placeholder" />
+    <Skeleton shape="round" className="fish-panel__thumbnail-placeholder" />
   );
 }

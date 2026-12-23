@@ -8,6 +8,7 @@ import { apiFishCredit } from '../../lib/fish-credit';
 import { AlbumFishDetails } from './AlbumFishDetails';
 import { AlbumPicture } from './AlbumPicture';
 
+import { AlbumSkeleton } from '../../components/skeletons/PageSkeletons';
 import './AlbumPage.css';
 
 const FILTERS = [
@@ -76,9 +77,7 @@ export function AlbumPage() {
           {error}
         </p>
       ) : !album ? (
-        <p className="page-note" role="status">
-          Opening the album…
-        </p>
+        <AlbumSkeleton />
       ) : fish.length === 0 ? (
         <section className="album-empty">
           <h2>The first page is waiting</h2>

@@ -1,7 +1,10 @@
 import { Icon } from '../ui/Icon';
+import { Skeleton } from '../ui/Skeleton';
 import './AquariumHUD.css';
 
 type AquariumHUDProps = {
+  /** The name and the fish are not known yet. */
+  loading: boolean;
   name: string;
   fishCount: number;
   feedCooldownSeconds: number;
@@ -19,6 +22,7 @@ type AquariumHUDProps = {
 };
 
 export function AquariumHUD({
+  loading,
   name,
   fishCount,
   feedCooldownSeconds,
@@ -47,8 +51,16 @@ export function AquariumHUD({
         </button>
 
         <div className="aquarium-hud__title">
-          <strong>{name}</strong>
-          <span>{fishCount} fish</span>
+          {loading ? (
+            <strong>
+              <Skeleton shape="text" width="8em" />
+            </strong>
+          ) : (
+            <>
+              <strong>{name}</strong>
+              <span>{fishCount} fish</span>
+            </>
+          )}
         </div>
 
         <button

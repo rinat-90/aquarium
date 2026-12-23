@@ -45,6 +45,7 @@
 
 /* The drawings lie on paper, as they did when they were made. */
 .album-sheet {
+  position: relative;
   display: grid;
   place-items: center;
   width: 100%;
@@ -65,6 +66,11 @@
   min-height: 0;
   padding: 0;
   object-fit: contain;
+}
+/* Light passing over the still empty paper. */
+.album-sheet__loading {
+  position: absolute;
+  inset: 0;
 }
 /* These two pictures of 3D fish have wide empty edges. */
 .album-sheet__model,

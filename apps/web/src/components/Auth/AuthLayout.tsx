@@ -1,8 +1,9 @@
 import { Suspense, useState, type CSSProperties } from 'react';
-import { Link, Outlet } from 'react-router';
+import { Link, Outlet, useLocation } from 'react-router';
 import { readFirstFish } from '../../lib/first-fish';
 import { RESIDENTS, visitorFish } from '../WelcomeTank/welcomeFish';
 import { WelcomeTank } from '../WelcomeTank/WelcomeTank';
+import { AuthFormSkeleton } from '../skeletons/PageSkeletons';
 import '../ui/ui.css';
 import './AuthScreen.css';
 
@@ -20,6 +21,7 @@ const FISH_PLACES: CSSProperties[] = [
  * One layout for all of them, so the aquarium swims on from page to page.
  */
 export function AuthLayout() {
+  const { pathname } = useLocation();
   // The fish drawn on the landing page swims here too.
   const [fish] = useState(() => {
     const drawn = readFirstFish();
@@ -36,13 +38,7 @@ export function AuthLayout() {
           <Link className="auth-logo" to="/">
             <img src="/drawarium-header.webp" alt="Drawarium" width={720} height={195} />
           </Link>
-          <Suspense
-            fallback={
-              <p className="auth-lead" role="status">
-                Loading…
-              </p>
-            }
-          >
+          <Suspense fallback={<AuthFormSkeleton pathname={pathname} />}>
             <Outlet />
           </Suspense>
         </div>

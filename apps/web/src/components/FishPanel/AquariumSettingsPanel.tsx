@@ -7,6 +7,7 @@ import { Button } from '../ui/Button';
 import { ConfirmModal } from '../ui/ConfirmModal';
 import { Icon } from '../ui/Icon';
 import { SwitchRow } from '../ui/SwitchRow';
+import { Skeleton } from '../ui/Skeleton';
 import '../FishPanel/FishPanel.css';
 import './AquariumSettingsPanel.css';
 
@@ -288,7 +289,14 @@ export function AquariumSettingsPanel({
           <section className="fish-panel__section">
             <h3>TV</h3>
             <p className={broadcastStatus === 'live' ? 'aquarium-settings__live' : undefined}>
-              {BROADCAST_TEXT[broadcastStatus]}
+              {broadcastStatus === 'loading' ? (
+                <>
+                  <span className="ui-visually-hidden">{BROADCAST_TEXT.loading}</span>
+                  <Skeleton shape="text" width="12em" />
+                </>
+              ) : (
+                BROADCAST_TEXT[broadcastStatus]
+              )}
             </p>
             {broadcastKnown && broadcastStatus !== 'offline' && (
               <>

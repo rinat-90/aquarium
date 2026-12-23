@@ -7,6 +7,7 @@ import { authClient } from '../../lib/auth-client';
 import { loginPath, signupPath } from '../../lib/safe-redirect';
 
 import { AquariumWindow } from '../../components/AquariumWindow/AquariumWindow';
+import { TvChoicesSkeleton } from '../../components/skeletons/PageSkeletons';
 import '../../components/ui/ui.css';
 import '../TvManagerPage/TvManagerPage.css';
 import './TvPairPage.css';
@@ -85,7 +86,7 @@ export function TvPairPage() {
             </Link>
           </>
         ) : loading ? (
-          <p role="status">Checking your account…</p>
+          <TvChoicesSkeleton />
         ) : needsLogin ? (
           <>
             <p>Sign in to show your aquarium on this TV, or create one for free.</p>

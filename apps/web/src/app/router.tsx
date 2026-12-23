@@ -89,6 +89,7 @@ import {
   preloadPageFor,
 } from './page-loaders';
 import { ProtectedRoute } from './ProtectedRoute';
+import { RouteSkeleton } from './RouteSkeleton';
 
 function OldEditorRedirect() {
   const { id = '' } = useParams<{ id: string }>();
@@ -97,17 +98,7 @@ function OldEditorRedirect() {
 
 // A page-specific boundary keeps a failed or slow chunk from blanking the app.
 function lazyPage(page: ReactNode) {
-  return (
-    <Suspense
-      fallback={
-        <div role="status" className="page-loading">
-          Loading…
-        </div>
-      }
-    >
-      {page}
-    </Suspense>
-  );
+  return <Suspense fallback={<RouteSkeleton />}>{page}</Suspense>;
 }
 
 // Fetch the page's code while the session check is still running.
@@ -116,12 +107,7 @@ preloadPageFor(window.location.pathname);
 const routes: RouteObject[] = [
   {
     path: '/',
-    // A visitor should see the aquarium first, not the word "Loading".
-    element: (
-      <Suspense fallback={null}>
-        <LandingPage />
-      </Suspense>
-    ),
+    element: lazyPage(<LandingPage />),
   },
 
   // Authentication. The layout has the aquarium and waits for each page's code itself.

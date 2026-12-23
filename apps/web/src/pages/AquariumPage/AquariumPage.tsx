@@ -17,6 +17,7 @@ import { AquariumHUD } from '../../components/AquariumHUD/AquariumHUD';
 import { FishPanel } from '../../components/FishPanel/FishPanel';
 
 import { Button } from '../../components/ui/Button';
+import { SceneSkeleton } from '../../components/skeletons/PageSkeletons';
 import './AquariumPage.css';
 import { AquariumSettingsPanel } from '../../components/FishPanel/AquariumSettingsPanel';
 import { useAquariumTouch } from '../../hooks/useAquariumTouch';
@@ -55,6 +56,7 @@ export function AquariumPage() {
 
   // Loads alongside the aquarium list, not after it.
   const { fish, setFish, loading: fishLoading, error: fishError } = useLiveAquariumFish(aquariumId);
+  const loading = aquariumLoading || fishLoading;
   const { viewRef, sendTouch } = useAquariumTouch(aquariumId);
   const [selectedFishId, setSelectedFishId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -594,9 +596,11 @@ export function AquariumPage() {
               onDecorationSelect={setSelectedDecorationId}
               showDebugStats={false}
             />
+            {loading && <SceneSkeleton inside />}
           </div>
         ) : mobileViewerOpen ? (
           <MobileAquariumViewer
+            loading={loading}
             fish={fish}
             appearance={appearance}
             feedSequence={feedSequence}
@@ -611,6 +615,7 @@ export function AquariumPage() {
           />
         ) : aquariumId ? (
           <AquariumRemote
+            loading={loading}
             name={aquariumName}
             picture={
               aquarium && {
@@ -646,6 +651,7 @@ export function AquariumPage() {
       ) : (
         <>
           <AquariumHUD
+            loading={loading}
             name={aquariumName}
             fishCount={fish.length}
             feedCooldownSeconds={feedCooldownSeconds}
@@ -685,11 +691,12 @@ export function AquariumPage() {
               setAppearanceSaveError(null);
             }}
           />
+
+          {loading && <SceneSkeleton />}
         </>
       )}
 
-      {!aquariumLoading &&
-        !fishLoading &&
+      {!loading &&
         aquarium &&
         fish.length === 0 &&
         !isMobile &&
@@ -765,12 +772,6 @@ export function AquariumPage() {
         selectedDecorationId={selectedDecorationId}
         onDecorationSelect={setSelectedDecorationId}
       />
-
-      {(aquariumLoading || fishLoading) && (
-        <div className="aquarium-page__status" role="status">
-          Loading the aquarium…
-        </div>
-      )}
 
       {(error || fishError || aquariumError) && (
         <div className="aquarium-page__status aquarium-page__status--error" role="alert">

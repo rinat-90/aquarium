@@ -1,0 +1,180 @@
+/* Only what the real pages' own styles, used by the skeletons too, do not cover. */
+.skeleton-button {
+  width: 150px;
+  height: 46px;
+}
+.skeleton-button--after-list {
+  width: 200px;
+  margin-top: 28px;
+}
+.skeleton-field {
+  height: 48px;
+}
+.skeleton-segments {
+  height: 50px;
+  border-radius: 14px;
+}
+.skeleton-icon-button {
+  flex: none;
+  width: 44px;
+  height: 44px;
+}
+.skeleton-list {
+  display: grid;
+  gap: 14px;
+  font-size: 18px;
+}
+
+.skeleton-make-fish {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--radius-window);
+}
+@media (max-width: 720px) {
+  .skeleton-make-fish {
+    flex: none;
+    width: 44%;
+    max-width: 220px;
+    border-radius: 18px;
+  }
+}
+
+/* Fills the screen, or the box it is in. */
+.skeleton-scene {
+  position: fixed;
+  inset: 0;
+  /* Below the buttons over the water. */
+  z-index: 90;
+}
+.skeleton-scene--inside {
+  position: absolute;
+}
+.skeleton-scene > .ui-skeleton {
+  height: 100%;
+  border-radius: 0;
+}
+.skeleton-scene > .skeleton-scene__back {
+  position: absolute;
+  top: 20px;
+  left: 20px;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+}
+.skeleton-scene > .skeleton-scene__actions {
+  position: absolute;
+  bottom: 22px;
+  left: 50%;
+  width: 400px;
+  height: 74px;
+  transform: translateX(-50%);
+  border-radius: 22px;
+}
+.skeleton-scene > .skeleton-scene__guest-name {
+  position: absolute;
+  top: max(16px, env(safe-area-inset-top));
+  left: 50%;
+  width: 150px;
+  height: 44px;
+  transform: translateX(-50%);
+  border-radius: 999px;
+}
+.skeleton-scene > .skeleton-scene__guest-action {
+  position: absolute;
+  bottom: max(24px, env(safe-area-inset-bottom));
+  left: 50%;
+  width: 260px;
+  height: 56px;
+  transform: translateX(-50%);
+  border-radius: var(--radius-control);
+}
+
+.skeleton-remote {
+  display: grid;
+  gap: 18px;
+}
+.skeleton-remote__action {
+  flex: 1;
+  height: 56px;
+}
+.skeleton-remote__row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 60px;
+  padding: 0 4px;
+  border-bottom: 1px solid var(--line);
+  font-size: 17px;
+}
+.skeleton-remote__row:last-child {
+  border-bottom: 0;
+}
+/* The aquarium page is two different pages; see isMobile in AquariumPage. */
+.skeleton-phone {
+  display: none;
+}
+@media (max-width: 767px) {
+  .skeleton-phone {
+    display: block;
+  }
+  .skeleton-wide {
+    display: none;
+  }
+}
+
+.skeleton-auth-view {
+  height: 100%;
+  border-radius: 0;
+}
+.skeleton-auth-form {
+  display: grid;
+  gap: 18px;
+}
+.skeleton-auth-form .skeleton-button {
+  width: 100%;
+}
+
+.fish-editor__canvas-wrap.ui-skeleton {
+  box-shadow: none;
+}
+.skeleton-3d-stage {
+  min-height: 460px;
+}
+@media (max-width: 850px) {
+  .skeleton-3d-stage {
+    min-height: 388px;
+  }
+}
+/* Over the page to draw on while its coloring picture loads. */
+.skeleton-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: 0;
+}
+
+/* The same places as on the scanning page. */
+.skeleton-scan {
+  max-width: 1040px;
+  margin: 0 auto;
+}
+.skeleton-scan__choice {
+  max-width: 420px;
+  margin-bottom: 26px;
+}
+.skeleton-scan__source {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(20px, 4vw, 56px);
+}
+.skeleton-scan__picture {
+  aspect-ratio: 4 / 3;
+  max-height: 68dvh;
+  border-radius: var(--radius-window);
+}
+@media (max-width: 760px) {
+  .skeleton-scan__source {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

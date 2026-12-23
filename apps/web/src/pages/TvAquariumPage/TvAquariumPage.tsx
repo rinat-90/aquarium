@@ -9,6 +9,7 @@ import { useWaterSound } from '../../features/ambience/useWaterSound';
 import { FishCaption } from './FishCaption';
 import { GuestInvitation } from './GuestInvitation';
 import { TurnOnSound } from './TurnOnSound';
+import { SceneSkeleton } from '../../components/skeletons/PageSkeletons';
 import './TvControls.css';
 import { TvPairingScreen, type TvDisplayCredentials } from './TvPairingScreen';
 import { tvPairingApi, TvApiError } from '../../lib/tv-pairing-api';
@@ -504,13 +505,7 @@ export function TvAquariumPage() {
       }}
     >
       {!paused && (
-        <Suspense
-          fallback={
-            <div role="status" style={{ color: '#fff', padding: 24 }}>
-              Loading aquarium…
-            </div>
-          }
-        >
+        <Suspense fallback={<SceneSkeleton />}>
           <ThreeAquariumView
             ref={viewRef}
             createdFish={fish}
@@ -559,9 +554,11 @@ export function TvAquariumPage() {
         </button>
       </div>
 
-      {!paused && (loading || error) && (
+      {!paused && loading && !error && <SceneSkeleton />}
+
+      {!paused && error && (
         <div
-          role={error ? 'alert' : 'status'}
+          role="alert"
           style={{
             position: 'fixed',
             top: 20,
@@ -573,7 +570,7 @@ export function TvAquariumPage() {
             color: '#fff',
           }}
         >
-          {error ?? 'Loading aquarium…'}
+          {error}
         </div>
       )}
     </main>

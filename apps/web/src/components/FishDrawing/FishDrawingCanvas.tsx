@@ -13,6 +13,7 @@ import {
   saveDrawingDraft,
   type DrawingDraft,
 } from '../../lib/drawing-draft';
+import { Loading, Skeleton } from '../ui/Skeleton';
 import './FishDrawingCanvas.css';
 
 import { FISH_SPECIES, FISH_SPECIES_LIST, type FishSpeciesId } from '../../config/fishSpecies';
@@ -863,6 +864,11 @@ export function FishDrawingCanvas({
                   aria-hidden="true"
                 />
               )}
+              {templateLoading && (
+                <Loading label="Loading the coloring page…">
+                  <Skeleton shape="paper" className="skeleton-canvas" />
+                </Loading>
+              )}
               {!templateId && (
                 <div className="fish-editor__guide" aria-hidden="true">
                   <svg viewBox="0 0 600 320" width="100%" height="100%">
@@ -1010,7 +1016,6 @@ export function FishDrawingCanvas({
                       ))}
                     </div>
                   )}
-                  {templateLoading && <p className="fish-editor__hint">Loading template…</p>}
                   {templateError && (
                     <p role="alert" className="fish-editor__hint">
                       {templateError}
