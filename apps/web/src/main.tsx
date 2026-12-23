@@ -32,7 +32,7 @@ if (
           prompt.style.cssText =
             'position:fixed;bottom:calc(16px + env(safe-area-inset-bottom, 0px));left:16px;right:16px;z-index:2147483647;max-width:420px;margin:auto;padding:14px 16px;border-radius:16px;background:#102d45;color:white;box-shadow:0 8px 30px #0006;display:flex;align-items:center;gap:12px;font:14px system-ui,sans-serif';
           const label = document.createElement('span');
-          label.textContent = 'A new Finny version is ready.';
+          label.textContent = 'A new Drawarium version is ready.';
           label.style.flex = '1';
           const later = document.createElement('button');
           later.textContent = 'Later';
@@ -81,7 +81,7 @@ if (
         window.setInterval(checkForUpdates, 60 * 60 * 1000);
       })
       .catch((error: unknown) => {
-        console.warn('Finny service worker registration failed:', error);
+        console.warn('Drawarium service worker registration failed:', error);
       });
   });
 }

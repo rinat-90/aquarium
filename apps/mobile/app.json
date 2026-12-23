@@ -1,0 +1,31 @@
+{
+  "expo": {
+    "name": "Drawarium",
+    "slug": "finny",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.ribroff.finny",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false,
+        "UISupportedInterfaceOrientations": ["UIInterfaceOrientationPortrait"]
+      },
+      "appleTeamId": "CT74URJQTW"
+    },
+    "android": {
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": ["expo-secure-store"],
+    "extra": {
+      "eas": {
+        "projectId": "22200a7a-8358-4c9d-bd93-20f84f80355f"
+      }
+    },
+    "owner": "ribroff"
+  }
+}

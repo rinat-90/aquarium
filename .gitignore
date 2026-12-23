@@ -69,3 +69,12 @@ ios/Pods/
 ios/build/
 android/.gradle/
 android/app/build/
+
+# Manual backup copies
+*.bak
+*.bak-*
+*.bak.*
+*.before-*
+*.backup
+*.backup-*
+*-backup

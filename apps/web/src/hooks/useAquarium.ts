@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { aquariumApi, type ApiAquarium } from '../lib/aquarium-api';
+import { socket } from '../lib/socket';
 
 export function useAquarium(aquariumId?: string) {
   const [aquariums, setAquariums] = useState<ApiAquarium[]>([]);
@@ -20,6 +21,29 @@ export function useAquarium(aquariumId?: string) {
       throw err;
     }
   }, []);
+
+  // A save from Expo (or another browser) should refresh the aquarium record,
+  // not just the fish collection. The room subscription lives in useLiveAquariumFish.
+  useEffect(() => {
+    if (!aquariumId) return;
+    let active = true;
+    const changed = (event: { aquariumId: string }) => {
+      if (event.aquariumId !== aquariumId) return;
+      void aquariumApi
+        .get(aquariumId)
+        .then((updated) => {
+          if (!active) return;
+          setAquariums((items) => items.map((item) => (item.id === aquariumId ? updated : item)));
+        })
+        .catch((error) => console.warn('[Aquarium] Live appearance refresh failed', error));
+    };
+    // Shared socket; the aquarium room is joined by useLiveAquariumFish.
+    socket.on('aquarium:changed', changed);
+    return () => {
+      active = false;
+      socket.off('aquarium:changed', changed);
+    };
+  }, [aquariumId]);
 
   useEffect(() => {
     let cancelled = false;

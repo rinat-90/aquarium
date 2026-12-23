@@ -80,8 +80,12 @@ export function AppLayout() {
       className={`aquariums-layout${showHeader ? ' aquariums-layout--with-header' : ''}${isCreateFish ? ' aquariums-layout--create-fish' : ''}`}
     >
       <header className="aquariums-topbar">
-        <Link className="aquariums-topbar__brand" to="/aquariums" aria-label="Finny home">
-          <img className="aquariums-topbar__brand-logo" src="/finny-header.png" alt="Finny" />
+        <Link className="aquariums-topbar__brand" to="/aquariums" aria-label="Drawarium home">
+          <img
+            className="aquariums-topbar__brand-logo"
+            src="/drawarium-header.png"
+            alt="Drawarium"
+          />
         </Link>
         <Link className="aquariums-account" to="/profile" aria-label={`Profile: ${displayName}`}>
           <span className="aquariums-account__avatar" aria-hidden="true">
