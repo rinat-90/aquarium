@@ -1,0 +1,28 @@
+import type * as THREE from 'three';
+
+export type SwimPose = {
+  /** Phase of the tail stroke, in radians. */
+  phase: number;
+  /** 0 is still, 1 is an ordinary stroke. */
+  effort: number;
+  /** How far a turn bends the body, and to which side. */
+  curl: number;
+  /** Phase of the paddling side fins, in radians. */
+  finPhase: number;
+};
+
+export type Fish3DModel = {
+  group: THREE.Group;
+  body: THREE.Mesh;
+  paintCanvas: HTMLCanvasElement;
+  paintTexture: THREE.CanvasTexture;
+  /** Which way to flip a point of the paint canvas to get the other side of the fish. */
+  mirrorPaint: 'horizontal' | 'vertical';
+  /** Puts the paint canvas on the body. Not done until there is something on it. */
+  showPaint: () => void;
+  swim: (pose: SwimPose) => void;
+  setBodyColor: (color: string) => void;
+  setFinColor: (color: string) => void;
+  setPaintImage: (image?: string) => void;
+  dispose: () => void;
+};

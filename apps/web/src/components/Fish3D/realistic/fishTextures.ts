@@ -1,0 +1,156 @@
+import * as THREE from 'three';
+
+const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
+const smooth = (from: number, to: number, value: number) => {
+  const t = clamp01((value - from) / (to - from));
+  return t * t * (3 - 2 * t);
+};
+const noise = (x: number, y: number) => {
+  const value = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
+  return value - Math.floor(value);
+};
+
+export type SkinPattern = {
+  /** Scales from nose to tail, and from back to belly. */
+  scales: [number, number];
+  /** Dark bars across the body: place from tail to nose, width, darkness. */
+  bars?: [number, number, number][];
+  /** Dark spots: how many, and how dark. */
+  spots?: [number, number];
+  /** Patches in the color of the fins: place, height (0 back, 1 belly), length, width. */
+  patches?: [number, number, number, number][];
+};
+
+function toTexture(data: Uint8Array, width: number, height: number) {
+  const texture = new THREE.DataTexture(data, width, height, THREE.RGBAFormat);
+  texture.magFilter = THREE.LinearFilter;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.generateMipmaps = true;
+  texture.anisotropy = 4;
+  texture.needsUpdate = true;
+  return texture;
+}
+
+const SKIN_WIDTH = 1024;
+const SKIN_HEIGHT = 384;
+
+/**
+ * One side of a fish, from tail to nose and from back to belly. It holds shading
+ * and pattern but no color, so all fish of a kind share it.
+ */
+export function drawSkin({ scales, bars = [], spots, patches = [] }: SkinPattern) {
+  const data = new Uint8Array(SKIN_WIDTH * SKIN_HEIGHT * 4);
+  const [along, around] = scales;
+  const dots = Array.from({ length: spots?.[0] ?? 0 }, (_, i) => ({
+    x: 0.08 + noise(i, 1) * 0.68,
+    y: 0.2 + noise(i, 2) * 0.5,
+    size: 0.006 + noise(i, 3) * 0.013,
+  }));
+
+  for (let py = 0; py < SKIN_HEIGHT; py += 1) {
+    const y = (py + 0.5) / SKIN_HEIGHT;
+    for (let px = 0; px < SKIN_WIDTH; px += 1) {
+      const x = (px + 0.5) / SKIN_WIDTH;
+
+      // Each scale is a disc that covers the next one towards the tail, so only
+      // its round rear edge shows. Every other column is shifted by half a scale.
+      const gridX = x * along * 2;
+      const gridY = y * around;
+      let height = 1;
+      let tint = 0.5;
+      for (let column = Math.ceil(gridX) + 1; column >= gridX - 2; column -= 1) {
+        const shift = Math.abs(column % 2) * 0.5;
+        const row = Math.round(gridY - shift) + shift;
+        const reach = Math.hypot((gridX - column) / 1.35, (gridY - row) / 0.62);
+        if (reach < 1) {
+          height = 1 - smooth(0.62, 1, reach);
+          tint = noise(column, row * 2);
+          break;
+        }
+      }
+      // The head and the belly are smooth.
+      const scaly = (1 - smooth(0.68, 0.77, x)) * (1 - smooth(0.82, 0.97, y)) * smooth(0, 0.05, y);
+      const scale = 1 - (1 - height) * scaly;
+
+      let dark = 1 - 0.42 * (1 - smooth(0.02, 0.42, y));
+      dark *= 1 - (1 - scale) * 0.36 - (1 - scaly) * 0.1 * (1 - smooth(0.6, 0.9, y));
+      dark *= 1 - (tint - 0.5) * 0.16 * scaly;
+      // Line along the flank, and the edge of the gill cover.
+      const flank = 0.44 + 0.05 * Math.sin(x * 3);
+      dark *= 1 - 0.22 * scaly * (1 - smooth(0.004, 0.012, Math.abs(y - flank)));
+      const gill = 0.735 + 0.055 * Math.sin((y - 0.12) * Math.PI * 1.15);
+      const onGill = smooth(0.2, 0.3, y) * (1 - smooth(0.82, 0.92, y));
+      dark *= 1 - 0.5 * onGill * smooth(-0.022, 0, x - gill) * (1 - smooth(0, 0.006, x - gill));
+      const cheek = 0.835 + 0.02 * Math.sin(y * Math.PI);
+      dark *= 1 - 0.13 * onGill * (1 - smooth(0.002, 0.01, Math.abs(x - cheek)));
+      // The mouth, a little below the tip of the nose.
+      const lip = 0.62 - (1 - x) * 0.7;
+      dark *= 1 - 0.7 * smooth(0.945, 0.955, x) * (1 - smooth(0.012, 0.035, Math.abs(y - lip)));
+
+      for (const [place, width, amount] of bars) {
+        const edge = Math.abs(x - place - 0.02 * Math.sin(y * Math.PI)) / width;
+        dark *= 1 - amount * (1 - smooth(0.65, 1.1, edge + (tint - 0.5) * 0.12));
+      }
+      for (const dot of dots) {
+        const reach = Math.hypot(x - dot.x, (y - dot.y) * 0.5) / dot.size;
+        if (reach < 1.2) dark *= 1 - (spots?.[1] ?? 0) * (1 - smooth(0.7, 1.2, reach));
+      }
+
+      let accent = 0;
+      for (const [place, level, length, width] of patches) {
+        const reach = Math.hypot((x - place) / length, (y - level) / width);
+        accent = Math.max(accent, 1 - smooth(0.6, 1.05, reach + (tint - 0.5) * 0.15));
+      }
+
+      const pale = smooth(0.5, 0.92, y) * 0.6;
+      const i = (py * SKIN_WIDTH + px) * 4;
+      data[i] = Math.round(clamp01(dark) * 255);
+      data[i + 1] = Math.round(clamp01(pale) * 255);
+      data[i + 2] = Math.round(clamp01(scale) * 255);
+      data[i + 3] = Math.round(clamp01(accent) * 255);
+    }
+  }
+  return toTexture(data, SKIN_WIDTH, SKIN_HEIGHT);
+}
+
+const FIN_SIZE = 256;
+
+/** Rays run from the root (v = 0) to the edge (v = 1) and fork on the way. The edge is `clear` by that much. */
+export function drawFin(rays: number, spots: number, clear: number) {
+  const data = new Uint8Array(FIN_SIZE * FIN_SIZE * 4);
+  const dots = Array.from({ length: spots }, (_, i) => ({
+    x: 0.04 + noise(i, 7) * 0.92,
+    y: 0.25 + noise(i, 8) * 0.68,
+    size: 0.012 + noise(i, 9) * 0.022,
+  }));
+  for (let py = 0; py < FIN_SIZE; py += 1) {
+    const v = (py + 0.5) / FIN_SIZE;
+    for (let px = 0; px < FIN_SIZE; px += 1) {
+      const u = (px + 0.5) / FIN_SIZE;
+      const ray = u * rays;
+      const index = Math.floor(ray);
+      const fork = smooth(0.4, 0.95, v) * 0.22;
+      const off = Math.abs(ray - index - 0.5);
+      const line = 1 - smooth(0.05, 0.17, Math.abs(off - fork));
+      // The skin is worn a little between the tips of the rays.
+      const edge = 0.99 - 0.016 * smooth(0.2, 0.5, off) - noise(index, 4) * 0.012;
+
+      let dark = 1 - 0.36 * line;
+      let solid = 0.97 - clear * smooth(0.1, 0.95, v) + 0.25 * line * v;
+      for (const dot of dots) {
+        const reach = Math.hypot(u - dot.x, (v - dot.y) * 1.4) / dot.size;
+        if (reach < 1.2) {
+          const inside = 1 - smooth(0.6, 1.2, reach);
+          dark *= 1 - 0.8 * inside;
+          solid = Math.max(solid, 0.95 * inside);
+        }
+      }
+      solid *= 1 - smooth(edge - 0.03, edge + 0.008, v);
+      const i = (py * FIN_SIZE + px) * 4;
+      data[i] = Math.round(clamp01(dark) * 255);
+      data[i + 1] = Math.round(clamp01(solid) * 255);
+      data[i + 3] = 255;
+    }
+  }
+  return toTexture(data, FIN_SIZE, FIN_SIZE);
+}

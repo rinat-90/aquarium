@@ -37,7 +37,11 @@ export function addUnderwaterLight(material: THREE.Material) {
   if (material.userData.underwaterLight) return;
   material.userData.underwaterLight = true;
 
-  material.onBeforeCompile = (shader) => {
+  const compileMaterial = material.onBeforeCompile;
+  const materialKey = material.customProgramCacheKey();
+
+  material.onBeforeCompile = (shader, renderer) => {
+    compileMaterial.call(material, shader, renderer);
     shader.uniforms.uCausticTime = underwaterUniforms.uCausticTime;
     shader.uniforms.uCausticStrength = underwaterUniforms.uCausticStrength;
 
@@ -70,7 +74,7 @@ export function addUnderwaterLight(material: THREE.Material) {
       );
   };
   // Materials with the same settings can share one compiled program.
-  material.customProgramCacheKey = () => 'underwater-light';
+  material.customProgramCacheKey = () => `underwater-light ${materialKey}`;
 }
 
 export function addUnderwaterLightToObject(object: THREE.Object3D) {

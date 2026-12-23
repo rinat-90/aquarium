@@ -1,178 +1,126 @@
 import * as THREE from 'three';
 
-import { createFish3DModel } from '../Fish3D/createFish3DModel';
-import { createAngelfish3DModel } from '../Fish3D/createAngelfish3DModel';
-import { createGuppy3DModel } from '../Fish3D/createGuppy3DModel';
-import { createFinny3DModel } from '../Fish3D/createFinny3DModel';
-import { createFinnyAnimationController } from '../Fish3D/finnyAnimation';
-
-type FishDirection = 'left' | 'right';
+import { createFishModel, type FishSpecies } from '../Fish3D/createFishModel';
 
 export type ThreeModelFish = {
   group: THREE.Group;
   update: (
     time: number,
     speed: number,
-    direction: FishDirection,
+    direction: 'left' | 'right',
     depthVelocity: number,
     horizontalVelocity?: number,
   ) => void;
   destroy: () => void;
 };
 
+type Movement = {
+  /** Tail strokes and side fins, in radians per unit of the swimming clock. */
+  strokeRate: number;
+  finRate: number;
+  /** Fastest turn, in radians per unit of the swimming clock. */
+  turnRate: number;
+  /** Turns the fish a little towards the glass. */
+  towardsViewer: number;
+};
+
+const MOVEMENT: Record<FishSpecies, Movement> = {
+  classic: { strokeRate: 1.7, finRate: 1.1, turnRate: 0.8, towardsViewer: 0.08 },
+  angelfish: { strokeRate: 1.15, finRate: 1, turnRate: 0.68, towardsViewer: 0.08 },
+  guppy: { strokeRate: 2.3, finRate: 1.6, turnRate: 0.95, towardsViewer: 0.08 },
+  // Finny's face is on the front, so show more of it.
+  finny: { strokeRate: 2.8, finRate: 1, turnRate: 0.8, towardsViewer: 0.42 },
+};
+
+/** The most a fish turns away from its side view when it swims in depth. */
+const MAX_DEPTH_TURN = 0.55;
+/** How far the body bends in the fastest turn. */
+const TURN_CURL = 0.75;
+
 export function createThreeModelFish(
   bodyColor: string,
   finColor: string,
   paintImage?: string,
   size = 1,
-  species: 'classic' | 'angelfish' | 'guppy' | 'finny' = 'classic',
+  species: FishSpecies = 'classic',
 ): ThreeModelFish {
-  const model =
-    species === 'finny'
-      ? createFinny3DModel()
-      : species === 'angelfish'
-        ? createAngelfish3DModel()
-        : species === 'guppy'
-          ? createGuppy3DModel()
-          : createFish3DModel();
-
-  const isAngelfish = species === 'angelfish';
-  const isGuppy = species === 'guppy';
-  const finnyAnimation = species === 'finny' ? createFinnyAnimationController(model) : null;
-
-  model.setBodyColor(bodyColor);
-  model.setFinColor(finColor);
-
-  if (paintImage) {
-    model.setPaintImage(paintImage);
-  }
+  const { fish: model, finny } = createFishModel(species, bodyColor, finColor, paintImage);
+  const { strokeRate, finRate, turnRate, towardsViewer } = MOVEMENT[species];
 
   model.group.scale.setScalar(0.38 * size);
 
-  const baseLeftFinRotation = model.leftFin.rotation.z;
-  const baseRightFinRotation = model.rightFin.rotation.z;
+  // No two fish of a kind move in step.
+  let strokePhase = Math.random() * Math.PI * 2;
+  let finPhase = Math.random() * Math.PI * 2;
+  const pace = 0.9 + Math.random() * 0.2;
+  const glideOffset = Math.random() * Math.PI * 2;
 
-  let currentYaw = 0;
-  let previousTargetYaw: number | null = null;
-  let turnLean = 0;
-  let smoothedSpeed = 0.5;
   let lastTime: number | null = null;
-  let facingLeft = false;
-  let visualYaw = 0;
-  let tailSweep = 0;
-  let smoothedLean = 0;
-  let visualHeadingInitialized = false;
+  let effort = 0.6;
+  let facing: 'left' | 'right' | null = null;
+  // 0 faces right and PI faces left.
+  let yaw = 0;
+  let depthTurn = 0;
+  let curl = 0;
 
-  const update = (
-    time: number,
-    speed: number,
-    direction: FishDirection,
-    depthVelocity: number,
-    horizontalVelocity?: number,
+  const update: ThreeModelFish['update'] = (
+    time,
+    speed,
+    direction,
+    depthVelocity,
+    horizontalVelocity,
   ) => {
-    const deltaTime = lastTime === null ? 1 / 60 : THREE.MathUtils.clamp(time - lastTime, 0, 0.05);
+    // The clock already runs faster for a faster fish.
+    const delta = lastTime === null ? 0 : THREE.MathUtils.clamp(time - lastTime, 0, 0.3);
     lastTime = time;
+    const ease = (rate: number) => 1 - Math.exp(-rate * delta);
 
-    const speedBlend = 1 - Math.exp(-4 * deltaTime);
-    smoothedSpeed += (Math.max(0, speed) - smoothedSpeed) * speedBlend;
-    const activity = THREE.MathUtils.clamp(smoothedSpeed, 0, 1.5);
-
-    // Keep Finny's eye and fin animations, but let the aquarium control movement.
-    if (finnyAnimation) {
-      const worldY = model.group.position.y;
-      const bankZ = model.group.rotation.z;
-      finnyAnimation.update(time);
-      model.group.position.y = worldY;
-      model.group.rotation.z = bankZ;
+    if (finny) {
+      // Finny's own bobbing is for the preview; here the aquarium moves the fish.
+      const { y } = model.group.position;
+      const { z } = model.group.rotation;
+      finny.update(time);
+      model.group.position.y = y;
+      model.group.rotation.z = z;
     }
 
-    // Aquarium-only tail motion: ease the sweep in/out with swim activity.
-    // Keep the maximum angle at 0.18 so the tail never turns edge-on.
-    const tailFrequency = species === 'finny' ? 3.2 : isAngelfish ? 1.8 : isGuppy ? 3.5 : 2.8;
-    const tailAmplitude = THREE.MathUtils.lerp(0.1, 0.18, THREE.MathUtils.clamp(activity, 0, 1));
-    const targetSweep = Math.sin(time * tailFrequency) * tailAmplitude;
-    const tailBlend = 1 - Math.exp(-10 * deltaTime);
-    tailSweep += (targetSweep - tailSweep) * tailBlend;
-    model.tail.rotation.y = tailSweep;
+    // Swim in bursts: a few strong strokes, then a glide.
+    const glide = 0.5 + 0.5 * Math.sin(time * 0.45 * pace + glideOffset);
+    const wanted = THREE.MathUtils.clamp(speed, 0.35, 1.6) * THREE.MathUtils.lerp(0.4, 1, glide);
+    effort += (wanted - effort) * ease(2.5);
+    strokePhase = (strokePhase + delta * strokeRate * pace * (0.55 + effort * 0.5)) % (Math.PI * 2);
+    finPhase += delta * finRate * pace;
 
-    // Side fins paddle continuously on non-Finny species.
-    const finFrequency = isAngelfish ? 1.7 : isGuppy ? 3.2 : 2.6;
-    const finAmplitude = isAngelfish ? 0.11 : isGuppy ? 0.065 : 0.085;
-    const finMovement = Math.sin(time * finFrequency) * finAmplitude * (0.45 + activity * 0.55);
-
-    if (!finnyAnimation) {
-      model.leftFin.rotation.z = baseLeftFinRotation + finMovement;
-      model.rightFin.rotation.z = baseRightFinRotation - finMovement;
+    // Changing sides needs a clear sideways speed, so a fish that swims mostly
+    // in depth does not flip back and forth.
+    if (facing === null) {
+      facing = direction;
+      yaw = facing === 'left' ? Math.PI : 0;
+    } else if (horizontalVelocity === undefined || Math.abs(horizontalVelocity) > 0.08) {
+      facing = direction;
     }
+    const target = facing === 'left' ? Math.PI : 0;
+    const maxStep = turnRate * delta;
+    const step = THREE.MathUtils.clamp((target - yaw) * ease(1.6), -maxStep, maxStep);
+    yaw += step;
 
-    const velocityX = horizontalVelocity ?? (direction === 'right' ? 1 : -1);
-    const horizontalSpeed = Math.hypot(velocityX, depthVelocity);
-
-    if (horizontalSpeed > 0.03) {
-      const targetYaw = Math.atan2(-depthVelocity, velocityX);
-      const yawDifference = Math.atan2(
-        Math.sin(targetYaw - currentYaw),
-        Math.cos(targetYaw - currentYaw),
-      );
-      const turnResponsiveness = isAngelfish ? 2.1 : isGuppy ? 3.5 : 4.2;
-      const turnAmount = 1 - Math.exp(-turnResponsiveness * deltaTime);
-      currentYaw += yawDifference * turnAmount;
-
-      if (previousTargetYaw !== null) {
-        const headingChange = Math.atan2(
-          Math.sin(targetYaw - previousTargetYaw),
-          Math.cos(targetYaw - previousTargetYaw),
-        );
-        const desiredLean = THREE.MathUtils.clamp(
-          -headingChange * (isAngelfish ? 0.08 : 0.12),
-          -0.09,
-          0.09,
-        );
-        const leanBlend = 1 - Math.exp(-3 * deltaTime);
-        turnLean += (desiredLean - turnLean) * leanBlend;
-      }
-      previousTargetYaw = targetYaw;
-    } else {
-      turnLean *= Math.exp(-3 * deltaTime);
-    }
-
-    // Keep fish side-on for tail visibility, but animate direction changes
-    // slowly enough to read as a deliberate swimming turn.
-    // Hysteresis avoids repeated flips when moving mainly in depth.
-    const headingX = Math.cos(currentYaw);
-    if (headingX > 0.22) facingLeft = false;
-    else if (headingX < -0.22) facingLeft = true;
-
-    const targetVisualYaw = facingLeft ? Math.PI : 0;
-    if (!visualHeadingInitialized) {
-      // A newly created fish should start facing its travel direction,
-      // not perform an artificial half-turn on its first frame.
-      visualYaw = targetVisualYaw;
-      visualHeadingInitialized = true;
-    }
-
-    const visualDifference = Math.atan2(
-      Math.sin(targetVisualYaw - visualYaw),
-      Math.cos(targetVisualYaw - visualYaw),
+    const sideways = Math.max(0.25, Math.abs(horizontalVelocity ?? 1));
+    const wantedDepthTurn = THREE.MathUtils.clamp(
+      Math.atan2(depthVelocity, sideways) * 0.8,
+      -MAX_DEPTH_TURN,
+      MAX_DEPTH_TURN,
     );
-    // 1.7 radians/sec means a full reversal takes about 1.85 seconds.
-    // Ease near the end so the fish settles naturally instead of stopping hard.
-    const turnRate = isAngelfish ? 1.45 : isGuppy ? 1.85 : 1.7;
-    const maxStep = turnRate * deltaTime;
-    const easedStep = visualDifference * (1 - Math.exp(-2.6 * deltaTime));
-    const step = THREE.MathUtils.clamp(easedStep, -maxStep, maxStep);
-    visualYaw += step;
-    model.group.rotation.y = visualYaw;
+    depthTurn += (wantedDepthTurn - depthTurn) * ease(0.9);
+    // Turning by way of PI/2 shows the tail; cos() swaps the side with the heading.
+    model.group.rotation.y = yaw - Math.cos(yaw) * (depthTurn + towardsViewer);
 
-    // Ease banking instead of snapping when the simulated direction changes.
-    const bankBlend = 1 - Math.exp(-5 * deltaTime);
-    smoothedLean += (turnLean - smoothedLean) * bankBlend;
-    model.group.rotation.x = smoothedLean;
+    const turning = delta > 0 ? step / delta / turnRate : 0;
+    curl += (turning * TURN_CURL - curl) * ease(2.2);
+    // Lean into the turn.
+    model.group.rotation.x = -curl * 0.14;
+
+    model.swim({ phase: strokePhase, effort, curl, finPhase });
   };
 
-  return {
-    group: model.group,
-    update,
-    destroy: model.dispose,
-  };
+  return { group: model.group, update, destroy: model.dispose };
 }

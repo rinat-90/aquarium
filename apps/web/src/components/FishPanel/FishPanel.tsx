@@ -3,7 +3,8 @@ import { createPortal } from 'react-dom';
 
 import type { CreatedFish } from '../../types/fish';
 import type { ApiAquarium } from '../../lib/aquarium-api';
-import { Fish3DPreview, type FishSpecies } from '../Fish3D/Fish3DPreview';
+import type { FishSpecies } from '../Fish3D/createFishModel';
+import { Fish3DPreview } from '../Fish3D/Fish3DPreview';
 import { Button } from '../ui/Button';
 import { ConfirmModal } from '../ui/ConfirmModal';
 import { Icon } from '../ui/Icon';
