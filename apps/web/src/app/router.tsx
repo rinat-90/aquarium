@@ -25,14 +25,8 @@ const AuthScreen = lazy(() =>
 );
 import { AppLayout } from '../layout/AppLayout';
 
-const AquariumsPage = lazy(() =>
-  import('../pages/AquariumsPage/AquariumsPage').then((module) => ({
-    default: module.AquariumsPage,
-  })),
-);
-const AquariumPage = lazy(() =>
-  import('../pages/AquariumPage/AquariumPage').then((module) => ({ default: module.AquariumPage })),
-);
+const AquariumsPage = lazy(loadAquariumsPage);
+const AquariumPage = lazy(loadAquariumPage);
 const TvAquariumPage = lazy(() =>
   import('../pages/TvAquariumPage/TvAquariumPage').then((module) => ({
     default: module.TvAquariumPage,
@@ -41,11 +35,7 @@ const TvAquariumPage = lazy(() =>
 const TvPairPage = lazy(() =>
   import('../pages/TvPairPage/TvPairPage').then((module) => ({ default: module.TvPairPage })),
 );
-const CreateFishPage = lazy(() =>
-  import('../pages/CreateFishPage/CreateFishPage').then((module) => ({
-    default: module.CreateFishPage,
-  })),
-);
+const CreateFishPage = lazy(loadCreateFishPage);
 const ScanFishPage = lazy(() =>
   import('../pages/ScanFishPage/ScanFishPage').then((module) => ({ default: module.ScanFishPage })),
 );
@@ -78,6 +68,12 @@ const NativeAquariumPreview = lazy(() =>
   })),
 );
 import { ErrorPage } from '../pages/ErrorPage/ErrorPage';
+import {
+  loadAquariumPage,
+  loadAquariumsPage,
+  loadCreateFishPage,
+  preloadPageFor,
+} from './page-loaders';
 import { ProtectedRoute } from './ProtectedRoute';
 
 function OldEditorRedirect() {
@@ -99,6 +95,9 @@ function lazyPage(page: ReactNode) {
     </Suspense>
   );
 }
+
+// Fetch the page's code while the session check is still running.
+preloadPageFor(window.location.pathname);
 
 const routes: RouteObject[] = [
   {
