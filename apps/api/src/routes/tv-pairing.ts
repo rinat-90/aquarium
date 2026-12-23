@@ -2,6 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { prisma } from '@aquarium/database';
 import { auth } from '../lib/auth.js';
+import { pairingLimit } from '../lib/rate-limit.js';
 import {
   disconnectTvDisplaySession,
   switchTvDisplayAquarium,
@@ -36,7 +37,7 @@ async function authenticatedUserId(request: FastifyRequest): Promise<string | nu
 
 export async function tvPairingRoutes(app: FastifyInstance) {
   // TV: create a challenge. The secret is a bearer capability, not a short PIN.
-  app.post('/api/tv/pairing', async (_request, reply) => {
+  app.post('/api/tv/pairing', pairingLimit, async (_request, reply) => {
     const code = generateSecret();
     const expiresAt = new Date(Date.now() + PAIRING_TTL_MS);
     await prisma.tvPairingSession.create({

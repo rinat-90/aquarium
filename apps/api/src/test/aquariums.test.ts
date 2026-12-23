@@ -11,12 +11,12 @@ const mocks = vi.hoisted(() => ({
   create: vi.fn(),
   updateMany: vi.fn(),
   transaction: vi.fn(),
-  fishCount: vi.fn(),
   fishUpdateMany: vi.fn(),
   aquariumDeleteMany: vi.fn(),
   aquariumUpdate: vi.fn(),
   fishDeleteMany: vi.fn(),
   fishFindMany: vi.fn(),
+  aquariumCount: vi.fn(),
   tvCount: vi.fn(),
   unlink: vi.fn(),
   raw: vi.fn(),
@@ -29,6 +29,7 @@ vi.mock('@aquarium/database', () => ({
       findFirst: mocks.findFirst,
       create: mocks.create,
       updateMany: mocks.updateMany,
+      count: mocks.aquariumCount,
     },
     $transaction: mocks.transaction,
   },
@@ -71,7 +72,6 @@ beforeEach(() => {
         update: mocks.aquariumUpdate,
       },
       fish: {
-        count: mocks.fishCount,
         updateMany: mocks.fishUpdateMany,
         deleteMany: mocks.fishDeleteMany,
         findMany: mocks.fishFindMany,
@@ -83,6 +83,7 @@ beforeEach(() => {
   mocks.fishDeleteMany.mockResolvedValue({ count: 2 });
   mocks.fishFindMany.mockResolvedValue([]);
   mocks.tvCount.mockResolvedValue(0);
+  mocks.aquariumCount.mockResolvedValue(1);
   mocks.unlink.mockResolvedValue(undefined);
 });
 
@@ -230,7 +231,7 @@ describe('aquarium HTTP routes', () => {
 
   it('requires a destination when deleting an aquarium containing fish', async () => {
     mocks.findMany.mockResolvedValue([aquarium, second]);
-    mocks.fishCount.mockResolvedValue(2);
+    mocks.fishFindMany.mockResolvedValue([{ size: 1 }, { size: 1 }]);
     const app = makeApp();
     try {
       const response = await app.inject({ method: 'DELETE', url: '/aquariums/tank-1' });
@@ -245,7 +246,7 @@ describe('aquarium HTTP routes', () => {
 
   it('transfers fish and assigns a new default before deleting an aquarium', async () => {
     mocks.findMany.mockResolvedValue([aquarium, second]);
-    mocks.fishCount.mockResolvedValue(2);
+    mocks.fishFindMany.mockResolvedValue([{ size: 1 }, { size: 1 }]);
     const app = makeApp();
     try {
       const response = await app.inject({
@@ -274,7 +275,7 @@ describe('aquarium HTTP routes', () => {
 
   it('rejects a destination aquarium outside the owner’s aquarium list', async () => {
     mocks.findMany.mockResolvedValue([aquarium, second]);
-    mocks.fishCount.mockResolvedValue(1);
+    mocks.fishFindMany.mockResolvedValue([{ size: 1 }]);
     const app = makeApp();
     try {
       const response = await app.inject({
@@ -340,7 +341,6 @@ describe('additional aquarium authorization and deletion paths', () => {
 
   it('deletes an empty non-default aquarium without a destination', async () => {
     mocks.findMany.mockResolvedValue([aquarium, second]);
-    mocks.fishCount.mockResolvedValue(0);
     const response = await request('DELETE', '/aquariums/tank-2');
     expect(response.statusCode).toBe(204);
     expect(mocks.aquariumDeleteMany).toHaveBeenCalledWith({
@@ -353,7 +353,6 @@ describe('additional aquarium authorization and deletion paths', () => {
 
   it('chooses the oldest remaining aquarium as default when deleting an empty default', async () => {
     mocks.findMany.mockResolvedValue([aquarium, second]);
-    mocks.fishCount.mockResolvedValue(0);
     const response = await request('DELETE', '/aquariums/tank-1');
     expect(response.statusCode).toBe(204);
     expect(mocks.updateMany).toHaveBeenCalledWith({

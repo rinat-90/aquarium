@@ -328,4 +328,45 @@ describe('Socket.IO with real PostgreSQL and Better Auth', () => {
     expect(await join(tv, 'tv:join')).toEqual({ ok: false });
     expect(await status).toEqual({ paused: true, aquariumId: aquarium.id });
   });
+
+  it('shows a TV only previews that could also be saved', async () => {
+    const { user, cookie } = await createParent();
+    const aquarium = await createAquarium(user.id);
+    const { token } = await createDisplay(user.id, aquarium.id);
+    const tv = await connect({ displayToken: token });
+    expect(await join(tv, 'tv:join')).toEqual({ ok: true });
+    const phone = await connect({ cookie });
+    const received: unknown[] = [];
+    tv.on('aquarium:appearance-preview', (event) => received.push(event));
+    const preview = (appearance: unknown) =>
+      phone
+        .timeout(2000)
+        .emitWithAck('aquarium:appearance-preview', { aquariumId: aquarium.id, appearance });
+    const valid = {
+      themeId: null,
+      background: 'ocean',
+      substrate: 'sand',
+      decorations: [],
+      decorationInstances: [],
+      lighting: 'soft',
+      bubbles: 'some',
+    };
+
+    expect(await preview({ ...valid, background: 'lava' })).toEqual({ ok: false });
+    expect(await preview({ ...valid, script: 'x' })).toEqual({ ok: false });
+    expect(await preview(valid)).toEqual({ ok: true });
+    await vi.waitFor(() =>
+      expect(received).toEqual([{ aquariumId: aquarium.id, appearance: valid }]),
+    );
+  });
+
+  it('answers but ignores a flood of events from one connection', async () => {
+    const { user, cookie } = await createParent();
+    const aquarium = await createAquarium(user.id);
+    const phone = await connect({ cookie });
+    const results = await Promise.all(
+      Array.from({ length: 160 }, () => join(phone, 'aquarium:join', aquarium.id)),
+    );
+    expect(results.filter((result) => result.ok)).toHaveLength(150);
+  });
 });

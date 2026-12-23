@@ -12,7 +12,6 @@ const trustedOrigins = [
     ? [
         'http://localhost:5173',
         'http://127.0.0.1:5173',
-        'http://192.168.86.23:5173',
 
         // HTTPS tunnel for testing the guided fish scanner.
         process.env.WEB_HTTPS ?? '',
@@ -86,7 +85,14 @@ export const auth = betterAuth({
 
   trustedOrigins,
 
+  rateLimit: {
+    // Every sign-up sends an email.
+    customRules: { '/sign-up/email': { window: 10 * 60, max: 10 } },
+  },
+
   advanced: {
+    // Set by server.ts, never taken from the visitor.
+    ipAddress: { ipAddressHeaders: ['x-client-ip'] },
     defaultCookieAttributes: {
       sameSite: 'lax',
       secure: isProduction || process.env.BETTER_AUTH_URL?.startsWith('https://') === true,

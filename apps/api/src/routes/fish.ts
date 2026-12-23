@@ -4,8 +4,10 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { prisma } from '@aquarium/database';
 import { getAuthenticatedUser } from '../lib/get-authenticated-user.js';
 import { notifyAquariumChanged } from '../realtime/socket.js';
+import { createLimit } from '../lib/rate-limit.js';
 import { removeTextures } from '../lib/texture-storage.js';
 
+import { hasRoom, lockOwner, MAX_FISH_PER_USER, NO_ROOM } from '../services/capacity.service.js';
 import { fishIdParamsSchema, createFishSchema, updateFishSchema } from '../schemas/fish.schema.js';
 
 export async function fishRoutes(app: FastifyInstance) {
@@ -35,6 +37,7 @@ export async function fishRoutes(app: FastifyInstance) {
   api.post(
     '/fish',
     {
+      ...createLimit,
       schema: {
         body: createFishSchema,
       },
@@ -50,36 +53,47 @@ export async function fishRoutes(app: FastifyInstance) {
 
       const { name, species, bodyColor, finColor, size, aquariumId, headDirection } = request.body;
 
-      if (aquariumId) {
-        const aquarium = await prisma.aquarium.findFirst({
-          where: {
-            id: aquariumId,
+      const result = await prisma.$transaction(async (tx) => {
+        await lockOwner(tx, user.id);
+
+        if (aquariumId) {
+          const aquarium = await tx.aquarium.findFirst({
+            where: { id: aquariumId, ownerId: user.id },
+            select: { id: true },
+          });
+
+          if (!aquarium) return { status: 404 as const, error: 'Aquarium not found' };
+
+          if (!(await hasRoom(tx, aquariumId, [size ?? 1]))) {
+            return { status: 409 as const, error: NO_ROOM };
+          }
+        }
+
+        if ((await tx.fish.count({ where: { ownerId: user.id } })) >= MAX_FISH_PER_USER) {
+          return { status: 409 as const, error: `You can have up to ${MAX_FISH_PER_USER} fish.` };
+        }
+
+        const fish = await tx.fish.create({
+          data: {
+            name,
+            species: species ?? 'classic',
+            ...(bodyColor !== undefined && { bodyColor }),
+            ...(finColor !== undefined && { finColor }),
+            ...(size !== undefined && { size }),
+            ...(headDirection !== undefined && { headDirection }),
+            ...(aquariumId !== undefined && { aquariumId }),
             ownerId: user.id,
-          },
-          select: {
-            id: true,
           },
         });
 
-        if (!aquarium) {
-          return reply.code(404).send({
-            error: 'Aquarium not found',
-          });
-        }
+        return { status: 201 as const, fish };
+      });
+
+      if (result.status !== 201) {
+        return reply.code(result.status).send({ error: result.error });
       }
 
-      const fish = await prisma.fish.create({
-        data: {
-          name,
-          species: species ?? 'classic',
-          ...(bodyColor !== undefined && { bodyColor }),
-          ...(finColor !== undefined && { finColor }),
-          ...(size !== undefined && { size }),
-          ...(headDirection !== undefined && { headDirection }),
-          ...(aquariumId !== undefined && { aquariumId }),
-          ownerId: user.id,
-        },
-      });
+      const { fish } = result;
 
       // Notify connected displays after saving.
       if (fish.aquariumId) {
@@ -144,73 +158,68 @@ export async function fishRoutes(app: FastifyInstance) {
 
       const { name, species, bodyColor, finColor, size, aquariumId, headDirection } = request.body;
 
-      // Verify ownership before assigning an aquarium.
-      if (aquariumId) {
-        const aquarium = await prisma.aquarium.findFirst({
-          where: {
-            id: aquariumId,
-            ownerId: user.id,
-          },
-          select: {
-            id: true,
-          },
-        });
+      const result = await prisma.$transaction(async (tx) => {
+        await lockOwner(tx, user.id);
 
-        if (!aquarium) {
-          return reply.code(404).send({
-            error: 'Aquarium not found',
+        // Verify ownership before assigning an aquarium.
+        if (aquariumId) {
+          const aquarium = await tx.aquarium.findFirst({
+            where: { id: aquariumId, ownerId: user.id },
+            select: { id: true },
           });
+
+          if (!aquarium) return { status: 404 as const, error: 'Aquarium not found' };
         }
-      }
 
-      // Capture the original aquarium before updating.
-      const previousFish = await prisma.fish.findFirst({
-        where: {
-          id: request.params.id,
-          ownerId: user.id,
-        },
-        select: {
-          aquariumId: true,
-        },
-      });
-
-      if (!previousFish) {
-        return reply.code(404).send({
-          error: 'Fish not found',
+        const previousFish = await tx.fish.findFirst({
+          where: { id: request.params.id, ownerId: user.id },
+          select: { aquariumId: true, size: true },
         });
-      }
 
-      const result = await prisma.fish.updateMany({
-        where: {
-          id: request.params.id,
-          ownerId: user.id,
-        },
-        data: {
-          ...(name !== undefined && { name }),
-          ...(species !== undefined && { species }),
-          ...(bodyColor !== undefined && { bodyColor }),
-          ...(finColor !== undefined && { finColor }),
-          ...(size !== undefined && { size }),
-          ...(headDirection !== undefined && { headDirection }),
-          ...(aquariumId !== undefined && { aquariumId }),
-        },
-      });
+        if (!previousFish) return { status: 404 as const, error: 'Fish not found' };
 
-      if (result.count === 0) {
-        return reply.code(404).send({
-          error: 'Fish not found',
+        // Check only when the fish needs more space than it has now, so an
+        // aquarium that is already too full can still be edited.
+        const home = aquariumId === undefined ? previousFish.aquariumId : aquariumId;
+        const newSize = size ?? previousFish.size;
+        const needsRoom = home !== previousFish.aquariumId || newSize > previousFish.size;
+
+        if (home && needsRoom && !(await hasRoom(tx, home, [newSize], request.params.id))) {
+          return { status: 409 as const, error: NO_ROOM };
+        }
+
+        const updated = await tx.fish.updateMany({
+          where: { id: request.params.id, ownerId: user.id },
+          data: {
+            ...(name !== undefined && { name }),
+            ...(species !== undefined && { species }),
+            ...(bodyColor !== undefined && { bodyColor }),
+            ...(finColor !== undefined && { finColor }),
+            ...(size !== undefined && { size }),
+            ...(headDirection !== undefined && { headDirection }),
+            ...(aquariumId !== undefined && { aquariumId }),
+          },
         });
+
+        const updatedFish =
+          updated.count === 0
+            ? null
+            : await tx.fish.findFirst({ where: { id: request.params.id, ownerId: user.id } });
+
+        // Deleted in the meantime.
+        if (!updatedFish) return { status: 404 as const, error: 'Fish not found' };
+
+        return { status: 200 as const, previousFish, updatedFish };
+      });
+
+      if (result.status !== 200) {
+        return reply.code(result.status).send({ error: result.error });
       }
 
-      const updatedFish = await prisma.fish.findFirst({
-        where: {
-          id: request.params.id,
-          ownerId: user.id,
-        },
-      });
+      const { previousFish, updatedFish } = result;
 
       // Notify both aquariums if the fish was moved.
-      const affectedAquariums = new Set([previousFish.aquariumId, updatedFish?.aquariumId]);
+      const affectedAquariums = new Set([previousFish.aquariumId, updatedFish.aquariumId]);
 
       for (const id of affectedAquariums) {
         if (id) {
