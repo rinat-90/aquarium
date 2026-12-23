@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { authClient } from '../../lib/auth-client';
-import { AuthLayout } from '../../components/Auth/AuthLayout';
 
 export function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
@@ -35,7 +34,7 @@ export function ForgotPasswordPage() {
   }
 
   return (
-    <AuthLayout>
+    <>
       <h1>Forgot your password?</h1>
       <p className="auth-lead">
         Enter your email address and we'll send you a link to reset your password.
@@ -77,6 +76,6 @@ export function ForgotPasswordPage() {
       <p className="auth-switch">
         <Link to="/login">Back to sign in</Link>
       </p>
-    </AuthLayout>
+    </>
   );
 }

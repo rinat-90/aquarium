@@ -21,12 +21,26 @@ export const loadCreateFishPage = () =>
     default: module.CreateFishPage,
   }));
 
+export const loadAuthLayout = () =>
+  import('../components/Auth/AuthLayout').then((module) => ({
+    default: module.AuthLayout,
+  }));
+
+export const loadAuthScreen = () =>
+  import('../components/Auth/AuthScreen').then((module) => ({
+    default: module.AuthScreen,
+  }));
+
+/** The form is inside the layout. Together they arrive sooner than one after the other. */
+export const loadSignInPage = () => Promise.all([loadAuthLayout(), loadAuthScreen()]);
+
 // An early fetch is only a head start. If it fails, opening the page tries again.
 const ignoreFailure = () => undefined;
 
 export function pageLoaderFor(pathname: string) {
   const path = pathname.replace(/\/+$/, '');
   if (path === '') return wasSignedIn() ? loadAquariumsPage : loadLandingPage;
+  if (path === '/login' || path === '/signup') return loadSignInPage;
   if (path === '/aquariums') return loadAquariumsPage;
   if (path === '/fish/create') return loadCreateFishPage;
   if (/^\/aquariums\/[^/]+$/.test(path)) return loadAquariumPage;

@@ -1,19 +1,50 @@
-import type { ReactNode } from 'react';
-import { Link } from 'react-router';
+import { Suspense, useState, type CSSProperties } from 'react';
+import { Link, Outlet } from 'react-router';
+import { readFirstFish } from '../../lib/first-fish';
+import { RESIDENTS, visitorFish } from '../WelcomeTank/welcomeFish';
+import { WelcomeTank } from '../WelcomeTank/WelcomeTank';
 import '../ui/ui.css';
 import './AuthScreen.css';
 
-/** Signing in, signing up, and everything around passwords and email. */
-export function AuthLayout({ children }: { children: ReactNode }) {
+/** In the open water around the ship. */
+const FISH_PLACES: CSSProperties[] = [
+  { left: '12%', top: '22%', width: '24%' },
+  { left: '70%', top: '34%', width: '13%' },
+  { left: '10%', top: '56%', width: '14%' },
+  { left: '56%', top: '14%', width: '13%' },
+  { left: '36%', top: '36%', width: '24%' },
+];
+
+/**
+ * Signing in, signing up, and everything around passwords and email.
+ * One layout for all of them, so the aquarium swims on from page to page.
+ */
+export function AuthLayout() {
+  // The fish drawn on the landing page swims here too.
+  const [fish] = useState(() => {
+    const drawn = readFirstFish();
+    return drawn ? [...RESIDENTS, visitorFish(drawn)] : RESIDENTS;
+  });
+
   return (
     <main className="auth-page">
-      <div className="auth-view" aria-hidden="true" />
+      <div className="auth-view">
+        <WelcomeTank fish={fish} places={FISH_PLACES} />
+      </div>
       <div className="auth-side">
         <div className="auth-content">
           <Link className="auth-logo" to="/">
             <img src="/drawarium-header.webp" alt="Drawarium" width={720} height={195} />
           </Link>
-          {children}
+          <Suspense
+            fallback={
+              <p className="auth-lead" role="status">
+                Loading…
+              </p>
+            }
+          >
+            <Outlet />
+          </Suspense>
         </div>
       </div>
     </main>

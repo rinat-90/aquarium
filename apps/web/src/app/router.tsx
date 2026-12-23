@@ -20,11 +20,10 @@ const VerifyEmailPage = lazy(() =>
   })),
 );
 
-const AuthScreen = lazy(() =>
-  import('../components/Auth/AuthScreen').then((module) => ({ default: module.AuthScreen })),
-);
 import { AppLayout } from '../layout/AppLayout';
 
+const AuthLayout = lazy(loadAuthLayout);
+const AuthScreen = lazy(loadAuthScreen);
 const LandingPage = lazy(loadLandingPage);
 const AquariumsPage = lazy(loadAquariumsPage);
 const AquariumPage = lazy(loadAquariumPage);
@@ -75,6 +74,8 @@ import { ErrorPage } from '../pages/ErrorPage/ErrorPage';
 import {
   loadAquariumPage,
   loadAquariumsPage,
+  loadAuthLayout,
+  loadAuthScreen,
   loadCreateFishPage,
   loadLandingPage,
   preloadPageFor,
@@ -115,29 +116,16 @@ const routes: RouteObject[] = [
     ),
   },
 
-  // Authentication.
+  // Authentication. The layout has the aquarium and waits for each page's code itself.
   {
-    path: '/login',
-    element: lazyPage(<AuthScreen />),
-  },
-  {
-    path: '/signup',
-    element: lazyPage(<AuthScreen />),
-  },
-
-  {
-    path: '/forgot-password',
-    element: lazyPage(<ForgotPasswordPage />),
-  },
-
-  {
-    path: '/reset-password',
-    element: lazyPage(<ResetPasswordPage />),
-  },
-
-  {
-    path: '/verify-email',
-    element: lazyPage(<VerifyEmailPage />),
+    element: lazyPage(<AuthLayout />),
+    children: [
+      { path: '/login', element: <AuthScreen /> },
+      { path: '/signup', element: <AuthScreen /> },
+      { path: '/forgot-password', element: <ForgotPasswordPage /> },
+      { path: '/reset-password', element: <ResetPasswordPage /> },
+      { path: '/verify-email', element: <VerifyEmailPage /> },
+    ],
   },
 
   // Isolated renderer: receives aquarium data only from the native app, never fetches private API data.

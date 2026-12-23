@@ -1,25 +1,17 @@
 import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from 'react';
-import { ModelSprite } from '../../components/AquariumWindow/FishSprite';
+import { ModelSprite } from '../AquariumWindow/FishSprite';
 import { toFishSpecies } from '../../config/fishSpecies';
 import type { CreatedFish } from '../../types/fish';
-import { LiveBoundary } from '../AquariumsPage/LiveBoundary';
-import { canShowLiveCards, giveUpLiveCards } from '../AquariumsPage/liveSupport';
-import { HERO_THEME } from './landingFish';
+import { LiveBoundary } from '../../pages/AquariumsPage/LiveBoundary';
+import { canShowLiveCards, giveUpLiveCards } from '../../pages/AquariumsPage/liveSupport';
+import { WELCOME_THEME } from './welcomeFish';
+import './WelcomeTank.css';
 
 // The 3D code is large. The page opens without waiting for it.
 const LiveTank = lazy(() => import('./LiveTank').then((module) => ({ default: module.LiveTank })));
 
 /** Let the words and the still picture appear first. */
 const LIVE_DELAY_MS = 300;
-
-/** Where the fish are in the still picture. The visitor's own fish takes the last place. */
-const PLACES: CSSProperties[] = [
-  { left: '60%', top: '27%', width: '15%' },
-  { left: '82%', top: '42%', width: '9%' },
-  { left: '40%', top: '56%', width: '10%' },
-  { left: '88%', top: '20%', width: '9%' },
-  { left: '66%', top: '48%', width: '17%' },
-];
 
 function StillFish({ fish, place }: { fish: CreatedFish; place: CSSProperties }) {
   if (fish.type === '3d') {
@@ -43,8 +35,14 @@ function StillFish({ fish, place }: { fish: CreatedFish; place: CSSProperties })
   );
 }
 
-/** The aquarium behind the first words. Still at first, then alive while it is on screen. */
-export function HeroTank({ fish }: { fish: CreatedFish[] }) {
+type Props = {
+  fish: CreatedFish[];
+  /** Where the fish are in the still picture. The visitor's own fish takes the last place. */
+  places: CSSProperties[];
+};
+
+/** The aquarium a visitor meets. Still at first, then alive while it is on screen. */
+export function WelcomeTank({ fish, places }: Props) {
   const tankRef = useRef<HTMLDivElement>(null);
   const lastFrameRef = useRef<HTMLCanvasElement>(null);
   const [onScreen, setOnScreen] = useState(false);
@@ -85,17 +83,17 @@ export function HeroTank({ fish }: { fish: CreatedFish[] }) {
   }
 
   return (
-    <div className="landing-tank" ref={tankRef} aria-hidden="true">
+    <div className="welcome-tank" ref={tankRef} aria-hidden="true">
       <img
-        className="landing-tank__scene"
-        src={`/scenes/${HERO_THEME.id}.webp`}
+        className="welcome-tank__scene"
+        src={`/scenes/${WELCOME_THEME.id}.webp`}
         alt=""
         fetchPriority="high"
       />
       {fish.map((item, index) => (
-        <StillFish key={item.id} fish={item} place={PLACES[index % PLACES.length]} />
+        <StillFish key={item.id} fish={item} place={places[index % places.length]} />
       ))}
-      <canvas ref={lastFrameRef} className="landing-tank__last-frame" width={0} height={0} />
+      <canvas ref={lastFrameRef} className="welcome-tank__last-frame" width={0} height={0} />
       {live && (
         <LiveBoundary onFail={giveUp}>
           <Suspense fallback={null}>

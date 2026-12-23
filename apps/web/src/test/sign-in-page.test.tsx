@@ -1,0 +1,73 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import { createMemoryRouter, RouterProvider } from 'react-router';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const useSession = vi.hoisted(() => vi.fn());
+const tank = vi.hoisted(() => ({ opened: 0, fish: [] as { name: string }[] }));
+vi.mock('../lib/auth-client', () => ({ authClient: { useSession } }));
+vi.mock('../components/WelcomeTank/WelcomeTank', async () => {
+  const { useEffect } = await import('react');
+  return {
+    WelcomeTank: ({ fish }: { fish: { name: string }[] }) => {
+      tank.fish = fish;
+      useEffect(() => {
+        tank.opened++;
+      }, []);
+      return null;
+    },
+  };
+});
+
+import { router } from '../app/router';
+import { saveFirstFish } from '../lib/first-fish';
+import { rememberSignedIn } from '../lib/signed-in-hint';
+
+function open(path: string) {
+  // The real routes, so that the shared layout is tested too.
+  render(<RouterProvider router={createMemoryRouter(router.routes, { initialEntries: [path] })} />);
+}
+
+beforeEach(() => {
+  tank.opened = 0;
+  useSession.mockReturnValue({ data: null, isPending: false });
+});
+afterEach(() => localStorage.clear());
+
+describe('sign-in page', () => {
+  it('shows the form without waiting for the session check', async () => {
+    useSession.mockReturnValue({ data: null, isPending: true });
+    open('/login');
+    expect(await screen.findByLabelText('Email address')).toBeInTheDocument();
+  });
+
+  it('does not flash the form for someone who was signed in', async () => {
+    rememberSignedIn(true);
+    useSession.mockReturnValue({ data: null, isPending: true });
+    open('/login');
+    await vi.waitFor(() => expect(tank.opened).toBe(1));
+    expect(screen.queryByLabelText('Email address')).toBeNull();
+  });
+
+  it('keeps the same aquarium from page to page', async () => {
+    open('/login');
+    fireEvent.click(await screen.findByRole('link', { name: 'Forgot password?' }));
+    await screen.findByRole('heading', { name: 'Forgot your password?' });
+    fireEvent.click(screen.getByRole('link', { name: 'Back to sign in' }));
+    fireEvent.click(await screen.findByRole('link', { name: 'Create an account' }));
+    await screen.findByRole('heading', { name: 'Create an account' });
+    expect(tank.opened).toBe(1);
+  });
+
+  it('has the fish that the visitor drew', async () => {
+    saveFirstFish({
+      type: 'drawn',
+      name: 'Nemo',
+      image: 'data:image/png;base64,AAAA',
+      size: 1,
+      headDirection: 'right',
+    });
+    open('/signup');
+    expect(await screen.findByText('Nemo will be waiting for you inside.')).toBeInTheDocument();
+    expect(tank.fish.at(-1)?.name).toBe('Nemo');
+  });
+});

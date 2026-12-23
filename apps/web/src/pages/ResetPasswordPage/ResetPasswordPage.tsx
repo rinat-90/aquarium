@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { authClient } from '../../lib/auth-client';
-import { AuthLayout } from '../../components/Auth/AuthLayout';
 
 export function ResetPasswordPage() {
   const [params] = useSearchParams();
@@ -49,7 +48,7 @@ export function ResetPasswordPage() {
   }
 
   return (
-    <AuthLayout>
+    <>
       <h1>{completed ? 'Password updated!' : 'Create a new password'}</h1>
       <p className="auth-lead">
         {completed
@@ -119,6 +118,6 @@ export function ResetPasswordPage() {
       <p className="auth-switch">
         <Link to="/login">Back to sign in</Link>
       </p>
-    </AuthLayout>
+    </>
   );
 }

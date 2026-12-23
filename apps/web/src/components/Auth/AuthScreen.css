@@ -4,7 +4,11 @@
   min-height: 100dvh;
 }
 .auth-view {
-  background: #0f7f94 url('/scenes/login.webp') center 70% / cover no-repeat;
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: hidden;
+  isolation: isolate;
 }
 .auth-side {
   display: grid;
@@ -105,11 +109,17 @@
 /* The aquarium moves above the form. */
 @media (max-width: 860px) {
   .auth-page {
-    grid-template-rows: clamp(120px, 24dvh, 220px) 1fr;
+    grid-template-rows: auto 1fr;
     grid-template-columns: minmax(0, 1fr);
   }
   .auth-view {
-    background-position: center 85%;
+    position: relative;
+    /* svh: the address bar of a phone must not resize the 3D scene. */
+    height: clamp(120px, 24svh, 220px);
+  }
+  /* The strip is too small for words. The fish still come to a tap. */
+  .auth-view .welcome-tank__hint {
+    display: none;
   }
   .auth-side {
     align-items: start;

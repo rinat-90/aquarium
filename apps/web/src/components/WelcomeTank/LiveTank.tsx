@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { ThreeAquariumView } from '../../components/Aquarium3D/ThreeAquariumView';
+import { ThreeAquariumView } from '../Aquarium3D/ThreeAquariumView';
 import type { CreatedFish } from '../../types/fish';
-import { HERO_APPEARANCE } from './landingFish';
+import { WELCOME_APPEARANCE } from './welcomeFish';
 
 /** Sharp enough for a large screen. A slower one gets fewer pixels by itself. */
 const MAX_PIXELS = 2_600_000;
@@ -18,10 +18,10 @@ export function LiveTank({ fish, onLastFrame, onGiveUp }: Props) {
   const [touched, setTouched] = useState(false);
 
   return (
-    <div className={`landing-tank__live${ready ? ' is-ready' : ''}`}>
+    <div className={`welcome-tank__live${ready ? ' is-ready' : ''}`}>
       <ThreeAquariumView
         createdFish={fish}
-        appearance={HERO_APPEARANCE}
+        appearance={WELCOME_APPEARANCE}
         embedded
         onTouch={() => setTouched(true)}
         showDebugStats={false}
@@ -32,7 +32,7 @@ export function LiveTank({ fish, onLastFrame, onGiveUp }: Props) {
           onGiveUp,
         }}
       />
-      {!touched && <p className="landing-tank__hint">Tap the water to feed the fish</p>}
+      {!touched && <p className="welcome-tank__hint">Tap the water to feed the fish</p>}
     </div>
   );
 }

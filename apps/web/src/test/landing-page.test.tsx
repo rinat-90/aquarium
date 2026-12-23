@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const useSession = vi.hoisted(() => vi.fn());
 vi.mock('../lib/auth-client', () => ({ authClient: { useSession } }));
-vi.mock('../pages/LandingPage/HeroTank', () => ({ HeroTank: () => null }));
+vi.mock('../components/WelcomeTank/WelcomeTank', () => ({ WelcomeTank: () => null }));
 
 import {
   firstFishName,
