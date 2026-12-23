@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   fishUpdateMany: vi.fn(),
   fishDeleteMany: vi.fn(),
   aquariumFindFirst: vi.fn(),
+  aquariumUpdateMany: vi.fn(),
   fishCount: vi.fn(),
   raw: vi.fn(),
 }));
@@ -27,7 +28,7 @@ vi.mock('@aquarium/database', () => {
       updateMany: mocks.fishUpdateMany,
       deleteMany: mocks.fishDeleteMany,
     },
-    aquarium: { findFirst: mocks.aquariumFindFirst },
+    aquarium: { findFirst: mocks.aquariumFindFirst, updateMany: mocks.aquariumUpdateMany },
   };
   return { prisma };
 });

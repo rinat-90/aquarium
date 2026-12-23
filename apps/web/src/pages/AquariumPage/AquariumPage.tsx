@@ -200,6 +200,15 @@ export function AquariumPage() {
   const activeAquariumId = useRef<string | null>(null);
   activeAquariumId.current = aquarium?.id ?? null;
 
+  // The dashboard shows the aquarium that was used last first.
+  const openedAquariumId = aquarium?.id;
+  useEffect(() => {
+    if (!openedAquariumId) return;
+    aquariumApi.markOpened(openedAquariumId).catch((error: unknown) => {
+      console.warn('Could not remember the opened aquarium:', error);
+    });
+  }, [openedAquariumId]);
+
   const [feedSequence, setFeedSequence] = useState(0);
 
   const [broadcastStatus, setBroadcastStatus] = useState<

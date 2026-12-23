@@ -116,6 +116,8 @@ export const signOut = async () => {
 export const listAquariums = () => request<Aquarium[]>('/aquariums');
 export const getAquarium = (id: string) =>
   request<Aquarium>(`/aquariums/${encodeURIComponent(id)}`);
+export const markAquariumOpened = (id: string) =>
+  request<unknown>(`/aquariums/${encodeURIComponent(id)}/opened`, { method: 'POST' });
 export const createAquarium = (name: string) =>
   request<Aquarium>('/aquariums', { method: 'POST', body: JSON.stringify({ name }) });
 export { API_URL };

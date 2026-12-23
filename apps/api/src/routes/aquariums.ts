@@ -131,6 +131,39 @@ export async function aquariumRoutes(app: FastifyInstance) {
     },
   );
 
+  // Remember that the owner opened this aquarium. This is its own request, so
+  // that reading an aquarium never waits for a disk write.
+  api.post(
+    '/aquariums/:id/opened',
+    {
+      schema: {
+        params: aquariumIdParamsSchema,
+      },
+    },
+    async (request, reply) => {
+      const user = await getAuthenticatedUser(request);
+
+      if (!user) {
+        return reply.code(401).send({
+          error: 'Unauthorized',
+        });
+      }
+
+      const opened = await prisma.aquarium.updateMany({
+        where: { id: request.params.id, ownerId: user.id },
+        data: { lastUsedAt: new Date() },
+      });
+
+      if (opened.count === 0) {
+        return reply.code(404).send({
+          error: 'Aquarium not found',
+        });
+      }
+
+      return reply.code(204).send();
+    },
+  );
+
   // Update aquarium name and/or appearance.
   api.patch(
     '/aquariums/:id',
@@ -157,6 +190,7 @@ export async function aquariumRoutes(app: FastifyInstance) {
         data: {
           ...(request.body.name !== undefined ? { name: request.body.name } : {}),
           ...(request.body.appearance !== undefined ? { appearance: request.body.appearance } : {}),
+          lastUsedAt: new Date(),
         },
       });
 

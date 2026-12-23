@@ -32,6 +32,8 @@ export type ApiAquarium = {
   isDefault: boolean;
   /** Opens this aquarium to guests. Null while guests are not allowed. */
   guestCode: string | null;
+  /** When the owner last opened or changed it, on any device. */
+  lastUsedAt: string | null;
   createdAt: string;
   updatedAt: string;
   fish: ApiFish[];
@@ -67,6 +69,10 @@ export const aquariumApi = {
       method: 'POST',
       body: JSON.stringify({ name }),
     }),
+
+  /** Puts this aquarium first on the dashboard. */
+  markOpened: (id: string) =>
+    apiFetch<void>(`/aquariums/${encodeURIComponent(id)}/opened`, { method: 'POST' }),
 
   update: (id: string, name: string) =>
     apiFetch<ApiAquarium>(`/aquariums/${encodeURIComponent(id)}`, {

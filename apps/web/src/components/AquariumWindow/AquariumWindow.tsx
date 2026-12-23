@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import type { ApiAquarium } from '../../lib/aquarium-api';
 import { aquariumScene } from './aquariumScene';
 import { FishSprite } from './FishSprite';
@@ -18,10 +18,12 @@ type Props = {
   /** Roughly how wide it is shown, as an img `sizes` value. */
   sizes: string;
   eager?: boolean;
+  /** Shown over the still picture. */
+  children?: ReactNode;
 };
 
 /** A still look into an aquarium: its scenery and its own fish. */
-export function AquariumWindow({ aquarium, sizes, eager = false }: Props) {
+export function AquariumWindow({ aquarium, sizes, eager = false, children }: Props) {
   const scene = aquariumScene(aquarium);
 
   return (
@@ -47,6 +49,7 @@ export function AquariumWindow({ aquarium, sizes, eager = false }: Props) {
         };
         return <FishSprite key={fish.id} fish={fish} style={style} />;
       })}
+      {children}
     </span>
   );
 }
