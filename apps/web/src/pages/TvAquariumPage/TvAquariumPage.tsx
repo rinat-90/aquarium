@@ -5,6 +5,7 @@ const ThreeAquariumView = lazy(() =>
     default: module.ThreeAquariumView,
   })),
 );
+import { GuestInvitation } from './GuestInvitation';
 import { TvPairingScreen, type TvDisplayCredentials } from './TvPairingScreen';
 import { tvPairingApi, TvApiError } from '../../lib/tv-pairing-api';
 import { createTvSocket } from '../../lib/tv-socket';
@@ -138,6 +139,7 @@ export function TvAquariumPage() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [paused, setPaused] = useState(false);
+  const [guestCode, setGuestCode] = useState<string | null>(null);
 
   const [feedSequence, setFeedSequence] = useState(0);
   const viewRef = useRef<AquariumViewHandle>(null);
@@ -187,6 +189,7 @@ export function TvAquariumPage() {
       sessionStorage.removeItem(STORAGE_KEY);
 
       setCredentials(null);
+      setGuestCode(null);
       setFish([]);
       setPaused(false);
       setError(null);
@@ -216,6 +219,7 @@ export function TvAquariumPage() {
         const result = await tvPairingApi.fish(token);
 
         if (!active || broadcastPaused || id !== requestId) return;
+        setGuestCode(result.guestCode ?? null);
         // Do not overwrite a more recent live preview with a stale fetch.
         if (!previewActive && startedPreviewVersion === previewVersion) {
           setAppearance({
@@ -394,6 +398,7 @@ export function TvAquariumPage() {
       previewVersion++;
 
       setFish([]);
+      setGuestCode(null);
       setFeedSequence(0);
       setLoading(true);
 
@@ -491,6 +496,8 @@ export function TvAquariumPage() {
           />
         </Suspense>
       )}
+
+      {!paused && guestCode && <GuestInvitation code={guestCode} />}
 
       {paused && (
         <div

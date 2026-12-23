@@ -5,14 +5,16 @@ import { z } from 'zod';
 
 import { prisma } from '@aquarium/database';
 import { getAuthenticatedUser } from '../lib/get-authenticated-user.js';
-import { notifyAquariumChanged } from '../realtime/socket.js';
+import { disconnectGuests, notifyAquariumChanged } from '../realtime/socket.js';
 import { createLimit } from '../lib/rate-limit.js';
 import { removeTextures } from '../lib/texture-storage.js';
 import { ensureDefaultAquarium } from '../services/aquarium.service.js';
+import { newGuestCode } from '../services/guest.service.js';
 import { hasRoom, MAX_AQUARIUMS_PER_USER } from '../services/capacity.service.js';
 import {
   aquariumIdParamsSchema,
   createAquariumSchema,
+  guestAccessSchema,
   updateAquariumSchema,
 } from '../schemas/aquarium.schema.js';
 
@@ -177,6 +179,51 @@ export async function aquariumRoutes(app: FastifyInstance) {
     },
   );
 
+  // Let guests in, or send them away. Opening again makes a new code, so an old
+  // photo of the TV never works twice.
+  api.put(
+    '/aquariums/:id/guests',
+    {
+      schema: {
+        params: aquariumIdParamsSchema,
+        body: guestAccessSchema,
+      },
+    },
+    async (request, reply) => {
+      const user = await getAuthenticatedUser(request);
+
+      if (!user) {
+        return reply.code(401).send({
+          error: 'Unauthorized',
+        });
+      }
+
+      const mine = { id: request.params.id, ownerId: user.id };
+
+      // Opening twice, such as on two phones, keeps the code that is already on the TV.
+      const changed = await prisma.aquarium.updateMany({
+        where: request.body.open ? { ...mine, guestCode: null } : mine,
+        data: { guestCode: request.body.open ? newGuestCode() : null },
+      });
+
+      const aquarium = await prisma.aquarium.findFirst({
+        where: mine,
+        select: { guestCode: true },
+      });
+
+      if (!aquarium) {
+        return reply.code(404).send({
+          error: 'Aquarium not found',
+        });
+      }
+
+      if (!request.body.open) disconnectGuests(mine.id);
+      if (changed.count > 0) notifyAquariumChanged(mine.id);
+
+      return aquarium;
+    },
+  );
+
   // Delete an aquarium, transferring its fish safely.
   api.delete(
     '/aquariums/:id',
@@ -325,6 +372,8 @@ export async function aquariumRoutes(app: FastifyInstance) {
         notifyAquariumChanged(result.destinationAquariumId);
       }
 
+      disconnectGuests(aquariumId);
+
       // Notify any remaining clients viewing the deleted aquarium.
       notifyAquariumChanged(aquariumId);
 
@@ -417,6 +466,8 @@ export async function aquariumRoutes(app: FastifyInstance) {
       }
 
       await removeTextures(result.paintKeys, request.log);
+
+      disconnectGuests(aquariumId);
 
       // Notify any remaining clients viewing the deleted aquarium.
       notifyAquariumChanged(aquariumId);

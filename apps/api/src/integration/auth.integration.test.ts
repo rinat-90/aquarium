@@ -3,7 +3,10 @@ import Fastify from 'fastify';
 import { serializerCompiler, validatorCompiler } from 'fastify-type-provider-zod';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
-vi.mock('../realtime/socket.js', () => ({ notifyAquariumChanged: vi.fn() }));
+vi.mock('../realtime/socket.js', () => ({
+  notifyAquariumChanged: vi.fn(),
+  disconnectGuests: vi.fn(),
+}));
 
 // No real email delivery during integration tests.
 vi.mock('../lib/mailer.js', () => ({ sendEmail: vi.fn(async () => undefined) }));

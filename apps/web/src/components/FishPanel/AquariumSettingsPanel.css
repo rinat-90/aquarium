@@ -1,3 +1,15 @@
 .fish-panel__section .aquarium-settings__live {
   color: var(--live);
 }
+/* A code needs a light edge to be found by a camera. */
+.aquarium-settings__guest-code {
+  justify-self: start;
+  width: max-content;
+  margin-top: 14px;
+  padding: 14px;
+  border-radius: var(--radius-control);
+  background: #fff;
+}
+.aquarium-settings__guest-code svg {
+  display: block;
+}

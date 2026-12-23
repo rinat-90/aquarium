@@ -39,6 +39,8 @@ export const aquariumAppearanceSchema = z.strictObject({
   bubbles: z.enum(['none', 'some', 'lots']),
 });
 
+export const guestAccessSchema = z.strictObject({ open: z.boolean() });
+
 export const updateAquariumSchema = z
   .strictObject({
     name: aquariumNameSchema.optional(),

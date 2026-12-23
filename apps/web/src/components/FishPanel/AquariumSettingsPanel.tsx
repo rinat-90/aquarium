@@ -1,6 +1,8 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { QRCodeSVG } from 'qrcode.react';
 
+import { guestLink } from '../../lib/guest-api';
 import { Button } from '../ui/Button';
 import { ConfirmModal } from '../ui/ConfirmModal';
 import { Icon } from '../ui/Icon';
@@ -31,6 +33,9 @@ type AquariumSettingsPanelProps = {
   onDelete: () => Promise<void>;
   onStartBroadcast: () => Promise<void>;
   onEndBroadcast: () => Promise<void>;
+  /** Null while guests are not allowed. */
+  guestCode: string | null;
+  onSetGuests: (open: boolean) => Promise<void>;
 };
 
 export function AquariumSettingsPanel({
@@ -46,6 +51,8 @@ export function AquariumSettingsPanel({
   onDelete,
   onStartBroadcast,
   onEndBroadcast,
+  guestCode,
+  onSetGuests,
 }: AquariumSettingsPanelProps) {
   const titleId = useId();
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -137,6 +144,22 @@ export function AquariumSettingsPanel({
       setDefaultError(err instanceof Error ? err.message : 'Could not set the default aquarium.');
     } finally {
       setDefaultBusy(false);
+    }
+  }
+
+  const [guestsBusy, setGuestsBusy] = useState(false);
+  const [guestsError, setGuestsError] = useState<string | null>(null);
+
+  async function handleGuests() {
+    setGuestsBusy(true);
+    setGuestsError(null);
+
+    try {
+      await onSetGuests(!guestCode);
+    } catch (err) {
+      setGuestsError(err instanceof Error ? err.message : 'Could not change guest access.');
+    } finally {
+      setGuestsBusy(false);
     }
   }
 
@@ -251,6 +274,28 @@ export function AquariumSettingsPanel({
             {error && (
               <p className="ui-error" role="alert">
                 {error}
+              </p>
+            )}
+          </section>
+
+          <section className="fish-panel__section">
+            <h3>Guests</h3>
+            <p>
+              {guestCode
+                ? 'Guests scan this code here or on your TV. They can feed the fish and draw their own. Turning guests off ends this code.'
+                : 'Show a code on your TV. Anyone who scans it can feed the fish and draw their own, without an account.'}
+            </p>
+            <Button variant="secondary" disabled={guestsBusy} onClick={() => void handleGuests()}>
+              {guestsBusy ? 'Please wait…' : guestCode ? 'Turn guests off' : 'Let guests in'}
+            </Button>
+            {guestCode && (
+              <div className="aquarium-settings__guest-code">
+                <QRCodeSVG value={guestLink(guestCode)} size={176} title="Code for guests" />
+              </div>
+            )}
+            {guestsError && (
+              <p className="ui-error" role="alert">
+                {guestsError}
               </p>
             )}
           </section>

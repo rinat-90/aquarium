@@ -35,6 +35,9 @@ const TvAquariumPage = lazy(() =>
 const TvPairPage = lazy(() =>
   import('../pages/TvPairPage/TvPairPage').then((module) => ({ default: module.TvPairPage })),
 );
+const GuestPage = lazy(() =>
+  import('../pages/GuestPage/GuestPage').then((module) => ({ default: module.GuestPage })),
+);
 const CreateFishPage = lazy(loadCreateFishPage);
 const ScanFishPage = lazy(() =>
   import('../pages/ScanFishPage/ScanFishPage').then((module) => ({ default: module.ScanFishPage })),
@@ -147,6 +150,9 @@ const routes: RouteObject[] = [
     path: '/tv/pair/:code',
     element: lazyPage(<TvPairPage />),
   },
+
+  // Guests scan the code on the TV. They have no account.
+  { path: '/join/:code', element: lazyPage(<GuestPage />) },
 
   // Authenticated application routes.
   {

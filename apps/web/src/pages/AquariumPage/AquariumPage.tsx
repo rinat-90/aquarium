@@ -47,6 +47,7 @@ export function AquariumPage() {
     loading: aquariumLoading,
     error: aquariumError,
     notFound,
+    refreshAquariums,
   } = useAquarium(aquariumId);
 
   // Loads alongside the aquarium list, not after it.
@@ -382,6 +383,15 @@ export function AquariumPage() {
     });
   };
 
+  const handleSetGuests = async (open: boolean) => {
+    if (!aquarium) {
+      throw new Error('No aquarium selected.');
+    }
+
+    await aquariumApi.setGuests(aquarium.id, open);
+    await refreshAquariums();
+  };
+
   const [defaultAquariumId, setDefaultAquariumId] = useState<string | null>(null);
   const isDefault = defaultAquariumId
     ? defaultAquariumId === aquarium?.id
@@ -578,6 +588,7 @@ export function AquariumPage() {
             endingBroadcast={endingBroadcast}
             isBroadcasting={broadcastStatus === 'live'}
             onDecorate={() => setAppearanceOpen(true)}
+            guestsAllowed={Boolean(aquarium?.guestCode)}
           />
         ) : null
       ) : (
@@ -727,6 +738,8 @@ export function AquariumPage() {
         onDelete={handleDeleteAquarium}
         onStartBroadcast={handleSettingsStartBroadcast}
         onEndBroadcast={handleSettingsEndBroadcast}
+        guestCode={aquarium?.guestCode ?? null}
+        onSetGuests={handleSetGuests}
       />
 
       <FishPanel

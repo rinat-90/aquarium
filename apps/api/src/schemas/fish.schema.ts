@@ -31,6 +31,13 @@ export const createFishSchema = z.strictObject({
   aquariumId: z.string().min(1).optional(),
 });
 
+/** Form fields next to a guest's drawing, so numbers arrive as text. The sizes are the editor's. */
+export const guestFishSchema = z.object({
+  name: z.string().trim().min(1).max(30),
+  headDirection: headDirectionSchema.optional(),
+  size: z.coerce.number().min(0.6).max(1.4),
+});
+
 export const updateFishSchema = z
   .strictObject({
     name: z.string().trim().min(1).max(100).optional(),

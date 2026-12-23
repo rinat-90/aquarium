@@ -31,6 +31,8 @@ model Aquarium {
   themeId    String?
   appearance Json     @default("{}")
   isDefault  Boolean  @default(false)
+  /// Lets anyone who has it draw fish here without an account. Null: no guests.
+  guestCode  String?  @unique
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
@@ -49,6 +51,7 @@ model Fish {
   paintKey      String?
   headDirection String?
   size          Float    @default(1)
+  fromGuest     Boolean  @default(false)
   ownerId       String
   aquariumId    String?
   createdAt     DateTime @default(now())
