@@ -7,8 +7,8 @@ import { prisma } from '@aquarium/database';
 import { getAuthenticatedUser } from '../lib/get-authenticated-user.js';
 import { disconnectGuests, notifyAquariumChanged } from '../realtime/socket.js';
 import { createLimit } from '../lib/rate-limit.js';
-import { removeTextures } from '../lib/texture-storage.js';
 import { ensureDefaultAquarium } from '../services/aquarium.service.js';
+import { moveToAlbum } from '../services/album.service.js';
 import { newGuestCode } from '../services/guest.service.js';
 import { hasRoom, MAX_AQUARIUMS_PER_USER } from '../services/capacity.service.js';
 import {
@@ -415,7 +415,7 @@ export async function aquariumRoutes(app: FastifyInstance) {
     },
   );
 
-  // Permanently delete an aquarium together with its fish.
+  // Permanently delete an aquarium. Its fish stay in the owner's album.
   api.delete(
     '/aquariums/:id/permanent',
     {
@@ -477,12 +477,7 @@ export async function aquariumRoutes(app: FastifyInstance) {
           };
         }
 
-        const fish = await tx.fish.findMany({
-          where: { aquariumId, ownerId: user.id },
-          select: { paintKey: true },
-        });
-
-        await tx.fish.deleteMany({ where: { aquariumId, ownerId: user.id } });
+        await moveToAlbum(tx, { aquariumId, ownerId: user.id });
         await tx.aquarium.deleteMany({ where: { id: aquariumId, ownerId: user.id } });
 
         if (source.isDefault) {
@@ -492,14 +487,12 @@ export async function aquariumRoutes(app: FastifyInstance) {
           });
         }
 
-        return { status: 204 as const, paintKeys: fish.map((item) => item.paintKey) };
+        return { status: 204 as const };
       });
 
       if (result.status !== 204) {
         return reply.code(result.status).send({ error: result.error });
       }
-
-      await removeTextures(result.paintKeys, request.log);
 
       disconnectGuests(aquariumId);
 
@@ -595,6 +588,7 @@ export async function aquariumRoutes(app: FastifyInstance) {
     },
   );
 
+  // Release every fish of an aquarium into the owner's album.
   api.delete(
     '/aquariums/:id/fish',
     {
@@ -624,19 +618,9 @@ export async function aquariumRoutes(app: FastifyInstance) {
 
         if (!aquarium) return null;
 
-        const released = await tx.fish.findMany({
-          where: { aquariumId, ownerId: user.id },
-          select: { paintKey: true },
-        });
+        await moveToAlbum(tx, { aquariumId, ownerId: user.id });
 
-        await tx.fish.deleteMany({
-          where: {
-            aquariumId,
-            ownerId: user.id,
-          },
-        });
-
-        return released;
+        return aquarium;
       });
 
       if (!result) {
@@ -644,11 +628,6 @@ export async function aquariumRoutes(app: FastifyInstance) {
           error: 'Aquarium not found',
         });
       }
-
-      await removeTextures(
-        result.map((fish) => fish.paintKey),
-        request.log,
-      );
 
       // Existing realtime mechanism.
       // Connected TV clients should refresh their fish.

@@ -7,6 +7,7 @@ import { notifyAquariumChanged } from '../realtime/socket.js';
 import { createLimit } from '../lib/rate-limit.js';
 import { removeTextures } from '../lib/texture-storage.js';
 
+import { moveToAlbum } from '../services/album.service.js';
 import { hasRoom, lockOwner, MAX_FISH_PER_USER, NO_ROOM } from '../services/capacity.service.js';
 import { fishIdParamsSchema, createFishSchema, updateFishSchema } from '../schemas/fish.schema.js';
 
@@ -71,7 +72,10 @@ export async function fishRoutes(app: FastifyInstance) {
         }
 
         if ((await tx.fish.count({ where: { ownerId: user.id } })) >= MAX_FISH_PER_USER) {
-          return { status: 409 as const, error: `You can have up to ${MAX_FISH_PER_USER} fish.` };
+          return {
+            status: 409 as const,
+            error: `Your album is full with ${MAX_FISH_PER_USER} fish. Delete some there first.`,
+          };
         }
 
         const fish = await tx.fish.create({
@@ -242,7 +246,7 @@ export async function fishRoutes(app: FastifyInstance) {
     },
   );
 
-  // Delete a fish.
+  // Release a fish: it leaves its aquarium and stays in the owner's album.
   api.delete(
     '/fish/:id',
     {
@@ -259,42 +263,61 @@ export async function fishRoutes(app: FastifyInstance) {
         });
       }
 
-      // Capture aquarium ID before deleting the fish.
-      const existingFish = await prisma.fish.findFirst({
-        where: {
-          id: request.params.id,
-          ownerId: user.id,
-        },
-        select: {
-          aquariumId: true,
-          paintKey: true,
-        },
+      const mine = { id: request.params.id, ownerId: user.id };
+
+      const released = await prisma.$transaction(async (tx) => {
+        const fish = await tx.fish.findFirst({ where: mine, select: { aquariumId: true } });
+        return fish && (await moveToAlbum(tx, mine)) ? fish : null;
       });
 
-      if (!existingFish) {
+      if (!released) {
         return reply.code(404).send({
           error: 'Fish not found',
         });
       }
 
-      const result = await prisma.fish.deleteMany({
-        where: {
-          id: request.params.id,
-          ownerId: user.id,
-        },
+      if (released.aquariumId) {
+        notifyAquariumChanged(released.aquariumId);
+      }
+
+      return reply.code(204).send();
+    },
+  );
+
+  // Delete a fish and its drawing for good.
+  api.delete(
+    '/fish/:id/permanent',
+    {
+      schema: {
+        params: fishIdParamsSchema,
+      },
+    },
+    async (request, reply) => {
+      const user = await getAuthenticatedUser(request);
+
+      if (!user) {
+        return reply.code(401).send({
+          error: 'Unauthorized',
+        });
+      }
+
+      const mine = { id: request.params.id, ownerId: user.id };
+
+      const fish = await prisma.fish.findFirst({
+        where: mine,
+        select: { aquariumId: true, paintKey: true },
       });
 
-      if (result.count === 0) {
+      if (!fish || (await prisma.fish.deleteMany({ where: mine })).count === 0) {
         return reply.code(404).send({
           error: 'Fish not found',
         });
       }
 
-      await removeTextures([existingFish.paintKey], request.log);
+      await removeTextures([fish.paintKey], request.log);
 
-      // Notify connected displays after deletion.
-      if (existingFish.aquariumId) {
-        notifyAquariumChanged(existingFish.aquariumId);
+      if (fish.aquariumId) {
+        notifyAquariumChanged(fish.aquariumId);
       }
 
       return reply.code(204).send();

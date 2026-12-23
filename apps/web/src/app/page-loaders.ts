@@ -16,6 +16,11 @@ export const loadAquariumPage = () =>
     default: module.AquariumPage,
   }));
 
+export const loadAlbumPage = () =>
+  import('../pages/AlbumPage/AlbumPage').then((module) => ({
+    default: module.AlbumPage,
+  }));
+
 export const loadCreateFishPage = () =>
   import('../pages/CreateFishPage/CreateFishPage').then((module) => ({
     default: module.CreateFishPage,
@@ -42,6 +47,7 @@ export function pageLoaderFor(pathname: string) {
   if (path === '') return wasSignedIn() ? loadAquariumsPage : loadLandingPage;
   if (path === '/login' || path === '/signup') return loadSignInPage;
   if (path === '/aquariums') return loadAquariumsPage;
+  if (path === '/album') return loadAlbumPage;
   if (path === '/fish/create') return loadCreateFishPage;
   if (/^\/aquariums\/[^/]+$/.test(path)) return loadAquariumPage;
   return null;
@@ -55,7 +61,7 @@ export function preloadPageFor(pathname: string) {
 /** Fetch the other main pages once the current one has settled. */
 export function preloadMainPages(): () => void {
   const timer = window.setTimeout(() => {
-    for (const load of [loadAquariumsPage, loadCreateFishPage, loadAquariumPage]) {
+    for (const load of [loadAquariumsPage, loadAlbumPage, loadCreateFishPage, loadAquariumPage]) {
       void load().catch(ignoreFailure);
     }
   }, 1500);

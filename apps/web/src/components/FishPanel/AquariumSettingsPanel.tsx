@@ -315,7 +315,7 @@ export function AquariumSettingsPanel({
                 disabled={fishCount === 0 || saving}
                 onClick={() => setDangerAction('release')}
               >
-                Release all fish
+                Move all fish to the album
               </Button>
               <Button
                 variant="danger"
@@ -345,9 +345,9 @@ export function AquariumSettingsPanel({
 
       {dangerAction === 'release' && (
         <ConfirmModal
-          title="Release all fish?"
-          message={`${fishCount === 1 ? 'The fish' : `All ${fishCount} fish`} in “${name}” will be gone for good. The aquarium stays.`}
-          confirmLabel="Release all fish"
+          title="Move all fish to the album?"
+          message={`“${name}” will be empty. You can put fish back from the album, one at a time.`}
+          confirmLabel="Move all fish"
           onConfirm={onReleaseAll}
           onClose={() => setDangerAction(null)}
         />
@@ -355,7 +355,7 @@ export function AquariumSettingsPanel({
       {dangerAction === 'delete' && (
         <ConfirmModal
           title="Delete this aquarium?"
-          message={`“${name}”${fishCount > 0 ? ` and its ${fishCount} fish` : ''} will be gone for good.`}
+          message={`“${name}” and its decorations will be gone for good.${fishCount > 0 ? ' Its fish stay in the album.' : ''}`}
           confirmLabel="Delete aquarium"
           requiredText={name}
           onConfirm={onDelete}
