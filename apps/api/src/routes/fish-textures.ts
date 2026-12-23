@@ -12,12 +12,13 @@ import {
   saveTexture,
   TEXTURE_KEY_PATTERN,
 } from '../lib/texture-storage.js';
-import { smallTexture } from '../lib/small-texture.js';
+import { readForDisplay, smallTexture } from '../lib/light-texture.js';
 
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 
-const textureQuerySchema = z.object({ size: z.literal('small').optional() });
+// Without a size, the drawing is sent exactly as it was uploaded.
+const textureQuerySchema = z.object({ size: z.enum(['small', 'display']).optional() });
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
 
@@ -81,11 +82,16 @@ export async function fishTextureRoutes(app: FastifyInstance) {
       if (request.query.size === 'small') {
         try {
           const small = await smallTexture(paintKey, () => readTexture(paintKey));
-          if (small) return reply.type('image/webp').send(small);
+          if (small) return reply.type(small.type).send(small.data);
         } catch (error) {
           // The full drawing below still works.
           request.log.warn({ err: error }, 'Could not make a small fish texture');
         }
+      }
+
+      if (request.query.size === 'display') {
+        const copy = await readForDisplay(paintKey, request.log);
+        if (copy) return reply.type(copy.type).send(copy.data);
       }
 
       const buffer = await readTexture(paintKey);

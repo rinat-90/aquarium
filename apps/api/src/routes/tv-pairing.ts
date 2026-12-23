@@ -10,7 +10,8 @@ import {
   setTvDisplayPaused,
 } from '../realtime/socket.js';
 
-import { readTexture, TEXTURE_KEY_PATTERN } from '../lib/texture-storage.js';
+import { TEXTURE_KEY_PATTERN } from '../lib/texture-storage.js';
+import { readForDisplay } from '../lib/light-texture.js';
 
 const PAIRING_TTL_MS = 5 * 60 * 1000;
 // Creating an account and opening the email takes longer than five minutes.
@@ -254,15 +255,15 @@ export async function tvPairingRoutes(app: FastifyInstance) {
       }
 
       try {
-        const buffer = await readTexture(fish.paintKey);
+        const copy = await readForDisplay(fish.paintKey, request.log);
 
-        if (!buffer) {
+        if (!copy) {
           return reply.code(404).send({
             error: 'Texture file not found',
           });
         }
 
-        return reply.type('image/png').header('Cache-Control', 'private, no-store').send(buffer);
+        return reply.type(copy.type).header('Cache-Control', 'private, no-store').send(copy.data);
       } catch (error) {
         request.log.error({ err: error }, 'Failed to read TV fish texture');
 

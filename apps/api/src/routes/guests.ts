@@ -6,12 +6,8 @@ import type { MultipartFields } from '@fastify/multipart';
 import { prisma } from '@aquarium/database';
 import { getAuthenticatedUser } from '../lib/get-authenticated-user.js';
 import { createLimit } from '../lib/rate-limit.js';
-import {
-  readTexture,
-  removeTextures,
-  saveTexture,
-  TEXTURE_KEY_PATTERN,
-} from '../lib/texture-storage.js';
+import { removeTextures, saveTexture, TEXTURE_KEY_PATTERN } from '../lib/texture-storage.js';
+import { readForDisplay } from '../lib/light-texture.js';
 import { notifyAquariumChanged } from '../realtime/socket.js';
 import { fishIdParamsSchema, guestFishSchema } from '../schemas/fish.schema.js';
 import { hasRoom, lockOwner, MAX_FISH_PER_USER, NO_ROOM } from '../services/capacity.service.js';
@@ -102,11 +98,14 @@ export async function guestRoutes(app: FastifyInstance) {
       });
       const drawing =
         fish?.paintKey && TEXTURE_KEY_PATTERN.test(fish.paintKey)
-          ? await readTexture(fish.paintKey)
+          ? await readForDisplay(fish.paintKey, request.log)
           : null;
       if (!drawing) return reply.code(404).send({ error: 'Drawing not found' });
 
-      return reply.type('image/png').header('Cache-Control', 'private, no-store').send(drawing);
+      return reply
+        .type(drawing.type)
+        .header('Cache-Control', 'private, no-store')
+        .send(drawing.data);
     },
   );
 
