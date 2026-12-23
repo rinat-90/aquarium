@@ -4,7 +4,7 @@ import { matchRoutes } from 'react-router';
 vi.mock('../lib/auth-client', () => ({ authClient: { useSession: vi.fn() } }));
 
 import { router } from '../app/router';
-import { modelForSpecies } from '../lib/mapApiFish';
+import { FISH_SPECIES_LIST, toFishSpecies } from '../config/fishSpecies';
 
 // Pathless layout routes, such as the login guard, have no path of their own.
 const layoutsAround = (path: string) =>
@@ -25,13 +25,11 @@ describe('routes', () => {
   });
 });
 
-describe('modelForSpecies', () => {
-  it.each([
-    ['finny', 'finny'],
-    ['guppy', 'guppy'],
-    ['angelfish', 'angelfish'],
-    ['classic', 'basic'],
-  ])('shows %s as %s', (species, model) => {
-    expect(modelForSpecies(species)).toBe(model);
+describe('toFishSpecies', () => {
+  it('keeps every fish we know and shows any other as classic', () => {
+    for (const { id } of FISH_SPECIES_LIST) expect(toFishSpecies(id)).toBe(id);
+    for (const other of ['basic', 'shark', 'toString', undefined]) {
+      expect(toFishSpecies(other)).toBe('classic');
+    }
   });
 });

@@ -1,9 +1,10 @@
 import { apiFetch } from './api-client';
+import type { FishSpeciesId } from '../config/fishSpecies';
 import type { AquariumCustomization } from '../features/aquarium-customization/types';
 
 const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3001';
 
-type FishSpecies = 'classic' | 'angelfish' | 'drawn' | 'guppy' | 'finny';
+type FishSpecies = FishSpeciesId | 'drawn';
 
 export type ApiFish = {
   id: string;

@@ -15,22 +15,3 @@
   object-fit: cover;
   object-position: center 70%;
 }
-
-.fish-sprite {
-  position: absolute;
-  display: block;
-  isolation: isolate;
-}
-.fish-sprite img {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-.fish-sprite img.is-mirrored {
-  transform: scaleX(-1);
-}
-.fish-sprite__tint {
-  position: absolute;
-  inset: 0;
-  mix-blend-mode: multiply;
-}

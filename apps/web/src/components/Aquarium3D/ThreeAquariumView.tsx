@@ -23,6 +23,7 @@ import { createSandCaustics, type SandShadow } from './createSandCaustics';
 import { addUnderwaterLightToObject } from './environment/underwaterLight';
 
 import { reportError } from '../../lib/report-error';
+import { toFishSpecies } from '../../config/fishSpecies';
 import type { CreatedFish } from '../../types/fish.ts';
 
 import { isNewSinceLastVisit, restoredFishPosition, type SwimmingPosition } from './fishPlacement';
@@ -269,16 +270,10 @@ export function ThreeAquariumView({
      * Add the fish to this exact
      * simulation instance.
      */
+    const model = toFishSpecies(created.type === '3d' ? created.model : undefined);
+    // Only these swim in their own way; the engine moves all others alike.
     const species =
-      created.type === '3d'
-        ? created.model === 'angelfish'
-          ? 'angelfish'
-          : created.model === 'guppy'
-            ? 'guppy'
-            : created.model === 'finny'
-              ? 'finny'
-              : 'basic'
-        : 'basic';
+      model === 'angelfish' || model === 'guppy' || model === 'finny' ? model : 'basic';
 
     const fish = aquarium.createFish(created.id, created.size, species);
 
@@ -318,13 +313,7 @@ export function ThreeAquariumView({
           created.finColor,
           created.paintImage,
           created.size,
-          created.model === 'angelfish'
-            ? 'angelfish'
-            : created.model === 'guppy'
-              ? 'guppy'
-              : created.model === 'finny'
-                ? 'finny'
-                : 'classic',
+          model,
         );
       }
 

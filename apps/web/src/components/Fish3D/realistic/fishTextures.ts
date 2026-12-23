@@ -15,6 +15,12 @@ export type SkinPattern = {
   scales: [number, number];
   /** Dark bars across the body: place from tail to nose, width, darkness. */
   bars?: [number, number, number][];
+  /** White bands with black borders: place, half the width, how far the middle leans to the nose. */
+  bands?: [number, number, number][];
+  /** A black marking of any shape: how black it is, from 0 to 1, at a place and a height. */
+  marking?: (x: number, y: number) => number;
+  /** How pale the belly is, from 0 to 1. */
+  belly?: number;
   /** Dark spots: how many, and how dark. */
   spots?: [number, number];
   /** Patches in the color of the fins: place, height (0 back, 1 belly), length, width. */
@@ -38,7 +44,15 @@ const SKIN_HEIGHT = 384;
  * One side of a fish, from tail to nose and from back to belly. It holds shading
  * and pattern but no color, so all fish of a kind share it.
  */
-export function drawSkin({ scales, bars = [], spots, patches = [] }: SkinPattern) {
+export function drawSkin({
+  scales,
+  bars = [],
+  bands = [],
+  marking,
+  belly = 0.48,
+  spots,
+  patches = [],
+}: SkinPattern) {
   const data = new Uint8Array(SKIN_WIDTH * SKIN_HEIGHT * 4);
   const [along, around] = scales;
   const dots = Array.from({ length: spots?.[0] ?? 0 }, (_, i) => ({
@@ -102,7 +116,22 @@ export function drawSkin({ scales, bars = [], spots, patches = [] }: SkinPattern
         accent = Math.max(accent, 1 - smooth(0.6, 1.05, reach + (tint - 0.5) * 0.15));
       }
 
-      const pale = smooth(0.5, 0.92, y) * 0.6;
+      let pale = smooth(0.5, 0.92, y) * belly;
+      for (const [place, width, lean] of bands) {
+        const middle = place + lean * Math.exp(-(((y - 0.46) / 0.2) ** 2));
+        const reach = Math.abs(x - middle) + (tint - 0.5) * 0.004;
+        const white = 1 - smooth(width - 0.004, width + 0.002, reach);
+        const border = (1 - white) * (1 - smooth(width + 0.013, width + 0.021, reach));
+        // White skin takes less of the shade on the back.
+        dark = (dark + (1 - dark) * 0.4 * white) * (1 - 0.93 * border);
+        pale = Math.max(pale * (1 - border), white * 0.97);
+      }
+      if (marking) {
+        const black = clamp01(marking(x, y));
+        dark *= 1 - 0.95 * black;
+        pale *= 1 - black;
+      }
+
       const i = (py * SKIN_WIDTH + px) * 4;
       data[i] = Math.round(clamp01(dark) * 255);
       data[i + 1] = Math.round(clamp01(pale) * 255);

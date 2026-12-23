@@ -25,6 +25,11 @@ export type FinShape = {
   bow?: number;
   /** Fins in pairs sit this far from the middle and paddle instead of waving. */
   pairAt?: number;
+  /** How much of the body color the whole fin takes, from 0 to 1. */
+  bodyColor?: number;
+  /** How black the outer edge is, and the first and last rays. */
+  blackEdge?: number;
+  blackSides?: number;
 };
 
 /** The body at one place, eased between the given sections. */
@@ -136,7 +141,7 @@ const curve = (points: [number, number][]) =>
   );
 
 function buildFin(shape: FinShape, side: number) {
-  const { wave = 1, bow = 0, pairAt = 0 } = shape;
+  const { wave = 1, bow = 0, pairAt = 0, bodyColor = 0, blackEdge = 0, blackSides = 0 } = shape;
   const columns = 26;
   const rows = 10;
   const root = curve(shape.root);
@@ -144,6 +149,7 @@ function buildFin(shape: FinShape, side: number) {
   const points: number[] = [];
   const uvs: number[] = [];
   const moves: number[] = [];
+  const looks: number[] = [];
   const indices: number[] = [];
   const hinge = root.getPoint(0.5);
   for (let i = 0; i <= columns; i += 1) {
@@ -158,6 +164,7 @@ function buildFin(shape: FinShape, side: number) {
       points.push(point.x, point.y, side * pairAt + cup);
       uvs.push(u, v);
       moves.push(v * wave, hinge.x, side * pairAt, side);
+      looks.push(bodyColor, blackEdge, blackSides);
       if (i === columns || j === rows) continue;
       const a = i * (rows + 1) + j;
       const b = a + rows + 1;
@@ -168,6 +175,7 @@ function buildFin(shape: FinShape, side: number) {
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
   geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   geometry.setAttribute('aFin', new THREE.Float32BufferAttribute(moves, 4));
+  geometry.setAttribute('aFinLook', new THREE.Float32BufferAttribute(looks, 3));
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
   return geometry;

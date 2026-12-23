@@ -1,12 +1,8 @@
 import { fishApi, type ApiFish } from '../lib/aquarium-api';
 import type { CreatedFish } from '../types/fish';
+import { toFishSpecies } from '../config/fishSpecies';
 import { loadFishTexture } from './fishTextures';
 import { reportError } from './report-error';
-
-// 'classic', and any species this client does not know yet, use the basic model.
-export function modelForSpecies(species: string): 'basic' | 'angelfish' | 'guppy' | 'finny' {
-  return species === 'angelfish' || species === 'guppy' || species === 'finny' ? species : 'basic';
-}
 
 export async function mapApiFish(item: ApiFish): Promise<CreatedFish> {
   let texture: string | undefined;
@@ -30,7 +26,7 @@ export async function mapApiFish(item: ApiFish): Promise<CreatedFish> {
   return {
     id: item.id,
     type: '3d',
-    model: modelForSpecies(item.species),
+    model: toFishSpecies(item.species),
     bodyColor: item.bodyColor,
     finColor: item.finColor,
     paintImage: texture,

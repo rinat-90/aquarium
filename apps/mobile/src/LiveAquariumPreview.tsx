@@ -83,14 +83,8 @@ export function AquariumCanvas({
           {
             ...base,
             type: '3d',
-            model:
-              f.species === 'angelfish'
-                ? 'angelfish'
-                : f.species === 'guppy'
-                  ? 'guppy'
-                  : f.species === 'finny'
-                    ? 'finny'
-                    : 'basic',
+            // The web page shows a fish it does not know as the classic one.
+            model: f.species,
             bodyColor: f.bodyColor || '#4c9bea',
             finColor: f.finColor || '#2d78d4',
             ...(textures[f.id] ? { paintImage: textures[f.id] } : {}),

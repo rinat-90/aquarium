@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 
-import { createFishModel, type FishSpecies } from '../Fish3D/createFishModel';
+import type { FishSpeciesId } from '../../config/fishSpecies';
+import { createFishModel } from '../Fish3D/createFishModel';
 
 export type ThreeModelFish = {
   group: THREE.Group;
@@ -24,10 +25,12 @@ type Movement = {
   towardsViewer: number;
 };
 
-const MOVEMENT: Record<FishSpecies, Movement> = {
+const MOVEMENT: Record<FishSpeciesId, Movement> = {
   classic: { strokeRate: 1.7, finRate: 1.1, turnRate: 0.8, towardsViewer: 0.08 },
   angelfish: { strokeRate: 1.15, finRate: 1, turnRate: 0.68, towardsViewer: 0.08 },
   guppy: { strokeRate: 2.3, finRate: 1.6, turnRate: 0.95, towardsViewer: 0.08 },
+  clownfish: { strokeRate: 2, finRate: 1.9, turnRate: 0.9, towardsViewer: 0.1 },
+  'blue-tang': { strokeRate: 1.5, finRate: 1.7, turnRate: 0.85, towardsViewer: 0.08 },
   // Finny's face is on the front, so show more of it.
   finny: { strokeRate: 2.8, finRate: 1, turnRate: 0.8, towardsViewer: 0.42 },
 };
@@ -42,7 +45,7 @@ export function createThreeModelFish(
   finColor: string,
   paintImage?: string,
   size = 1,
-  species: FishSpecies = 'classic',
+  species: FishSpeciesId = 'classic',
 ): ThreeModelFish {
   const { fish: model, finny } = createFishModel(species, bodyColor, finColor, paintImage);
   const { strokeRate, finRate, turnRate, towardsViewer } = MOVEMENT[species];

@@ -1,11 +1,20 @@
+import type { FishSpeciesId } from '../../config/fishSpecies';
 import { createAngelfish3DModel } from './createAngelfish3DModel';
+import { createBlueTang3DModel } from './createBlueTang3DModel';
+import { createClownfish3DModel } from './createClownfish3DModel';
 import { createFinny3DModel } from './createFinny3DModel';
 import { createFish3DModel } from './createFish3DModel';
 import { createGuppy3DModel } from './createGuppy3DModel';
 import type { Fish3DModel } from './fish3DModel';
 import { createFinnyAnimationController } from './finnyAnimation';
 
-export type FishSpecies = 'classic' | 'angelfish' | 'guppy' | 'finny';
+const REALISTIC_FISH: Record<Exclude<FishSpeciesId, 'finny'>, () => Fish3DModel> = {
+  classic: createFish3DModel,
+  angelfish: createAngelfish3DModel,
+  guppy: createGuppy3DModel,
+  clownfish: createClownfish3DModel,
+  'blue-tang': createBlueTang3DModel,
+};
 
 export type CreatedFishModel = {
   fish: Fish3DModel;
@@ -14,7 +23,7 @@ export type CreatedFishModel = {
 };
 
 export function createFishModel(
-  species: FishSpecies,
+  species: FishSpeciesId,
   bodyColor: string,
   finColor: string,
   paintImage?: string,
@@ -25,12 +34,8 @@ export function createFishModel(
     const model = createFinny3DModel(bodyColor);
     finny = createFinnyAnimationController(model);
     fish = model;
-  } else if (species === 'angelfish') {
-    fish = createAngelfish3DModel();
-  } else if (species === 'guppy') {
-    fish = createGuppy3DModel();
   } else {
-    fish = createFish3DModel();
+    fish = REALISTIC_FISH[species]();
   }
   fish.setBodyColor(bodyColor);
   fish.setFinColor(finColor);

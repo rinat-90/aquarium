@@ -9,7 +9,8 @@ import {
 import { FISH_NAME_MAX_LENGTH } from '../../lib/fish-name';
 import './FishDrawingCanvas.css';
 
-import { GUPPY_BODY_COLOR } from '../Fish3D/createGuppy3DModel';
+import { FISH_SPECIES, FISH_SPECIES_LIST, type FishSpeciesId } from '../../config/fishSpecies';
+import { ModelSprite } from '../AquariumWindow/FishSprite';
 import { Fish3DPreview } from '../Fish3D/Fish3DPreview';
 
 export type FishCreation =
@@ -23,7 +24,7 @@ export type FishCreation =
   | {
       type: '3d';
       name?: string;
-      model: 'classic' | 'angelfish' | 'guppy' | 'finny';
+      model: FishSpeciesId;
       bodyColor: string;
       finColor: string;
       paintImage?: string;
@@ -108,15 +109,14 @@ export function FishDrawingCanvas({
   // Null until the person picks a color, so each fish starts in its own.
   const [chosenBodyColor, setBodyColor] = useState<string | null>(null);
 
-  const [finColor, setFinColor] = useState('#ffb347');
+  const [chosenFinColor, setFinColor] = useState<string | null>(null);
 
   const [paintImage, setPaintImage] = useState<string | null>(null);
 
-  type FishSpecies = 'basic' | 'angelfish' | 'guppy' | 'finny';
+  const [fishSpecies, setFishSpecies] = useState<FishSpeciesId>('classic');
 
-  const [fishSpecies, setFishSpecies] = useState<FishSpecies>('basic');
-
-  const bodyColor = chosenBodyColor ?? (fishSpecies === 'guppy' ? GUPPY_BODY_COLOR : '#ff8a3d');
+  const bodyColor = chosenBodyColor ?? FISH_SPECIES[fishSpecies].bodyColor;
+  const finColor = chosenFinColor ?? FISH_SPECIES[fishSpecies].finColor;
 
   const [fishName, setFishName] = useState('');
 
@@ -706,7 +706,7 @@ export function FishDrawingCanvas({
     onDone({
       type: '3d',
       name: fishName,
-      model: fishSpecies === 'basic' ? 'classic' : fishSpecies,
+      model: fishSpecies,
       bodyColor,
       finColor,
       size: fishSize,
@@ -812,7 +812,7 @@ export function FishDrawingCanvas({
             <div className="fish-editor__3d-stage">
               <Fish3DPreview
                 key={fishSpecies}
-                species={fishSpecies === 'basic' ? 'classic' : fishSpecies}
+                species={fishSpecies}
                 bodyColor={bodyColor}
                 finColor={finColor}
                 size={fishSize}
@@ -828,24 +828,19 @@ export function FishDrawingCanvas({
             <>
               <div className="fish-editor__section">
                 <h2>Fish</h2>
-                <div className="ui-segments">
-                  {(['basic', 'angelfish', 'guppy', 'finny'] as const).map((species) => (
+                <div className="fish-editor__species" role="group" aria-label="Kind of fish">
+                  {FISH_SPECIES_LIST.map(({ id, name, bodyColor: body, finColor: fins }) => (
                     <button
                       type="button"
-                      key={species}
+                      key={id}
                       onClick={() => {
-                        setFishSpecies(species);
+                        setFishSpecies(id);
                         setPaintImage(null);
                       }}
-                      aria-pressed={fishSpecies === species}
+                      aria-pressed={fishSpecies === id}
                     >
-                      {species === 'basic'
-                        ? 'Classic'
-                        : species === 'angelfish'
-                          ? 'Angelfish'
-                          : species === 'guppy'
-                            ? 'Guppy'
-                            : 'Clownfish'}
+                      <ModelSprite species={id} bodyColor={body} finColor={fins} />
+                      {name}
                     </button>
                   ))}
                 </div>

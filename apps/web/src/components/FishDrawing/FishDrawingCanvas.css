@@ -208,6 +208,30 @@
   outline-offset: 2px;
 }
 
+.fish-editor__species {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.fish-editor__species button {
+  padding: 4px 4px 10px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--field);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+}
+.fish-editor__species button[aria-pressed='true'] {
+  background: var(--raised-hover);
+  outline: 3px solid var(--accent);
+}
+.fish-editor__species .fish-sprite {
+  position: relative;
+  /* The pictures have empty space above and below the fish. */
+  margin: -6px 0 -10px;
+}
+
 /* The page stays in view above the tools, and saving stays within reach. */
 @media (max-width: 850px) {
   .fish-editor__workspace {

@@ -5,7 +5,8 @@ import * as THREE from 'three';
 import { Icon } from '../ui/Icon';
 import './Fish3DPreview.css';
 
-import { createFishModel, type FishSpecies } from './createFishModel';
+import type { FishSpeciesId } from '../../config/fishSpecies';
+import { createFishModel } from './createFishModel';
 import type { Fish3DModel } from './fish3DModel';
 import { mirrorPaintPoint, type PaintPoint } from './mirrorPaintPoint';
 
@@ -16,7 +17,7 @@ type Fish3DPreviewProps = {
   size?: number;
   paintImage?: string;
   editable?: boolean;
-  species?: FishSpecies;
+  species?: FishSpeciesId;
   onPaintChange?: (paintImage: string | null) => void;
 };
 
@@ -62,7 +63,7 @@ export function Fish3DPreview({
   onPaintChange,
 }: Fish3DPreviewProps) {
   // Development preview: add ?previewFinny=1 to a page that renders Fish3DPreview.
-  const selectedSpecies: FishSpecies =
+  const selectedSpecies: FishSpeciesId =
     typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('previewFinny')
       ? 'finny'
       : species;

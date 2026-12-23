@@ -1,3 +1,5 @@
+import type { FishSpeciesId } from '../config/fishSpecies';
+
 type DrawnFish = {
   id: string;
   type: 'drawn';
@@ -11,7 +13,8 @@ type DrawnFish = {
 type ThreeDFish = {
   id: string;
   type: '3d';
-  model?: 'basic' | 'classic' | 'angelfish' | 'guppy' | 'finny';
+  /** The native app says 'basic' for the classic fish. */
+  model?: FishSpeciesId | 'basic';
   bodyColor: string;
   finColor: string;
   paintImage?: string;

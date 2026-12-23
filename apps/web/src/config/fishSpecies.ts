@@ -1,38 +1,69 @@
-export type FishSpeciesId = 'classic' | 'angelfish' | 'guppy' | 'finny';
+export type FishSpeciesId = 'classic' | 'angelfish' | 'guppy' | 'clownfish' | 'blue-tang' | 'finny';
 
 export type FishAccess = 'free' | 'premium';
 
 export type FishSpeciesDefinition = {
   id: FishSpeciesId;
   name: string;
+  /** The colors a new fish has until the person picks others. */
+  bodyColor: string;
+  finColor: string;
   access: FishAccess;
   packId?: string;
   previewOnly?: boolean;
 };
 
+/** The 3D fish a person can make, in the order the editor shows them. The API lists them too. */
 export const FISH_SPECIES: Record<FishSpeciesId, FishSpeciesDefinition> = {
   classic: {
     id: 'classic',
     name: 'Classic',
+    bodyColor: '#ff8a3d',
+    finColor: '#ffb347',
     access: 'free',
   },
   angelfish: {
     id: 'angelfish',
     name: 'Angelfish',
+    bodyColor: '#ff8a3d',
+    finColor: '#ffb347',
     access: 'free',
   },
   guppy: {
     id: 'guppy',
     name: 'Guppy',
+    bodyColor: '#0aa5ee',
+    finColor: '#ffb347',
     access: 'premium',
     packId: 'colorful-fish-pack',
+  },
+  clownfish: {
+    id: 'clownfish',
+    name: 'Clownfish',
+    bodyColor: '#ff6a13',
+    finColor: '#ff7d1f',
+    access: 'free',
+  },
+  'blue-tang': {
+    id: 'blue-tang',
+    name: 'Blue tang',
+    bodyColor: '#1f5cff',
+    finColor: '#ffd21f',
+    access: 'free',
   },
   finny: {
     id: 'finny',
     name: 'Finny',
+    bodyColor: '#ff8a3d',
+    finColor: '#ffb347',
     access: 'free',
     previewOnly: true,
   },
 };
 
 export const FISH_SPECIES_LIST = Object.values(FISH_SPECIES);
+
+/** Older clients say 'basic' for the classic fish, and a newer one may send a fish unknown here. */
+export function toFishSpecies(species: string | undefined): FishSpeciesId {
+  return species && Object.hasOwn(FISH_SPECIES, species) ? (species as FishSpeciesId) : 'classic';
+}

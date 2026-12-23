@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 
 import type { CreatedFish } from '../../types/fish';
 import type { ApiAquarium } from '../../lib/aquarium-api';
-import type { FishSpecies } from '../Fish3D/createFishModel';
+import { FISH_SPECIES, toFishSpecies } from '../../config/fishSpecies';
 import { Fish3DPreview } from '../Fish3D/Fish3DPreview';
 import { Button } from '../ui/Button';
 import { ConfirmModal } from '../ui/ConfirmModal';
@@ -31,29 +31,7 @@ type FishPanelProps = {
 function getFishType(fish: CreatedFish): string {
   if (fish.type === 'drawn') return 'Hand-drawn';
 
-  switch (fish.model) {
-    case 'angelfish':
-      return 'Angelfish';
-    case 'guppy':
-      return 'Guppy';
-    case 'finny':
-      return 'Clownfish';
-    default:
-      return 'Classic';
-  }
-}
-
-function getPreviewSpecies(fish: CreatedFish): FishSpecies {
-  if (fish.type !== '3d') return 'classic';
-
-  switch (fish.model) {
-    case 'angelfish':
-    case 'guppy':
-    case 'finny':
-      return fish.model;
-    default:
-      return 'classic';
-  }
+  return FISH_SPECIES[toFishSpecies(fish.model)].name;
 }
 
 function FishPreview({ fish, large = false }: { fish: CreatedFish; large?: boolean }) {
@@ -64,7 +42,7 @@ function FishPreview({ fish, large = false }: { fish: CreatedFish; large?: boole
       ) : large ? (
         <Fish3DPreview
           key={`${fish.id}-${fish.model}`}
-          species={getPreviewSpecies(fish)}
+          species={toFishSpecies(fish.model)}
           bodyColor={fish.bodyColor}
           finColor={fish.finColor}
           paintImage={fish.paintImage}
@@ -74,7 +52,7 @@ function FishPreview({ fish, large = false }: { fish: CreatedFish; large?: boole
         />
       ) : (
         <FishListThumbnail
-          species={getPreviewSpecies(fish)}
+          species={toFishSpecies(fish.model)}
           bodyColor={fish.bodyColor}
           finColor={fish.finColor}
           paintImage={fish.paintImage}

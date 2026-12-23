@@ -2,7 +2,15 @@ import { z } from 'zod';
 
 const colorSchema = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Must be a valid hex color');
 
-const speciesSchema = z.enum(['classic', 'angelfish', 'guppy', 'finny', 'drawn']);
+const speciesSchema = z.enum([
+  'classic',
+  'angelfish',
+  'guppy',
+  'clownfish',
+  'blue-tang',
+  'finny',
+  'drawn',
+]);
 
 // The apps offer 0.5 to 2. Smaller fish would let hundreds into one aquarium.
 const sizeSchema = z.number().min(0.5).max(5);
