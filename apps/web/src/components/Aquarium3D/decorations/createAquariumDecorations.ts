@@ -12,8 +12,9 @@ export function createAquariumDecorations(scene: THREE.Scene) {
     if (!material) return;
 
     const selected = selectedId === id;
-    material.emissive.set(selected ? 0x5ca9ff : 0x000000);
-    material.emissiveIntensity = draggingId === id ? 0.42 : selected ? 0.22 : 0;
+    // White and faint: people pick its color while it is selected.
+    material.emissive.set(selected ? 0xffffff : 0x000000);
+    material.emissiveIntensity = draggingId === id ? 0.08 : selected ? 0.025 : 0;
   }
 
   return {

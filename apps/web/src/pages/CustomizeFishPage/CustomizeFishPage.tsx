@@ -8,6 +8,7 @@ import {
 
 import { fishApi, type ApiFish } from '../../lib/aquarium-api';
 import { AQUARIUM_CAPACITY, createFish } from '../../lib/create-fish';
+import { useUnsavedChanges } from '../../hooks/useUnsavedChanges';
 import { finishFirstFish } from '../../lib/finish-first-fish';
 
 import { Icon } from '../../components/ui/Icon';
@@ -26,6 +27,9 @@ export function CustomizeFishPage() {
   const [error, setError] = useState<string | null>(null);
 
   const savingRef = useRef(false);
+
+  const [started, setStarted] = useState(false);
+  useUnsavedChanges(started && !saving);
 
   useEffect(() => {
     let cancelled = false;
@@ -171,6 +175,7 @@ export function CustomizeFishPage() {
               mode="color-3d"
               remainingCapacity={remainingCapacity}
               askName
+              onStarted3D={() => setStarted(true)}
               onDone={handleDone}
             />
 

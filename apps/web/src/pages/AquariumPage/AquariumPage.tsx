@@ -84,6 +84,7 @@ export function AquariumPage() {
   const [appearance, setAppearance] = useState<AquariumCustomization>(
     DEFAULT_AQUARIUM_CUSTOMIZATION,
   );
+  const [selectedDecorationId, setSelectedDecorationId] = useState<string | null>(null);
   const [appearanceSaving, setAppearanceSaving] = useState(false);
   const [appearanceSaveError, setAppearanceSaveError] = useState<string | null>(null);
   const hydratedAppearanceId = useRef<string | null>(null);
@@ -128,6 +129,10 @@ export function AquariumPage() {
     }
   }, [aquarium, appearanceOpen]);
 
+  useEffect(() => {
+    if (!appearanceOpen) setSelectedDecorationId(null);
+  }, [appearanceOpen]);
+
   useUnsavedChanges(
     appearanceOpen &&
       JSON.stringify(appearance) !==
@@ -136,6 +141,16 @@ export function AquariumPage() {
           ...(aquarium?.appearance ?? {}),
         }),
   );
+
+  const handleDecorationMove = (id: string, x: number) => {
+    setAppearance((previous) => ({
+      ...previous,
+      decorationInstances: (previous.decorationInstances ?? []).map((decoration) =>
+        decoration.id === id ? { ...decoration, x } : decoration,
+      ),
+    }));
+    setAppearanceSaveError(null);
+  };
 
   const handleSaveAppearance = async () => {
     if (!aquarium?.id || appearanceSaving) return;
@@ -398,20 +413,6 @@ export function AquariumPage() {
     await refreshAquariums();
   };
 
-  const [defaultAquariumId, setDefaultAquariumId] = useState<string | null>(null);
-  const isDefault = defaultAquariumId
-    ? defaultAquariumId === aquarium?.id
-    : (aquarium?.isDefault ?? false);
-
-  const handleMakeDefault = async () => {
-    if (!aquarium) {
-      throw new Error('No aquarium selected.');
-    }
-
-    await aquariumApi.setDefault(aquarium.id);
-    setDefaultAquariumId(aquarium.id);
-  };
-
   useEffect(() => {
     if (!aquarium?.id) return;
 
@@ -557,7 +558,22 @@ export function AquariumPage() {
   return (
     <div className="aquarium-page">
       {isMobile ? (
-        mobileViewerOpen ? (
+        appearanceOpen ? (
+          // The aquarium stays in view above the panel, so every change is seen at once.
+          <div className="aquarium-page__decorating">
+            <ThreeAquariumView
+              embedded
+              createdFish={fish}
+              appearance={appearance}
+              feedSequence={feedSequence}
+              decorationEditing
+              onDecorationMove={handleDecorationMove}
+              selectedDecorationId={selectedDecorationId}
+              onDecorationSelect={setSelectedDecorationId}
+              showDebugStats={false}
+            />
+          </div>
+        ) : mobileViewerOpen ? (
           <MobileAquariumViewer
             fish={fish}
             appearance={appearance}
@@ -622,16 +638,7 @@ export function AquariumPage() {
             createdFish={fish}
             appearance={appearance}
             decorationEditing={appearanceOpen}
-            onDecorationMove={(id, normalizedX) => {
-              setAppearance((previous) => ({
-                ...previous,
-                decorationInstances: (previous.decorationInstances ?? []).map((decoration) =>
-                  decoration.id === id ? { ...decoration, x: normalizedX } : decoration,
-                ),
-              }));
-
-              setAppearanceSaveError(null);
-            }}
+            onDecorationMove={handleDecorationMove}
             onFishSelect={(selectedFish) => {
               handleOpenFishProfile(selectedFish.id);
             }}
@@ -717,6 +724,9 @@ export function AquariumPage() {
         onSave={() => void handleSaveAppearance()}
         saving={appearanceSaving}
         saveError={appearanceSaveError}
+        compact={isMobile}
+        selectedDecorationId={selectedDecorationId}
+        onDecorationSelect={setSelectedDecorationId}
       />
 
       {(aquariumLoading || fishLoading) && (
@@ -737,8 +747,6 @@ export function AquariumPage() {
         name={aquariumName}
         fishCount={fish.length}
         onRename={handleRenameAquarium}
-        isDefault={isDefault}
-        onMakeDefault={handleMakeDefault}
         broadcastStatus={broadcastStatus}
         onReleaseAll={handleReleaseAllFish}
         onDelete={handleDeleteAquarium}

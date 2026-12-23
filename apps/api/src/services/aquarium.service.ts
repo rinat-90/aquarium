@@ -1,5 +1,19 @@
 import { prisma } from '@aquarium/database';
 
+/**
+ * What a new account's aquarium looks like: the Sunken Ship theme, which visitors
+ * already saw on the landing page. The same settings as in the web's themeRegistry.
+ */
+export const FIRST_AQUARIUM_APPEARANCE = {
+  themeId: 'sunken-ship',
+  background: 'ocean',
+  substrate: 'sand',
+  decorations: [],
+  decorationInstances: [],
+  lighting: 'sunny',
+  bubbles: 'some',
+};
+
 export async function ensureDefaultAquarium(ownerId: string) {
   // Almost every call finds the default already there. Check with a plain read
   // first: the row lock below is a disk write, and the list waits for it.
@@ -56,6 +70,7 @@ export async function ensureDefaultAquarium(ownerId: string) {
       data: {
         name: 'My Aquarium',
         ownerId,
+        appearance: FIRST_AQUARIUM_APPEARANCE,
         isDefault: true,
       },
     });

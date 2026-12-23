@@ -99,11 +99,6 @@ export const aquariumApi = {
     });
   },
 
-  setDefault: (id: string) =>
-    apiFetch<ApiAquarium>(`/aquariums/${encodeURIComponent(id)}/default`, {
-      method: 'PATCH',
-    }),
-
   setGuests: (id: string, open: boolean) =>
     apiFetch<{ guestCode: string | null }>(`/aquariums/${encodeURIComponent(id)}/guests`, {
       method: 'PUT',
