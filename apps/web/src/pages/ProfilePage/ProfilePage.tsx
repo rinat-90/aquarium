@@ -4,6 +4,7 @@ import { authClient } from '../../lib/auth-client';
 import { aquariumApi } from '../../lib/aquarium-api';
 import { Button } from '../../components/ui/Button';
 import { Icon } from '../../components/ui/Icon';
+import { InstallHint } from '../../components/InstallHint/InstallHint';
 import { ProfileSkeleton } from '../../components/skeletons/PageSkeletons';
 import './ProfilePage.css';
 
@@ -371,6 +372,8 @@ export function ProfilePage() {
           </div>
         )}
       </form>
+
+      <InstallHint />
 
       <Button variant="secondary" onClick={() => void handleSignOut()} disabled={signingOut}>
         <Icon name="signout" size={18} />

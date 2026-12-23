@@ -1,3 +1,4 @@
+import { listenForInstallPrompt } from './install-offer';
 import { hasNewRelease } from './new-version';
 
 const CHECK_EVERY_MS = 60 * 60 * 1000;
@@ -82,6 +83,7 @@ async function registerOfflinePage() {
 export function startInstalledApp() {
   if (!isInstallable(navigator.userAgent, window.location.pathname)) return;
   watchForNewRelease();
+  listenForInstallPrompt();
   if (!('serviceWorker' in navigator)) return;
   window.addEventListener('load', () => {
     registerOfflinePage().catch((error: unknown) => {
