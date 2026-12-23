@@ -51,7 +51,8 @@ export async function fishRoutes(app: FastifyInstance) {
         });
       }
 
-      const { name, species, bodyColor, finColor, size, aquariumId, headDirection } = request.body;
+      const { name, species, bodyColor, finColor, size, aquariumId, headDirection, artist } =
+        request.body;
 
       const result = await prisma.$transaction(async (tx) => {
         await lockOwner(tx, user.id);
@@ -81,6 +82,7 @@ export async function fishRoutes(app: FastifyInstance) {
             ...(finColor !== undefined && { finColor }),
             ...(size !== undefined && { size }),
             ...(headDirection !== undefined && { headDirection }),
+            ...(artist !== undefined && { artist }),
             ...(aquariumId !== undefined && { aquariumId }),
             ownerId: user.id,
           },
@@ -163,7 +165,8 @@ export async function fishRoutes(app: FastifyInstance) {
         });
       }
 
-      const { name, species, bodyColor, finColor, size, aquariumId, headDirection } = request.body;
+      const { name, species, bodyColor, finColor, size, aquariumId, headDirection, artist } =
+        request.body;
 
       const result = await prisma.$transaction(async (tx) => {
         await lockOwner(tx, user.id);
@@ -204,6 +207,7 @@ export async function fishRoutes(app: FastifyInstance) {
             ...(finColor !== undefined && { finColor }),
             ...(size !== undefined && { size }),
             ...(headDirection !== undefined && { headDirection }),
+            ...(artist !== undefined && { artist }),
             ...(aquariumId !== undefined && { aquariumId }),
           },
         });

@@ -9,6 +9,7 @@ type DrawnFish = {
   createdAt: string;
   headDirection?: 'left' | 'right' | null;
   fromGuest?: boolean;
+  artist?: string | null;
 };
 
 type ThreeDFish = {
@@ -22,6 +23,7 @@ type ThreeDFish = {
   size: number;
   name: string;
   createdAt: string;
+  artist?: string | null;
 };
 
 export type CreatedFish = DrawnFish | ThreeDFish;

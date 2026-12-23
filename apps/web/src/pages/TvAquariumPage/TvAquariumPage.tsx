@@ -5,6 +5,7 @@ const ThreeAquariumView = lazy(() =>
     default: module.ThreeAquariumView,
   })),
 );
+import { FishCaption } from './FishCaption';
 import { GuestInvitation } from './GuestInvitation';
 import { TvPairingScreen, type TvDisplayCredentials } from './TvPairingScreen';
 import { tvPairingApi, TvApiError } from '../../lib/tv-pairing-api';
@@ -113,6 +114,8 @@ async function mapDisplayFish(item: ApiFish, token: string): Promise<CreatedFish
       name: item.name,
       createdAt: item.createdAt,
       headDirection: item.headDirection,
+      fromGuest: item.fromGuest,
+      artist: item.artist,
     };
   }
 
@@ -126,6 +129,7 @@ async function mapDisplayFish(item: ApiFish, token: string): Promise<CreatedFish
     size: item.size,
     name: item.name,
     createdAt: item.createdAt,
+    artist: item.artist,
   };
 }
 
@@ -133,6 +137,9 @@ export function TvAquariumPage() {
   const [credentials, setCredentials] = useState<TvDisplayCredentials | null>(restore);
 
   const [fish, setFish] = useState<CreatedFish[]>([]);
+  // The aquarium those fish live in, once they are loaded. Later ones are new.
+  const [loadedAquariumId, setLoadedAquariumId] = useState<string | null>(null);
+  const [introduced, setIntroduced] = useState<CreatedFish | null>(null);
   const [appearance, setAppearance] = useState<AquariumCustomization>(
     DEFAULT_AQUARIUM_CUSTOMIZATION,
   );
@@ -191,6 +198,7 @@ export function TvAquariumPage() {
       setCredentials(null);
       setGuestCode(null);
       setFish([]);
+      setLoadedAquariumId(null);
       setPaused(false);
       setError(null);
       setLoading(true);
@@ -204,6 +212,7 @@ export function TvAquariumPage() {
       previewVersion++;
       setPaused(nextPaused);
       setFish([]);
+      setLoadedAquariumId(null);
       setError(null);
       setLoading(!nextPaused);
       if (nextPaused) setFeedSequence(0);
@@ -273,6 +282,7 @@ export function TvAquariumPage() {
         const mappedFish = mapped.filter((item): item is CreatedFish => item !== null);
 
         setFish(mappedFish);
+        setLoadedAquariumId(currentAquariumId);
         setError(null);
       } catch (err) {
         if (!active || broadcastPaused || id !== requestId) return;
@@ -398,6 +408,7 @@ export function TvAquariumPage() {
       previewVersion++;
 
       setFish([]);
+      setLoadedAquariumId(null);
       setGuestCode(null);
       setFeedSequence(0);
       setLoading(true);
@@ -489,6 +500,8 @@ export function TvAquariumPage() {
           <ThreeAquariumView
             ref={viewRef}
             createdFish={fish}
+            aquariumId={loadedAquariumId}
+            onIntroduction={setIntroduced}
             appearance={appearance}
             feedSequence={feedSequence}
             interactive={false}
@@ -496,6 +509,8 @@ export function TvAquariumPage() {
           />
         </Suspense>
       )}
+
+      {!paused && <FishCaption fish={introduced} />}
 
       {!paused && guestCode && <GuestInvitation code={guestCode} />}
 

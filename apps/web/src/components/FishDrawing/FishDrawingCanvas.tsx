@@ -10,6 +10,7 @@ import { FISH_NAME_MAX_LENGTH } from '../../lib/fish-name';
 import './FishDrawingCanvas.css';
 
 import { FISH_SPECIES, FISH_SPECIES_LIST, type FishSpeciesId } from '../../config/fishSpecies';
+import { ArtistField } from '../ArtistField/ArtistField';
 import { ModelSprite } from '../AquariumWindow/FishSprite';
 import { Fish3DPreview } from '../Fish3D/Fish3DPreview';
 
@@ -17,6 +18,7 @@ export type FishCreation =
   | {
       type: 'drawn';
       name?: string;
+      artist?: string;
       image: string;
       size: number;
       headDirection?: 'left' | 'right';
@@ -24,6 +26,7 @@ export type FishCreation =
   | {
       type: '3d';
       name?: string;
+      artist?: string;
       model: FishSpeciesId;
       bodyColor: string;
       finColor: string;
@@ -35,7 +38,7 @@ type FishDrawingCanvasProps = {
   mode?: 'draw' | 'color-3d';
   onDone: (fish: FishCreation) => void;
   remainingCapacity: number;
-  /** Shows an optional name field. Off in the native app, which names fish itself. */
+  /** Shows optional fields for the fish's name and its artist. Off in the native app, which names fish itself. */
   askName?: boolean;
 };
 
@@ -119,6 +122,7 @@ export function FishDrawingCanvas({
   const finColor = chosenFinColor ?? FISH_SPECIES[fishSpecies].finColor;
 
   const [fishName, setFishName] = useState('');
+  const [artist, setArtist] = useState('');
 
   const [fishSize, setFishSize] = useState(1);
 
@@ -692,6 +696,7 @@ export function FishDrawingCanvas({
     onDone({
       type: 'drawn',
       name: fishName,
+      artist,
       image,
       size: fishSize,
       headDirection,
@@ -706,6 +711,7 @@ export function FishDrawingCanvas({
     onDone({
       type: '3d',
       name: fishName,
+      artist,
       model: fishSpecies,
       bodyColor,
       finColor,
@@ -1034,6 +1040,7 @@ export function FishDrawingCanvas({
               />
             </div>
           )}
+          {askName && <ArtistField value={artist} onChange={setArtist} />}
           <div className="fish-editor__actions">
             {blankDrawing && (
               <p role="alert" className="fish-editor__blank">
