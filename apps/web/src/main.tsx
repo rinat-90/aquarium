@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import './styles/family-ocean.css';
+import '@fontsource-variable/onest';
+import './styles/tokens.css';
 
 import App from './App';
 import './index.css';
@@ -34,7 +35,7 @@ if (
           prompt = document.createElement('div');
           prompt.setAttribute('role', 'status');
           prompt.style.cssText =
-            'position:fixed;bottom:calc(16px + env(safe-area-inset-bottom, 0px));left:16px;right:16px;z-index:2147483647;max-width:420px;margin:auto;padding:14px 16px;border-radius:16px;background:#102d45;color:white;box-shadow:0 8px 30px #0006;display:flex;align-items:center;gap:12px;font:14px system-ui,sans-serif';
+            'position:fixed;bottom:calc(16px + env(safe-area-inset-bottom, 0px));left:16px;right:16px;z-index:2147483647;max-width:420px;margin:auto;padding:14px 16px;border-radius:16px;background:#15313d;color:#f3f8f9;box-shadow:0 8px 30px #0006;display:flex;align-items:center;gap:12px;font:14px var(--font)';
           const label = document.createElement('span');
           label.textContent = 'A new Drawarium version is ready.';
           label.style.flex = '1';
@@ -46,9 +47,9 @@ if (
             button.style.cssText =
               'border:0;border-radius:10px;padding:10px 12px;cursor:pointer;font:inherit';
           }
-          update.style.background = '#73e0d0';
-          update.style.color = '#092735';
-          later.style.background = '#284b62';
+          update.style.background = '#ff9b3f';
+          update.style.color = '#2a1300';
+          later.style.background = '#1d3f4d';
           later.style.color = '#fff';
           later.addEventListener('click', () => {
             prompt?.remove();

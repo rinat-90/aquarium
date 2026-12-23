@@ -1,647 +1,162 @@
-.aquariums-layout {
-  --aq-background: #061f32;
-  --aq-panel: #0a2940;
-  --aq-border: #1a4765;
-  --aq-text: #f3f8ff;
-  --aq-muted: #a9bfd2;
-  --aq-accent: #2b9ff1;
+.app-layout {
   display: flex;
   flex-direction: column;
-  min-height: 100dvh;
-  min-width: 0;
-  background:
-    radial-gradient(ellipse at 60% -15%, #123c58 0%, transparent 55%), var(--aq-background);
-  color: var(--aq-text);
-  font-family:
-    Inter,
-    system-ui,
-    -apple-system,
-    sans-serif;
+  height: 100dvh;
+  overflow: hidden;
 }
-.aquariums-layout *,
-.aquariums-layout *::before,
-.aquariums-layout *::after {
-  box-sizing: border-box;
+
+.app-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 32px;
+  height: 76px;
+  padding: 0 clamp(18px, 3.5vw, 56px);
 }
-.aquariums-topbar {
-  position: relative;
-  z-index: 10;
+.app-bar__brand img {
+  display: block;
+  width: 176px;
+  height: auto;
+}
+.app-bar__nav {
+  display: flex;
+  gap: 4px;
+  margin-right: auto;
+}
+.app-bar__link {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  width: 100%;
-  min-height: 78px;
-  padding: 12px clamp(16px, 3vw, 44px);
-  border-bottom: 1px solid rgba(109, 184, 224, 0.22);
-  background: linear-gradient(100deg, rgba(5, 28, 49, 0.98), rgba(9, 55, 86, 0.95));
-}
-.aquariums-brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-  color: #fff;
+  gap: 9px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 550;
   text-decoration: none;
 }
-.aquariums-brand__icon {
-  font-size: 32px;
-  line-height: 1;
+.app-bar__link:hover {
+  color: var(--text);
 }
-.aquariums-brand__name {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
+.app-bar__link.active {
+  background: var(--raised);
+  color: var(--text);
 }
-.aquariums-brand strong {
-  font-size: 18px;
-  line-height: 1.1;
-}
-.aquariums-brand small {
-  font-size: 12px;
-  color: var(--aq-muted);
-}
-.aquariums-account {
-  display: inline-flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 10px;
-  min-width: 0;
-  max-width: 50%;
-  padding: 5px 8px 5px 5px;
-  border-radius: 24px;
-  color: #f3f8ff;
-  text-decoration: none;
-  transition: background-color 0.15s ease;
-}
-.aquariums-account:hover {
-  background: rgba(80, 168, 219, 0.15);
-}
-.aquariums-account:focus-visible,
-.aquariums-brand:focus-visible {
-  outline: 2px solid #9aeaff;
-  outline-offset: 4px;
-}
-.aquariums-account__avatar {
+.app-bar__avatar {
   display: grid;
   place-items: center;
-  width: 38px;
-  height: 38px;
-  flex: 0 0 38px;
+  width: 42px;
+  height: 42px;
   border-radius: 50%;
-  background: #d9e5ff;
-  color: #173353;
-  font-size: 15px;
-  font-weight: 750;
-}
-.aquariums-account__name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 14px;
+  background: var(--raised);
+  color: var(--text);
   font-weight: 650;
+  text-decoration: none;
 }
-.aquariums-content {
+.app-bar__avatar:hover {
+  background: var(--raised-hover);
+}
+
+.app-content {
   flex: 1 1 auto;
-  width: 100%;
   min-width: 0;
-  margin: 0;
-  padding: 0;
-}
-@media (max-width: 600px) {
-  .aquariums-topbar {
-    min-height: 66px;
-    padding: 10px 14px;
-  }
-  .aquariums-brand__icon {
-    font-size: 28px;
-  }
-  .aquariums-brand strong {
-    font-size: 16px;
-  }
-  .aquariums-brand small {
-    font-size: 11px;
-  }
-  .aquariums-account {
-    max-width: 48%;
-    gap: 7px;
-  }
-  .aquariums-account__avatar {
-    width: 34px;
-    height: 34px;
-    flex-basis: 34px;
-  }
-  .aquariums-account__name {
-    font-size: 12px;
-  }
-}
-
-/* Fixed, floating top bar: keep content below it only where it is shown. */
-.aquariums-topbar {
-  position: fixed;
-  inset: 0 0 auto 0;
-  z-index: 1000;
-  min-height: 72px;
-  margin: 8px 12px 0;
-  width: calc(100% - 24px);
-  border: 1px solid rgba(151, 222, 255, 0.24);
-  border-radius: 18px;
-  background: linear-gradient(110deg, rgba(5, 30, 52, 0.95), rgba(8, 57, 85, 0.94));
-  box-shadow:
-    0 12px 32px rgba(0, 9, 29, 0.35),
-    0 3px 10px rgba(0, 10, 30, 0.22),
-    inset 0 1px 0 rgba(255, 255, 255, 0.07);
-  -webkit-backdrop-filter: blur(18px);
-  backdrop-filter: blur(18px);
-}
-.aquariums-account {
-  max-width: none;
-  padding: 4px;
-  border-radius: 50%;
-}
-.aquariums-account:hover {
-  background: rgba(80, 168, 219, 0.22);
-}
-@media (max-width: 600px) {
-  .aquariums-topbar {
-    margin: 7px 8px 0;
-    width: calc(100% - 16px);
-    min-height: 62px;
-    border-radius: 15px;
-    padding: 8px 14px;
-  }
-}
-
-/* Header polish: one seamless underwater canvas, no surrounding frame or dark strip. */
-html,
-body,
-#root {
-  margin: 0;
-  min-height: 100%;
-}
-.aquariums-layout {
-  box-sizing: border-box;
-  height: 100dvh;
   min-height: 0;
-  overflow: hidden;
-  background: linear-gradient(160deg, #0a6696 0%, #074b75 45%, #052d4b 100%);
-}
-.aquariums-topbar {
-  top: 12px;
-  left: 16px;
-  right: 16px;
-  inset: 12px 16px auto;
-  margin: 0;
-  width: auto;
-  min-height: 66px;
-  padding: 10px clamp(16px, 2.5vw, 36px);
-  border: 0;
-  border-radius: 16px;
-  background: rgba(5, 37, 61, 0.91);
-  box-shadow: 0 10px 24px rgba(0, 19, 40, 0.22);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-}
-.aquariums-content {
-  flex: 1 1 auto;
-  min-height: 0;
-  height: 100%;
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior-y: contain;
-}
-.aquariums-layout .aquariums-content {
-  padding-top: 90px;
-}
-@media (max-width: 600px) {
-  .aquariums-topbar {
-    inset: 8px 10px auto;
-    margin: 0;
-    width: auto;
-    min-height: 58px;
-    border-radius: 14px;
-    padding: 8px 16px;
-  }
-  .aquariums-layout .aquariums-content {
-    padding-top: 76px;
-  }
+  padding: 16px clamp(18px, 3.5vw, 56px) 56px;
 }
 
-/* Mobile navigation, isolated from desktop and the immersive editor routes. */
-.aquariums-mobile-nav {
+/* Shared page heading. */
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  max-width: 1240px;
+  margin: 0 auto 24px;
+}
+.page-head h1 {
+  margin: 0;
+  font-size: clamp(28px, 3.4vw, 40px);
+  font-weight: 650;
+  letter-spacing: -0.03em;
+}
+.page-head p {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--muted);
+}
+.page-note {
+  max-width: 1240px;
+  margin: 0 auto 20px;
+  color: var(--muted);
+}
+
+.app-tabs {
   display: none;
 }
+
+/* Phones and tablets: the navigation sits under the thumb. */
 @media (max-width: 1024px) {
-  .aquariums-layout {
-    --aquariums-bottom-nav-height: 64px;
+  .app-bar {
+    height: 60px;
   }
-  .aquariums-content {
-    padding-bottom: calc(
-      var(--aquariums-bottom-nav-height) + env(safe-area-inset-bottom, 0px) + 12px
-    ) !important;
-    scroll-padding-bottom: calc(
-      var(--aquariums-bottom-nav-height) + env(safe-area-inset-bottom, 0px) + 12px
-    );
+  .app-bar__brand img {
+    width: 136px;
   }
-  .aquariums-mobile-nav {
+  .app-bar__nav,
+  .app-bar__avatar {
+    display: none;
+  }
+  .app-content {
+    padding-top: 8px;
+    padding-bottom: 28px;
+  }
+  .app-tabs {
     display: grid;
+    flex: none;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    position: fixed;
-    inset: auto 0 0;
-    z-index: 1100;
-    min-height: calc(var(--aquariums-bottom-nav-height) + env(safe-area-inset-bottom, 0px));
     padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
-    background: rgba(4, 29, 51, 0.96);
-    border-top: 1px solid rgba(139, 216, 255, 0.24);
-    box-shadow: 0 -8px 24px rgba(0, 14, 30, 0.3);
-    -webkit-backdrop-filter: blur(16px);
-    backdrop-filter: blur(16px);
+    background: var(--wall-deep);
   }
-  .aquariums-mobile-nav__item {
-    min-width: 0;
+  .app-tabs__item {
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     gap: 3px;
-    padding: 5px 2px;
-    border-radius: 12px;
-    color: #b9d3e5;
+    min-height: 54px;
+    border-radius: var(--radius-control);
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 550;
     text-decoration: none;
-    font-size: 10px;
-    font-weight: 650;
-    line-height: 1.2;
-    white-space: nowrap;
   }
-  .aquariums-mobile-nav__icon {
-    font-size: 21px;
-    line-height: 1.15;
+  .app-tabs__item.active {
+    color: var(--accent);
   }
-  .aquariums-mobile-nav__item.is-active {
-    background: rgba(30, 151, 236, 0.24);
-    color: #fff;
+  .app-tabs__item:focus-visible {
+    outline-offset: -3px;
   }
-  .aquariums-mobile-nav__item:focus-visible {
-    outline: 2px solid #9aeaff;
-    outline-offset: -2px;
+}
+@media (max-width: 1024px) and (display-mode: standalone) {
+  .app-bar {
+    height: calc(60px + env(safe-area-inset-top, 0px));
+    padding-top: env(safe-area-inset-top, 0px);
   }
 }
 
-/* Seamless responsive header. Keep these overrides last: previous floating
-   header rules remain in the stylesheet for now. */
-.aquariums-topbar {
-  position: fixed;
-  inset: 0 0 auto 0;
-  top: 0;
-  left: 0;
-  right: 0;
-  width: 100%;
-  height: 68px;
-  min-height: 68px;
-  margin: 0;
-  padding: 0 clamp(16px, 3vw, 44px);
-  border: 0;
-  border-radius: 0;
-  background: rgba(5, 34, 57, 0.97);
-  box-shadow: 0 5px 18px rgba(0, 16, 35, 0.22);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-}
-.aquariums-layout .aquariums-content {
-  padding-top: 68px;
-}
-/* Use one breakpoint for both bottom navigation and avatar visibility. */
-@media (max-width: 1024px) {
-  .aquariums-topbar {
-    inset: 0 0 auto 0;
-    width: 100%;
-    height: 60px;
-    min-height: 60px;
-    margin: 0;
-    padding: 0 16px;
-    border: 0;
-    border-radius: 0;
+@media (max-width: 480px) {
+  .page-head {
+    margin-bottom: 18px;
   }
-  .aquariums-account {
-    display: none;
+  .page-head h1 {
+    font-size: 26px;
   }
-  .aquariums-layout .aquariums-content {
-    padding-top: 60px;
-  }
-  .aquariums-layout {
-    --aquariums-bottom-nav-height: 64px;
-  }
-  .aquariums-content {
-    padding-bottom: calc(
-      var(--aquariums-bottom-nav-height) + env(safe-area-inset-bottom, 0px) + 12px
-    ) !important;
-    scroll-padding-bottom: calc(
-      var(--aquariums-bottom-nav-height) + env(safe-area-inset-bottom, 0px) + 12px
-    );
-  }
-  .aquariums-mobile-nav {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    position: fixed;
-    inset: auto 0 0;
-    z-index: 1100;
-    min-height: calc(var(--aquariums-bottom-nav-height) + env(safe-area-inset-bottom, 0px));
-    padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
-    background: rgba(4, 29, 51, 0.96);
-    border-top: 1px solid rgba(139, 216, 255, 0.24);
-    box-shadow: 0 -8px 24px rgba(0, 14, 30, 0.3);
-    -webkit-backdrop-filter: blur(16px);
-    backdrop-filter: blur(16px);
-  }
-}
-
-/* Unified Aquarium Remote-inspired header: all viewport sizes. */
-.aquariums-topbar {
-  height: 72px;
-  min-height: 72px;
-  padding: 0 clamp(14px, 2.6vw, 36px);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  background: #071e2e;
-  border-bottom: 1px solid rgba(117, 187, 217, 0.22);
-  box-shadow: 0 5px 16px rgba(0, 13, 27, 0.22);
-}
-.aquariums-topbar__leading {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-width: 0;
-}
-.aquariums-topbar__back {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  flex: 0 0 44px;
-  border: 1px solid rgba(112, 186, 224, 0.24);
-  border-radius: 13px;
-  background: #10354d;
-  color: #f5fbff;
-  text-decoration: none;
-  font-size: 25px;
-}
-.aquariums-topbar__back--home {
-  font-size: 26px;
-}
-.aquariums-topbar__heading {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  min-width: 0;
-}
-.aquariums-topbar__heading strong {
-  font-size: 18px;
-  line-height: 1.2;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.aquariums-topbar__heading small {
-  font-size: 12px;
-  color: #9dbbcf;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.aquariums-layout .aquariums-content {
-  padding-top: 72px;
-}
-.aquariums-topbar__back:focus-visible {
-  outline: 2px solid #9aeaff;
-  outline-offset: 3px;
-}
-@media (max-width: 1024px) {
-  .aquariums-topbar {
-    height: 66px;
-    min-height: 66px;
-    padding: 0 14px;
-  }
-  .aquariums-topbar__back {
-    width: 42px;
-    height: 42px;
-    flex-basis: 42px;
-  }
-  .aquariums-topbar__heading strong {
-    font-size: 16px;
-  }
-  .aquariums-topbar__heading small {
-    font-size: 11px;
-  }
-  .aquariums-account {
-    display: none;
-  }
-  .aquariums-layout .aquariums-content {
-    padding-top: 66px;
-  }
-}
-
-/* Main app tabs share one neutral brand header; page headings belong in content. */
-.aquariums-topbar__brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-  color: #f5fbff;
-  text-decoration: none;
-}
-.aquariums-topbar__brand-icon {
-  font-size: 30px;
-  line-height: 1;
-}
-.aquariums-topbar__brand-name {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
-.aquariums-topbar__brand-name strong {
-  font-size: 17px;
-  line-height: 1.1;
-}
-.aquariums-topbar__brand-name small {
-  font-size: 11px;
-  line-height: 1.1;
-  color: #a9bfd2;
-}
-.aquariums-topbar__brand:focus-visible {
-  outline: 2px solid #9aeaff;
-  outline-offset: 4px;
-}
-@media (max-width: 1024px) {
-  .aquariums-topbar__brand-icon {
-    font-size: 27px;
-  }
-  .aquariums-topbar__brand-name strong {
-    font-size: 15px;
-  }
-  .aquariums-topbar__brand-name small {
-    font-size: 10px;
-  }
-}
-
-/* Page-aware unified header: mobile/tablet subtitles, desktop unchanged. */
-.aquariums-topbar__subtitle-mobile {
-  display: none;
-}
-@media (max-width: 1024px) {
-  .aquariums-topbar__subtitle-desktop {
-    display: none;
-  }
-  .aquariums-topbar__subtitle-mobile {
-    display: block;
-  }
-}
-
-/* Consistent vector icons in the phone/tablet bottom navigation. */
-.aquariums-mobile-nav__icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 26px;
-  height: 26px;
-  line-height: 1;
-}
-.aquariums-mobile-nav__svg {
-  width: 24px;
-  height: 24px;
-  display: block;
-  flex: none;
-}
-.aquariums-mobile-nav__item.is-active .aquariums-mobile-nav__svg {
-  color: #83e5ff;
-}
-
-/* Content spacing below the fixed app header.
-   68px / 66px accounts for header height; the remainder is breathing room.
-   Keep these rules last to override earlier legacy padding declarations. */
-@media (min-width: 1025px) {
-  .aquariums-layout .aquariums-content {
-    padding-top: 92px; /* 68px header + 24px gap */
-  }
-}
-@media (max-width: 1024px) {
-  .aquariums-layout .aquariums-content {
-    padding-top: 86px; /* 66px header + 20px gap */
-  }
-}
-
-/* Finny brand icon */
-.aquariums-topbar__brand-icon {
-  display: block;
-  width: 38px;
-  height: 38px;
-  flex-shrink: 0;
-  object-fit: contain;
-}
-@media (max-width: 1024px) {
-  .aquariums-topbar__brand-icon {
-    width: 34px;
-    height: 34px;
-  }
-}
-
-/* Polished illustrated Finny wordmark, replacing the tiny icon and plain text. */
-.aquariums-topbar__brand-logo {
-  display: block;
-  width: clamp(150px, 16vw, 210px);
-  height: 54px;
-  object-fit: contain;
-  object-position: left center;
-}
-@media (max-width: 1024px) {
-  .aquariums-topbar__brand-logo {
-    width: 156px;
-    height: 46px;
-  }
-}
-
-/* Page shell shared by every page here. Pages style only their own content:
-   their styles stay loaded after leaving them, so a rule for the shell in a
-   page's stylesheet would change the other pages too. */
-.aquariums-layout .aquariums-content {
-  padding-right: 16px;
-  padding-left: 16px;
-}
-@media (min-width: 721px) {
-  .aquariums-layout {
-    --aq-border: #278ac1;
-    --aq-muted: #c3e5f5;
-    position: relative;
-    isolation: isolate;
-  }
-  .aquariums-layout .aquariums-content {
-    padding-right: clamp(24px, 3.5vw, 64px);
-    padding-left: clamp(24px, 3.5vw, 64px);
-  }
-  /* The backdrop sits behind the scrolling area, so it stays still. */
-  .aquariums-layout::before {
-    content: '';
-    position: absolute;
-    z-index: -1;
-    inset: 0;
-    pointer-events: none;
-    background:
-      radial-gradient(
-        circle at 91% 24%,
-        transparent 0 5px,
-        rgba(179, 247, 255, 0.48) 6px,
-        transparent 8px
-      ),
-      radial-gradient(
-        circle at 85% 73%,
-        transparent 0 9px,
-        rgba(179, 247, 255, 0.27) 10px,
-        transparent 13px
-      ),
-      radial-gradient(ellipse 60% 45% at 50% -18%, rgba(116, 233, 255, 0.48), transparent 80%),
-      linear-gradient(180deg, #076697 0%, #07517c 30%, #063657 65%, #092b44 100%);
-  }
-}
-@media (min-width: 1025px) {
-  .aquariums-layout .aquariums-content {
-    padding-bottom: 48px;
-  }
-}
-
-/* Main navigation inside the header, where the bottom bar is not shown. */
-.aquariums-topbar__nav {
-  display: none;
-}
-@media (min-width: 1025px) {
-  .aquariums-topbar__nav {
-    display: flex;
-    gap: 6px;
-    margin-right: auto;
-    margin-left: 20px;
-  }
-  .aquariums-topbar__nav-item {
-    display: flex;
-    align-items: center;
-    gap: 8px;
+  .page-head .ui-button {
     min-height: 44px;
-    padding: 0 16px;
-    border-radius: 12px;
-    color: #b9d3e5;
-    font-size: 15px;
-    font-weight: 650;
-    text-decoration: none;
-  }
-  .aquariums-topbar__nav-item:hover {
-    background: rgba(80, 168, 219, 0.15);
-    color: #fff;
-  }
-  .aquariums-topbar__nav-item.is-active {
-    background: rgba(30, 151, 236, 0.24);
-    color: #fff;
-  }
-  .aquariums-topbar__nav-item:focus-visible {
-    outline: 2px solid #9aeaff;
-    outline-offset: 2px;
+    padding: 8px 14px;
   }
 }

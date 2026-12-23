@@ -1,0 +1,34 @@
+/* The look of the whole app: a dim room, so the aquariums are what glows.
+   Every stylesheet takes its colors, corners and type from here. */
+:root {
+  --wall: #0c222c;
+  --wall-deep: #081921;
+  --raised: #15313d;
+  --raised-hover: #1d3f4d;
+  --field: #071820;
+  --line: rgba(214, 238, 246, 0.13);
+  --line-strong: rgba(214, 238, 246, 0.26);
+
+  --text: #f3f8f9;
+  --muted: #a3bcc6;
+
+  /* The orange of the clownfish in the logo. Only for the main action. */
+  --accent: #ff9b3f;
+  --accent-hover: #ffb066;
+  --on-accent: #2a1300;
+  --selected: #ffc48a;
+  --live: #6fe3b4;
+  --danger: #ff9d95;
+  --paper: #fdfcf8;
+
+  /* Controls lying on top of the living aquarium. */
+  --glass: rgba(7, 24, 32, 0.72);
+  --glass-line: rgba(255, 255, 255, 0.14);
+
+  --radius-control: 12px;
+  --radius-panel: 20px;
+  --radius-window: 24px;
+
+  --font: 'Onest Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --shadow-float: 0 18px 50px rgba(0, 10, 16, 0.45);
+}

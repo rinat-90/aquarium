@@ -1,78 +1,69 @@
 .fish-3d-preview {
   position: relative;
+  display: flex;
+  flex-direction: column;
   width: 100%;
   min-width: 0;
+  height: 100%;
   overflow: hidden;
-  border-radius: 18px;
-  background: radial-gradient(ellipse at 50% 35%, #13445d 0%, #08283f 50%, #061b2d 100%);
-  color: #eaf6ff;
+  background: linear-gradient(#1a86ad, #0b4a68);
+  color: var(--text);
 }
-
 .fish-3d-preview__canvas {
   width: 100%;
-  min-height: 260px;
   overflow: hidden;
   touch-action: none;
 }
-
+/* Fills the page it is edited on instead of its given height. */
+.fish-editor .fish-3d-preview__canvas {
+  flex: 1;
+  height: auto !important;
+  min-height: 0;
+}
 .fish-3d-preview__modes {
   position: absolute;
-  z-index: 3;
   top: 14px;
   left: 50%;
+  z-index: 3;
   display: flex;
-  gap: 5px;
-  padding: 5px;
+  gap: 4px;
+  padding: 4px;
   transform: translateX(-50%);
-  border: 1px solid #24536b;
-  border-radius: 12px;
-  background: rgb(5 26 43 / 90%);
-  box-shadow: 0 6px 20px rgb(0 0 0 / 20%);
+  border-radius: 999px;
+  background: var(--glass);
 }
-
-.fish-3d-preview__mode,
-.fish-3d-preview__tool {
-  border: 1px solid transparent;
-  border-radius: 9px;
-  background: #153b56;
-  color: #d7edfa;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 650;
-  cursor: pointer;
-}
-
 .fish-3d-preview__mode {
-  padding: 9px 15px;
-  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 42px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
 }
 .fish-3d-preview__mode.is-active,
 .fish-3d-preview__tool.is-active {
-  background: #277cf0;
-  color: white;
+  background: var(--text);
+  color: var(--wall-deep);
 }
-.fish-3d-preview__mode:focus-visible,
-.fish-3d-preview__tool:focus-visible,
-.fish-3d-preview__swatch:focus-visible {
-  outline: 2px solid #7dd3fc;
-  outline-offset: 2px;
-}
-
 .fish-3d-preview__tools {
   position: absolute;
-  z-index: 3;
   right: 12px;
   bottom: 12px;
   left: 12px;
+  z-index: 3;
   display: grid;
   gap: 10px;
+  width: fit-content;
+  margin: 0 auto;
   padding: 12px;
-  border: 1px solid #25516a;
-  border-radius: 14px;
-  background: rgb(6 28 46 / 94%);
-  box-shadow: 0 8px 22px rgb(0 0 0 / 20%);
+  border-radius: var(--radius-panel);
+  background: var(--glass);
 }
-
 .fish-3d-preview__colors,
 .fish-3d-preview__actions {
   display: flex;
@@ -81,62 +72,72 @@
   justify-content: center;
   gap: 8px;
 }
-.fish-3d-preview__swatch {
-  width: 27px;
-  height: 27px;
-  flex: 0 0 auto;
+.fish-3d-preview__swatch,
+.fish-3d-preview__color-input {
+  width: 32px;
+  height: 32px;
+  flex: none;
   padding: 0;
-  border: 2px solid #6a8294;
+  border: 0;
   border-radius: 50%;
-  cursor: pointer;
+}
+.fish-3d-preview__swatch {
+  box-shadow: inset 0 0 0 1px var(--line-strong);
 }
 .fish-3d-preview__swatch.is-active {
-  outline: 2px solid #6bbcff;
+  outline: 3px solid var(--text);
   outline-offset: 2px;
 }
 .fish-3d-preview__color-input {
-  width: 30px;
-  height: 30px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  cursor: pointer;
+  overflow: hidden;
+  background: conic-gradient(#f44, #fd3, #4d6, #3cf, #64f, #f4a, #f44);
+}
+.fish-3d-preview__color-input::-webkit-color-swatch-wrapper {
+  padding: 8px;
+}
+.fish-3d-preview__color-input::-webkit-color-swatch {
+  border: 2px solid #fff;
+  border-radius: 50%;
 }
 .fish-3d-preview__tool {
-  min-height: 32px;
-  padding: 6px 11px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
 }
 .fish-3d-preview__tool:disabled {
   opacity: 0.45;
-  cursor: not-allowed;
-}
-.fish-3d-preview__tool--danger {
-  color: #ffb5b5;
 }
 .fish-3d-preview__hint {
   position: absolute;
   right: 0;
-  bottom: 10px;
+  bottom: 14px;
   left: 0;
   margin: 0;
-  color: #a9cadd;
-  font-size: 12px;
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 14px;
   text-align: center;
   pointer-events: none;
 }
 
-@media (max-width: 640px) {
-  .fish-3d-preview__modes {
-    top: 8px;
+@media (max-width: 850px) {
+  .fish-editor .fish-3d-preview {
+    height: 46dvh;
+    min-height: 320px;
   }
   .fish-3d-preview__tools {
     right: 8px;
     bottom: 8px;
     left: 8px;
-    padding: 8px;
+    padding: 10px;
   }
-  .fish-3d-preview__swatch {
-    width: 24px;
-    height: 24px;
+  .fish-3d-preview__swatch,
+  .fish-3d-preview__color-input {
+    width: 28px;
+    height: 28px;
   }
 }

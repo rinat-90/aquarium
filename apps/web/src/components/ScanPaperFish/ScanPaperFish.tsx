@@ -21,16 +21,17 @@ import { GuidedFishCamera } from './GuidedFishCamera';
 import { FishTemplateSelector } from './FishTemplateSelector';
 import type { FishTemplateId } from '../../lib/image-processing/fishTemplateRegistry';
 import { processFishTemplate } from '../../lib/image-processing/processFishTemplate';
-import './ScanPaperFishPriority.css';
+import { Button } from '../ui/Button';
+import { Icon } from '../ui/Icon';
+import './ScanPaperFish.css';
 import { enhanceScannedFish } from '../../lib/image-processing/enhanceScannedFish';
 
 type ScanPaperFishProps = {
   aquariumId: string;
   onSaved?: () => void;
-  variant?: 'default' | 'studio';
 };
 
-export function ScanPaperFish({ aquariumId, onSaved, variant = 'default' }: ScanPaperFishProps) {
+export function ScanPaperFish({ aquariumId, onSaved }: ScanPaperFishProps) {
   const navigate = useNavigate();
 
   const inputRef = useRef<HTMLInputElement>(null);
@@ -90,7 +91,7 @@ export function ScanPaperFish({ aquariumId, onSaved, variant = 'default' }: Scan
     }
 
     if (scanMode === 'template' && !selectedTemplate) {
-      setError('Choose a fish template first.');
+      setError('Choose a coloring page first.');
       return;
     }
     setError(null);
@@ -133,11 +134,12 @@ export function ScanPaperFish({ aquariumId, onSaved, variant = 'default' }: Scan
       setProcessedImage(silhouetteResult);
     } catch (err) {
       console.error('[ScanPaperFish] Processing failed:', err);
-      if (!(err instanceof PhotoProblem)) reportError(err);
-
-      const message = err instanceof Error ? `${err.name}: ${err.message}` : String(err);
-
-      setError(`Processing failed: ${message}`);
+      if (err instanceof PhotoProblem) {
+        setError(err.message);
+      } else {
+        reportError(err);
+        setError("We couldn't read this photo. Try another one.");
+      }
     } finally {
       setIsProcessing(false);
     }
@@ -235,59 +237,48 @@ export function ScanPaperFish({ aquariumId, onSaved, variant = 'default' }: Scan
     }
   };
 
+  const busy = isProcessing || saving;
+
   return (
-    <div
-      className={
-        variant === 'studio' ? 'scan-paper-fish scan-paper-fish--studio' : 'scan-paper-fish'
-      }
-      style={{ padding: variant === 'studio' ? 0 : 20 }}
-    >
-      <div className="scan-mode-tabs" role="group" aria-label="Choose scanning mode">
+    <div className="scan">
+      <div className="scan__choice ui-segments" role="group" aria-label="What are you scanning?">
         <button
-          className={`scan-mode-tab${scanMode === 'freehand' ? ' is-active' : ''}`}
           type="button"
           aria-pressed={scanMode === 'freehand'}
-          disabled={isProcessing || saving}
+          disabled={busy}
           onClick={() => {
             setScanMode('freehand');
             setProcessedImage(null);
             setError(null);
           }}
         >
-          <span aria-hidden="true">✏️</span>
-          <span>Freehand Drawing</span>
+          My own drawing
         </button>
         <button
-          className={`scan-mode-tab${scanMode === 'template' ? ' is-active' : ''}`}
           type="button"
           aria-pressed={scanMode === 'template'}
-          disabled={isProcessing || saving}
+          disabled={busy}
           onClick={() => {
             setScanMode('template');
             setProcessedImage(null);
             setError(null);
           }}
         >
-          <span aria-hidden="true">🐠</span>
-          <span>Fish Template</span>
+          A coloring page
         </button>
       </div>
+
       {scanMode === 'template' && (
-        <>
-          <FishTemplateSelector
-            selected={selectedTemplate}
-            onSelect={(id) => {
-              setSelectedTemplate(id);
-              setProcessedImage(null);
-              setError(null);
-            }}
-          />
-          <p>
-            Print and color a template, then scan it with the guide or upload a photo. Keep the
-            entire sheet visible and check the preview before saving.
-          </p>
-        </>
+        <FishTemplateSelector
+          selected={selectedTemplate}
+          onSelect={(id) => {
+            setSelectedTemplate(id);
+            setProcessedImage(null);
+            setError(null);
+          }}
+        />
       )}
+
       {cameraOpen && (
         <GuidedFishCamera
           onCapture={handleGuidedCapture}
@@ -297,296 +288,145 @@ export function ScanPaperFish({ aquariumId, onSaved, variant = 'default' }: Scan
         />
       )}
 
-      {variant === 'studio' ? (
-        <div className="scan-studio">
-          <div className="scan-studio__intro">
-            <div className="scan-studio__intro-text">
-              <span className="scan-studio__eyebrow">YOUR ART COMES ALIVE</span>
-              <h2>Bring your paper fish to life!</h2>
-              <p>
-                Draw a fish on white paper, then upload a clear photo. We'll remove the paper and
-                get your fish ready to swim.
-              </p>
-            </div>
-            <div className="scan-studio__illustration" aria-hidden="true">
-              <span className="scan-studio__paper">🐠</span>
-              <span className="scan-studio__sparkle">✦</span>
-              <span className="scan-studio__pencil">🖍️</span>
-            </div>
-          </div>
-          <input
-            ref={inputRef}
-            type="file"
-            accept="image/*"
-            onChange={handlePhotoSelected}
-            style={{ display: 'none' }}
-            aria-label="Choose a fish drawing photo"
-          />
-          <div className="scan-studio__guided-primary">
-            <div className="scan-studio__guided-icon" aria-hidden="true">
-              📷
-            </div>
-            <h3>Scan your drawing with the camera</h3>
-            <p>Point your camera at your drawing and follow the guide.</p>
-            <button
-              className="scan-studio__primary"
-              type="button"
-              onClick={() => setCameraOpen(true)}
-              disabled={(scanMode === 'template' && !selectedTemplate) || isProcessing || saving}
-            >
-              {imageUrl ? 'Scan Another Drawing' : 'Scan with Guide'} →
-            </button>
-          </div>
-          <div
-            className={`scan-studio__dropzone${isDragging ? ' scan-studio__dropzone--active' : ''}`}
-            onDragOver={(event) => {
-              event.preventDefault();
-              if (!isProcessing && !saving) setIsDragging(true);
-            }}
-            onDragLeave={() => setIsDragging(false)}
-            onDrop={handleDrop}
-          >
-            <div className="scan-studio__upload-icon" aria-hidden="true">
-              📷
-            </div>
-            <h3>
-              {scanMode === 'template'
-                ? 'Upload your colored template'
-                : imageUrl
-                  ? 'Try another drawing?'
-                  : 'Upload your fish drawing'}
-            </h3>
-            <p className="scan-studio__upload-description">
-              Choose a photo from your device, or take one with your camera.
-            </p>
-            <button
-              className="scan-studio__primary"
-              type="button"
-              onClick={() => inputRef.current?.click()}
-              disabled={isProcessing || saving}
-            >
-              {imageUrl ? 'Choose Another Photo' : 'Choose a Photo'} →
-            </button>
-            <small>JPG, PNG, or WebP · White paper works best</small>
-          </div>
-          <div className="scan-studio__camera-option">
-            <span>Have a webcam?</span>
-            <button
-              type="button"
-              onClick={() => setCameraOpen(true)}
-              disabled={(scanMode === 'template' && !selectedTemplate) || isProcessing || saving}
-            >
-              📷 Scan with Guide
-            </button>
+      <input
+        ref={inputRef}
+        type="file"
+        accept="image/*"
+        onChange={handlePhotoSelected}
+        hidden
+        aria-label="Choose a fish drawing photo"
+      />
+
+      {!processedImage && (
+        <div
+          className={`scan__source${isDragging ? ' is-dragging' : ''}`}
+          onDragOver={(event) => {
+            event.preventDefault();
+            if (!busy) setIsDragging(true);
+          }}
+          onDragLeave={() => setIsDragging(false)}
+          onDrop={handleDrop}
+        >
+          <img src={imageUrl ?? '/scenes/make-scan.webp'} alt={imageUrl ? 'Your photo' : ''} />
+          <div className="scan__start">
+            {isProcessing ? (
+              <p role="status">Cutting your fish out of the paper…</p>
+            ) : (
+              <>
+                <p>
+                  {scanMode === 'template'
+                    ? 'Keep the whole page in the picture.'
+                    : 'White paper and good light work best.'}
+                </p>
+                {error && (
+                  <p className="ui-error" role="alert">
+                    {error}
+                  </p>
+                )}
+                <Button
+                  onClick={() => setCameraOpen(true)}
+                  disabled={(scanMode === 'template' && !selectedTemplate) || busy}
+                >
+                  <Icon name="camera" />
+                  Use the camera
+                </Button>
+                <Button
+                  variant="secondary"
+                  onClick={() => inputRef.current?.click()}
+                  disabled={busy}
+                >
+                  <Icon name="upload" />
+                  Choose a photo
+                </Button>
+              </>
+            )}
           </div>
         </div>
-      ) : (
-        <>
-          <h2>Scan Paper Fish</h2>
-          <p>
-            Take a picture of your fish drawing on white paper. Keep the entire fish inside the
-            guide.
-          </p>
-          <input
-            ref={inputRef}
-            type="file"
-            accept="image/*"
-            onChange={handlePhotoSelected}
-            style={{ display: 'none' }}
-          />
-          <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginTop: 16 }}>
-            <button
-              type="button"
-              onClick={() => setCameraOpen(true)}
-              disabled={(scanMode === 'template' && !selectedTemplate) || isProcessing || saving}
-            >
-              📷 {imageUrl ? 'Retake with Guide' : 'Scan with Guide'}
-            </button>
-            <button
-              type="button"
-              onClick={() => inputRef.current?.click()}
-              disabled={isProcessing || saving}
-            >
-              Upload Photo
-            </button>
-          </div>
-        </>
-      )}
-
-      {error && (
-        <p
-          role="alert"
-          style={{
-            color: '#ef4444',
-            marginTop: 16,
-            overflowWrap: 'anywhere',
-          }}
-        >
-          {error}
-        </p>
-      )}
-
-      {imageUrl && (
-        <section style={{ marginTop: 20 }}>
-          <h3>Original Photo</h3>
-
-          <img
-            src={imageUrl}
-            alt="Original fish drawing"
-            style={{
-              display: 'block',
-              width: '100%',
-              maxWidth: 400,
-              height: 'auto',
-              borderRadius: 12,
-            }}
-          />
-        </section>
-      )}
-
-      {isProcessing && (
-        <p role="status" style={{ marginTop: 16 }}>
-          Processing your fish drawing...
-        </p>
       )}
 
       {processedImage && (
-        <section style={{ marginTop: 20 }}>
-          <h3>Fish Preview</h3>
+        <div className="scan__result">
+          <div className="scan__fish">
+            <img src={previewImage ?? processedImage} alt="Your fish, cut out of the paper" />
+          </div>
 
-          <div
-            style={{
-              boxSizing: 'border-box',
-              width: '100%',
-              maxWidth: 400,
-              padding: 12,
-              borderRadius: 12,
-              backgroundColor: '#dbeafe',
-              backgroundImage: `
-                linear-gradient(45deg, #ffffff80 25%, transparent 25%),
-                linear-gradient(-45deg, #ffffff80 25%, transparent 25%),
-                linear-gradient(45deg, transparent 75%, #ffffff80 75%),
-                linear-gradient(-45deg, transparent 75%, #ffffff80 75%)
-              `,
-              backgroundSize: '20px 20px',
-              backgroundPosition: '0 0, 0 10px, 10px -10px, -10px 0',
-            }}
-          >
-            <img
-              src={previewImage ?? processedImage}
-              alt="Fish drawing with transparent background"
-              style={{
-                display: 'block',
-                width: '100%',
-                height: 'auto',
-              }}
+          <div className="scan__details">
+            <div className="scan__facing">
+              <span>It looks to the {orientation}</span>
+              <Button
+                variant="secondary"
+                onClick={() => void handleFlip()}
+                disabled={isFlipping || busy}
+              >
+                <Icon name="flip" size={18} />
+                {isFlipping ? 'Flipping…' : 'Flip'}
+              </Button>
+            </div>
+            <label htmlFor="scan-fish-color">
+              Color strength <span>{Math.round(colorBoost * 100)}%</span>
+            </label>
+            <input
+              id="scan-fish-color"
+              type="range"
+              min="1"
+              max="2"
+              step="0.1"
+              value={colorBoost}
+              onChange={(event) => setColorBoost(Number(event.target.value))}
+              disabled={saving}
+            />
+            <label htmlFor="scan-fish-size">
+              Size <span>{Math.round(fishSize * 100)}%</span>
+            </label>
+            <input
+              id="scan-fish-size"
+              type="range"
+              min="0.8"
+              max="1.4"
+              step="0.1"
+              value={fishSize}
+              onChange={(event) => setFishSize(Number(event.target.value))}
+              disabled={saving}
+            />
+            <label htmlFor="scan-fish-name">
+              Name <span>(optional)</span>
+            </label>
+            <input
+              id="scan-fish-name"
+              className="ui-input"
+              value={name}
+              maxLength={FISH_NAME_MAX_LENGTH}
+              autoComplete="off"
+              placeholder="Bubbles"
+              onChange={(event) => setName(event.target.value)}
+              disabled={saving}
             />
 
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                flexWrap: 'wrap',
-                gap: 12,
-                marginTop: 16,
-              }}
-            >
-              <span
-                style={{
-                  color: '#0f2940',
-                  fontSize: 14,
-                  fontWeight: 500,
-                }}
-              >
-                Head facing: <strong>{orientation}</strong>
-              </span>
-
-              <button
-                type="button"
-                onClick={() => void handleFlip()}
-                disabled={isFlipping || saving || isProcessing}
-              >
-                {isFlipping ? 'Flipping...' : '↔ Flip Fish'}
-              </button>
-            </div>
-
-            <div className="scan-fish-tuning">
-              <label htmlFor="scan-fish-name">🏷️ Fish name (optional)</label>
-              <input
-                id="scan-fish-name"
-                className="scan-fish-tuning__name"
-                value={name}
-                maxLength={FISH_NAME_MAX_LENGTH}
-                autoComplete="off"
-                placeholder="Bubbles"
-                onChange={(event) => setName(event.target.value)}
-                disabled={saving}
-              />
-              <label htmlFor="scan-fish-size">
-                🐠 Fish size <strong>{Math.round(fishSize * 100)}%</strong>
-              </label>
-              <input
-                id="scan-fish-size"
-                type="range"
-                min="0.8"
-                max="1.4"
-                step="0.1"
-                value={fishSize}
-                onChange={(event) => setFishSize(Number(event.target.value))}
-                disabled={saving}
-              />
-              <label htmlFor="scan-fish-color">
-                🎨 Color boost <strong>{Math.round(colorBoost * 100)}%</strong>
-              </label>
-              <input
-                id="scan-fish-color"
-                type="range"
-                min="1"
-                max="2"
-                step="0.1"
-                value={colorBoost}
-                onChange={(event) => setColorBoost(Number(event.target.value))}
-                disabled={saving}
-              />
-              <small>See your changes above before adding your fish.</small>
-            </div>
-
-            {saveError && (
-              <p
-                role="alert"
-                style={{
-                  color: '#ef4444',
-                  overflowWrap: 'anywhere',
-                }}
-              >
-                {saveError}
+            {(error ?? saveError) && (
+              <p className="ui-error" role="alert">
+                {error ?? saveError}
               </p>
             )}
 
-            <button
-              type="button"
+            <Button
               onClick={() => void handleAddToAquarium()}
               disabled={saving || isFlipping || isProcessing}
-              style={{
-                width: '100%',
-                padding: '14px 20px',
-                marginTop: 16,
-                borderRadius: 12,
-                fontWeight: 700,
-                fontSize: 16,
-                background: '#2563eb',
-                color: '#fff',
-                border: 'none',
-                cursor: saving ? 'wait' : 'pointer',
+            >
+              {saving ? 'Adding…' : 'Add to aquarium'}
+            </Button>
+            <Button
+              variant="ghost"
+              disabled={busy}
+              onClick={() => {
+                setProcessedImage(null);
+                setError(null);
+                setSaveError(null);
               }}
             >
-              {saving ? 'Adding Fish...' : '🐠 Add to Aquarium'}
-            </button>
+              Try another photo
+            </Button>
           </div>
-
-          <p>Background removed! Your fish is almost ready to swim.</p>
-        </section>
+        </div>
       )}
     </div>
   );

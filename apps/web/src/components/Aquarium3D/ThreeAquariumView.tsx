@@ -5,6 +5,7 @@ import {
 import { useEffect, useRef } from 'react';
 
 import * as THREE from 'three';
+import { Icon } from '../ui/Icon';
 import './AquariumQuickActions.css';
 
 import { Aquarium } from '@aquarium/aquarium-engine';
@@ -1300,7 +1301,6 @@ export function ThreeAquariumView({
           aria-label="Selected decoration actions"
           onPointerDown={(event) => event.stopPropagation()}
         >
-          <span className="aquarium-quick-actions__label">✨ Edit decoration</span>
           <button
             type="button"
             aria-label="Make smaller"
@@ -1312,7 +1312,7 @@ export function ThreeAquariumView({
               })
             }
           >
-            −
+            <Icon name="minus" />
           </button>
           <button
             type="button"
@@ -1325,7 +1325,7 @@ export function ThreeAquariumView({
               })
             }
           >
-            +
+            <Icon name="plus" />
           </button>
           <span className="aquarium-quick-actions__divider" aria-hidden="true" />
           <button
@@ -1341,7 +1341,7 @@ export function ThreeAquariumView({
               })
             }
           >
-            ↶
+            <Icon name="turnLeft" />
           </button>
           <button
             type="button"
@@ -1356,7 +1356,7 @@ export function ThreeAquariumView({
               })
             }
           >
-            ↷
+            <Icon name="turnRight" />
           </button>
           <span className="aquarium-quick-actions__divider" aria-hidden="true" />
           <button
@@ -1366,7 +1366,7 @@ export function ThreeAquariumView({
             title="Remove decoration"
             onClick={removeSelectedDecoration}
           >
-            🗑️
+            <Icon name="trash" />
           </button>
           <button
             type="button"
@@ -1375,7 +1375,7 @@ export function ThreeAquariumView({
             title="Done editing"
             onClick={() => onDecorationSelect?.(null)}
           >
-            ×
+            <Icon name="close" />
           </button>
         </div>
       )}

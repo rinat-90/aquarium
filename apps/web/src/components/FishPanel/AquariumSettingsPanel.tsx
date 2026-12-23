@@ -1,10 +1,22 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
+import { Button } from '../ui/Button';
+import { ConfirmModal } from '../ui/ConfirmModal';
+import { Icon } from '../ui/Icon';
 import '../FishPanel/FishPanel.css';
 import './AquariumSettingsPanel.css';
 
 type BroadcastStatus = 'loading' | 'live' | 'paused' | 'disconnected' | 'offline' | 'error';
+
+const BROADCAST_TEXT: Record<BroadcastStatus, string> = {
+  live: 'On TV now.',
+  paused: 'Paused. Resume it without scanning the code again.',
+  disconnected: 'The TV is off or offline. It resumes when the TV is back.',
+  offline: 'No TV is showing this aquarium.',
+  loading: 'Checking your TV…',
+  error: "Couldn't check your TV.",
+};
 
 type AquariumSettingsPanelProps = {
   open: boolean;
@@ -44,22 +56,12 @@ export function AquariumSettingsPanel({
   const [error, setError] = useState<string | null>(null);
 
   const [dangerAction, setDangerAction] = useState<'release' | 'delete' | null>(null);
-  const [confirmName, setConfirmName] = useState('');
-  const [processing, setProcessing] = useState(false);
-  const [dangerError, setDangerError] = useState<string | null>(null);
 
   const [broadcastBusy, setBroadcastBusy] = useState(false);
   const [broadcastError, setBroadcastError] = useState<string | null>(null);
 
   async function handleBroadcastAction() {
     if (broadcastBusy || !['live', 'paused', 'disconnected', 'offline'].includes(broadcastStatus)) {
-      return;
-    }
-
-    if (
-      broadcastStatus === 'live' &&
-      !window.confirm('Pause this TV broadcast? You can resume without pairing again.')
-    ) {
       return;
     }
 
@@ -85,35 +87,7 @@ export function AquariumSettingsPanel({
     broadcastStatus === 'disconnected' ||
     broadcastStatus === 'offline';
 
-  const canDelete = broadcastStatus === 'offline' && !processing && !saving;
-
-  async function handleDangerAction() {
-    if (!dangerAction || processing) return;
-
-    if (dangerAction === 'delete') {
-      if (!canDelete || confirmName !== name) return;
-    }
-
-    setProcessing(true);
-    setDangerError(null);
-
-    try {
-      if (dangerAction === 'release') {
-        await onReleaseAll();
-      } else {
-        await onDelete();
-      }
-
-      setDangerAction(null);
-      setConfirmName('');
-    } catch (err) {
-      setDangerError(
-        err instanceof Error ? err.message : 'Something went wrong. Please try again.',
-      );
-    } finally {
-      setProcessing(false);
-    }
-  }
+  const canDelete = broadcastStatus === 'offline' && !saving;
 
   useEffect(() => {
     if (!open) return;
@@ -235,271 +209,157 @@ export function AquariumSettingsPanel({
       >
         <header className="fish-panel__header">
           <div className="fish-panel__heading">
-            <div>
-              <h2 id={titleId}>Aquarium Settings</h2>
-              <p>Manage your aquarium</p>
-            </div>
+            <h2 id={titleId}>Settings</h2>
           </div>
 
           <button
             ref={closeRef}
             type="button"
-            className="fish-panel__close"
+            className="ui-icon-button"
             aria-label="Close aquarium settings"
             onClick={onClose}
           >
-            ×
+            <Icon name="close" />
           </button>
         </header>
 
         <div className="fish-panel__body">
-          <div className="fish-panel__details">
-            <div className="fish-panel__detail">
-              <span>Aquarium</span>
-              <strong>{name}</strong>
-            </div>
-
-            <div className="fish-panel__detail">
-              <span>Fish</span>
-              <strong>{fishCount}</strong>
-            </div>
-          </div>
-
           <section className="fish-panel__section">
-            <h3>Rename Aquarium</h3>
-            <p>Give your aquarium a new name.</p>
-
-            <label className="fish-panel__label" htmlFor="aquarium-settings-name">
-              Aquarium name
+            <label className="ui-label" htmlFor="aquarium-settings-name">
+              Name
             </label>
-
-            <input
-              id="aquarium-settings-name"
-              className="fish-panel__input"
-              value={draftName}
-              maxLength={50}
-              disabled={saving}
-              onChange={(event) => setDraftName(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter') {
-                  void handleSaveName();
-                }
-              }}
-            />
-
-            <button
-              type="button"
-              className="fish-panel__primary"
-              disabled={!canSave}
-              onClick={() => void handleSaveName()}
-            >
-              {saving ? 'Saving...' : 'Save Name'}
-            </button>
-
+            <div className="fish-panel__field">
+              <input
+                id="aquarium-settings-name"
+                className="ui-input"
+                value={draftName}
+                maxLength={50}
+                disabled={saving}
+                onChange={(event) => setDraftName(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter') {
+                    void handleSaveName();
+                  }
+                }}
+              />
+              {(canSave || saving) && (
+                <Button disabled={saving} onClick={() => void handleSaveName()}>
+                  {saving ? 'Saving…' : 'Save'}
+                </Button>
+              )}
+            </div>
             {error && (
-              <p className="fish-panel__error" role="alert">
+              <p className="ui-error" role="alert">
                 {error}
               </p>
             )}
           </section>
 
           <section className="fish-panel__section">
-            <h3>Default Aquarium</h3>
-            <p>New fish go to your default aquarium unless you choose another.</p>
-
-            <button
-              type="button"
-              className="fish-panel__secondary"
-              disabled={isDefault || defaultBusy}
-              onClick={() => void handleMakeDefault()}
-            >
-              {isDefault ? '✓ This is your default' : 'Make Default'}
-            </button>
-
+            <h3>New fish</h3>
+            {isDefault ? (
+              <p>New fish come here unless you choose another aquarium.</p>
+            ) : (
+              <>
+                <p>New fish go to another aquarium unless you choose this one.</p>
+                <Button
+                  variant="secondary"
+                  disabled={defaultBusy}
+                  onClick={() => void handleMakeDefault()}
+                >
+                  Send new fish here
+                </Button>
+              </>
+            )}
             {defaultError && (
-              <p className="fish-panel__error" role="alert">
+              <p className="ui-error" role="alert">
                 {defaultError}
               </p>
             )}
           </section>
 
           <section className="fish-panel__section">
-            <div className="aquarium-settings__broadcast">
-              <h3>TV Broadcast</h3>
-
-              {broadcastStatus === 'live' && (
-                <span className="aquarium-settings__status aquarium-settings__status--live">
-                  <span className="aquarium-settings__status-dot" />
-                  Live
-                </span>
-              )}
-
-              {broadcastStatus !== 'live' && broadcastKnown && (
-                <span className="aquarium-settings__status aquarium-settings__status--offline">
-                  <span className="aquarium-settings__status-dot" />
-                  {broadcastStatus === 'paused'
-                    ? 'Paused'
-                    : broadcastStatus === 'disconnected'
-                      ? 'Disconnected'
-                      : 'Offline'}
-                </span>
-              )}
-            </div>
-
-            <p>
-              {broadcastStatus === 'live'
-                ? 'This aquarium is currently displayed on TV.'
-                : broadcastStatus === 'paused'
-                  ? 'Broadcast is paused. Resume without scanning the QR code again.'
-                  : broadcastStatus === 'disconnected'
-                    ? 'The paired TV is disconnected. You can resume the broadcast when it reconnects.'
-                    : broadcastStatus === 'offline'
-                      ? 'No TV is currently assigned to this aquarium.'
-                      : broadcastStatus === 'loading'
-                        ? 'Checking TV broadcast status...'
-                        : 'Unable to check TV broadcast status.'}
+            <h3>TV</h3>
+            <p className={broadcastStatus === 'live' ? 'aquarium-settings__live' : undefined}>
+              {BROADCAST_TEXT[broadcastStatus]}
             </p>
-
-            <button
-              type="button"
-              className={
-                broadcastStatus === 'live'
-                  ? 'aquarium-settings__broadcast-button aquarium-settings__broadcast-button--end'
-                  : 'aquarium-settings__broadcast-button aquarium-settings__broadcast-button--start'
-              }
-              disabled={
-                broadcastBusy ||
-                processing ||
-                !['live', 'paused', 'disconnected', 'offline'].includes(broadcastStatus)
-              }
-              onClick={() => void handleBroadcastAction()}
-            >
-              {broadcastBusy
-                ? 'Please wait...'
-                : broadcastStatus === 'live'
-                  ? 'Pause Broadcast'
-                  : broadcastStatus === 'paused' || broadcastStatus === 'disconnected'
-                    ? 'Resume Broadcast'
-                    : 'Start Broadcast'}
-            </button>
-
+            {broadcastKnown && (
+              <Button
+                variant="secondary"
+                disabled={broadcastBusy}
+                onClick={() => void handleBroadcastAction()}
+              >
+                {broadcastBusy
+                  ? 'Please wait…'
+                  : broadcastStatus === 'live'
+                    ? 'Pause'
+                    : broadcastStatus === 'paused' || broadcastStatus === 'disconnected'
+                      ? 'Resume'
+                      : 'Show on TV'}
+              </Button>
+            )}
             {broadcastError && (
-              <p className="fish-panel__error" role="alert">
+              <p className="ui-error" role="alert">
                 {broadcastError}
               </p>
             )}
           </section>
 
-          <section className="fish-panel__section aquarium-settings__danger">
-            <h3>Danger Zone</h3>
-
-            <div className="aquarium-settings__danger-item">
-              <h4>Release All Fish</h4>
-              <p>
-                Remove all {fishCount} fish from this aquarium. The aquarium and any active TV
-                broadcast will remain.
-              </p>
-
-              <button
-                type="button"
-                disabled={fishCount === 0 || processing || saving}
-                onClick={() => {
-                  setDangerError(null);
-                  setDangerAction('release');
-                }}
+          <section className="fish-panel__section">
+            <h3>Remove</h3>
+            <div className="fish-panel__field">
+              <Button
+                variant="danger"
+                disabled={fishCount === 0 || saving}
+                onClick={() => setDangerAction('release')}
               >
-                Release All Fish
-              </button>
-            </div>
-
-            <div className="aquarium-settings__danger-item">
-              <h4>Delete Aquarium</h4>
-              <p>Permanently delete this aquarium and all its fish. This cannot be undone.</p>
-
-              <button
-                type="button"
+                Release all fish
+              </Button>
+              <Button
+                variant="danger"
                 disabled={!canDelete}
-                onClick={() => {
-                  setDangerError(null);
-                  setConfirmName('');
-                  setDangerAction('delete');
-                }}
+                onClick={() => setDangerAction('delete')}
               >
-                Delete Aquarium
-              </button>
-
-              {broadcastStatus !== 'offline' && broadcastKnown && (
-                <p role="status">
-                  Disconnect the paired TV session before deleting this aquarium. Pausing does not
-                  remove the pairing.
-                </p>
-              )}
-
-              {!broadcastKnown && (
-                <p role="status">Deletion is unavailable until broadcast status is verified.</p>
-              )}
+                Delete aquarium
+              </Button>
             </div>
 
-            {dangerAction && (
-              <div className="aquarium-settings__confirmation">
-                <h4>
-                  {dangerAction === 'release'
-                    ? 'Release all fish?'
-                    : 'Permanently delete aquarium?'}
-                </h4>
-
-                <p>
-                  {dangerAction === 'release'
-                    ? `This will permanently remove ${fishCount} fish.`
-                    : `Type "${name}" to confirm permanent deletion.`}
-                </p>
-
-                {dangerAction === 'delete' && (
-                  <input
-                    className="fish-panel__input"
-                    aria-label="Confirm aquarium name"
-                    value={confirmName}
-                    disabled={processing}
-                    onChange={(event) => setConfirmName(event.target.value)}
-                  />
-                )}
-
-                <button
-                  type="button"
-                  disabled={
-                    processing ||
-                    (dangerAction === 'delete' && (!canDelete || confirmName !== name))
-                  }
-                  onClick={() => void handleDangerAction()}
-                >
-                  {processing ? 'Processing...' : 'Confirm'}
-                </button>
-
-                <button type="button" disabled={processing} onClick={() => setDangerAction(null)}>
-                  Cancel
-                </button>
-              </div>
-            )}
-
-            {dangerError && (
-              <p role="alert" className="fish-panel__error">
-                {dangerError}
+            {broadcastStatus !== 'offline' && (
+              <p role="status">
+                {broadcastKnown
+                  ? 'To delete this aquarium, disconnect its TV on the TV page first. Pausing is not enough.'
+                  : 'You can delete this aquarium once we know whether a TV is showing it.'}
               </p>
             )}
           </section>
         </div>
 
         <footer className="fish-panel__footer">
-          <button
-            type="button"
-            className="fish-panel__primary"
-            disabled={saving}
-            onClick={() => void handleDone()}
-          >
+          <Button disabled={saving} onClick={() => void handleDone()}>
             Done
-          </button>
+          </Button>
         </footer>
       </aside>
+
+      {dangerAction === 'release' && (
+        <ConfirmModal
+          title="Release all fish?"
+          message={`${fishCount === 1 ? 'The fish' : `All ${fishCount} fish`} in “${name}” will be gone for good. The aquarium stays.`}
+          confirmLabel="Release all fish"
+          onConfirm={onReleaseAll}
+          onClose={() => setDangerAction(null)}
+        />
+      )}
+      {dangerAction === 'delete' && (
+        <ConfirmModal
+          title="Delete this aquarium?"
+          message={`“${name}”${fishCount > 0 ? ` and its ${fishCount} fish` : ''} will be gone for good.`}
+          confirmLabel="Delete aquarium"
+          requiredText={name}
+          onConfirm={onDelete}
+          onClose={() => setDangerAction(null)}
+        />
+      )}
     </div>,
     document.body,
   );

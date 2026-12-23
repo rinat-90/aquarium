@@ -1,3 +1,4 @@
+import '../../components/ui/ui.css';
 import './ErrorPage.css';
 
 /** Shown for an unknown address, or when a page fails to load or crashes. */
@@ -13,12 +14,21 @@ export function ErrorPage({ notFound = false }: { notFound?: boolean }) {
       </p>
       <div className="error-page__actions">
         {!notFound && (
-          <button type="button" onClick={() => window.location.reload()}>
+          <button
+            type="button"
+            className="ui-button ui-button--primary"
+            onClick={() => window.location.reload()}
+          >
             Reload
           </button>
         )}
         {/* A full page load, so that a crashed app starts afresh. */}
-        <a href="/aquariums">Go to My Aquariums</a>
+        <a
+          className={`ui-button ui-button--${notFound ? 'primary' : 'secondary'}`}
+          href="/aquariums"
+        >
+          Go to my aquariums
+        </a>
       </div>
     </main>
   );

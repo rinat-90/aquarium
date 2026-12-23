@@ -10,6 +10,8 @@ import { fishApi, type ApiFish } from '../../lib/aquarium-api';
 import { AQUARIUM_CAPACITY, createFish } from '../../lib/create-fish';
 import { finishFirstFish } from '../../lib/finish-first-fish';
 
+import { Icon } from '../../components/ui/Icon';
+import '../../components/ui/ui.css';
 import './DrawFishPage.css';
 
 export function DrawFishPage() {
@@ -112,13 +114,17 @@ export function DrawFishPage() {
 
   if (!aquariumId) {
     return (
-      <main className="draw-fish-page">
-        <div className="draw-fish-page__empty">
+      <main className="fish-studio">
+        <div className="fish-studio__empty">
           <h1>No aquarium selected</h1>
           <p>Please select an aquarium before creating a fish.</p>
 
-          <button type="button" onClick={() => navigate('/aquariums')}>
-            My Aquariums
+          <button
+            type="button"
+            className="ui-button ui-button--primary"
+            onClick={() => navigate('/aquariums')}
+          >
+            My aquariums
           </button>
         </div>
       </main>
@@ -126,58 +132,58 @@ export function DrawFishPage() {
   }
 
   return (
-    <main className="draw-fish-page">
-      <header className="draw-fish-page__header">
+    <main className="fish-studio">
+      <header className="ui-page-bar">
         <button
           type="button"
-          className="draw-fish-page__back"
+          className="ui-icon-button"
           onClick={handleBack}
           disabled={saving}
+          aria-label="Back"
         >
-          ← Back
+          <Icon name="back" />
         </button>
-
-        <div>
-          <h1>Draw Your Fish</h1>
-          <p>Create your own fish and bring it to life.</p>
-        </div>
+        <h1>Draw a fish</h1>
       </header>
 
       {loadError && (
-        <div role="alert" className="draw-fish-page__error">
+        <div role="alert" className="fish-studio__error">
           {loadError}
         </div>
       )}
 
       {saveError && (
-        <div role="alert" className="draw-fish-page__error">
+        <div role="alert" className="fish-studio__error">
           {saveError}
         </div>
       )}
 
       {loading ? (
-        <div className="draw-fish-page__empty">Loading aquarium...</div>
+        <div className="fish-studio__empty">Loading…</div>
       ) : loadError ? (
-        <div className="draw-fish-page__empty">
-          <p>Unable to load aquarium capacity.</p>
+        <div className="fish-studio__empty">
+          <p>Couldn't check how much room the aquarium has.</p>
 
-          <button type="button" onClick={() => window.location.reload()}>
+          <button
+            type="button"
+            className="ui-button ui-button--primary"
+            onClick={() => window.location.reload()}
+          >
             Retry
           </button>
         </div>
       ) : (
-        <div className="draw-fish-page__content">
+        <div className="fish-studio__content">
           <FishDrawingCanvas
             mode="draw"
             remainingCapacity={remainingCapacity}
             askName
             onDone={handleDone}
-            onCancel={handleBack}
           />
 
           {saving && (
-            <div className="draw-fish-page__saving" role="status">
-              Saving your fish...
+            <div className="fish-studio__saving" role="status">
+              Saving your fish…
             </div>
           )}
         </div>

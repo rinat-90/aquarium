@@ -10,7 +10,9 @@ import { fishApi, type ApiFish } from '../../lib/aquarium-api';
 import { AQUARIUM_CAPACITY, createFish } from '../../lib/create-fish';
 import { finishFirstFish } from '../../lib/finish-first-fish';
 
-import './CustomizeFishPage.css';
+import { Icon } from '../../components/ui/Icon';
+import '../../components/ui/ui.css';
+import '../DrawFishPage/DrawFishPage.css';
 
 export function CustomizeFishPage() {
   const navigate = useNavigate();
@@ -108,13 +110,17 @@ export function CustomizeFishPage() {
 
   if (!aquariumId) {
     return (
-      <main className="customize-fish-page">
-        <div className="customize-fish-page__empty">
+      <main className="fish-studio">
+        <div className="fish-studio__empty">
           <h1>No aquarium selected</h1>
           <p>Please select an aquarium before creating a fish.</p>
 
-          <button type="button" onClick={() => navigate('/aquariums')}>
-            My Aquariums
+          <button
+            type="button"
+            className="ui-button ui-button--primary"
+            onClick={() => navigate('/aquariums')}
+          >
+            My aquariums
           </button>
         </div>
       </main>
@@ -122,55 +128,55 @@ export function CustomizeFishPage() {
   }
 
   return (
-    <main className="customize-fish-page">
-      <header className="customize-fish-page__header">
+    <main className="fish-studio">
+      <header className="ui-page-bar">
         <button
           type="button"
-          className="customize-fish-page__back"
+          className="ui-icon-button"
           onClick={handleBack}
           disabled={saving}
+          aria-label="Back"
         >
-          ← Back
+          <Icon name="back" />
         </button>
-
-        <div>
-          <h1>Paint Your Fish</h1>
-          <p>Choose a species, customize its colors, and bring it to life in your aquarium.</p>
-        </div>
+        <h1>Paint a 3D fish</h1>
       </header>
 
       {error && (
-        <div role="alert" className="customize-fish-page__error">
+        <div role="alert" className="fish-studio__error">
           {error}
         </div>
       )}
 
       {loading ? (
-        <div className="customize-fish-page__empty">
-          <p>Loading aquarium...</p>
+        <div className="fish-studio__empty">
+          <p>Loading…</p>
         </div>
       ) : error && fish.length === 0 ? (
-        <div className="customize-fish-page__empty">
-          <p>Unable to load aquarium capacity.</p>
+        <div className="fish-studio__empty">
+          <p>Couldn't check how much room the aquarium has.</p>
 
-          <button type="button" onClick={() => window.location.reload()}>
+          <button
+            type="button"
+            className="ui-button ui-button--primary"
+            onClick={() => window.location.reload()}
+          >
             Retry
           </button>
         </div>
       ) : (
-        <div className="customize-fish-page__content">
-          <div className="customize-fish-page__editor">
+        <div className="fish-studio__content">
+          <div className="fish-studio__editor">
             <FishDrawingCanvas
               mode="color-3d"
               remainingCapacity={remainingCapacity}
               askName
               onDone={handleDone}
-              onCancel={handleBack}
             />
 
             {saving && (
-              <div className="customize-fish-page__saving" role="status">
-                Saving your fish...
+              <div className="fish-studio__saving" role="status">
+                Saving your fish…
               </div>
             )}
           </div>

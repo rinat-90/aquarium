@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import { useEffect, useRef, useState } from 'react';
 import type { FishTemplateId } from '../../lib/image-processing/fishTemplateRegistry';
 
@@ -171,13 +172,18 @@ export function GuidedFishCamera({
           marginBottom: 16,
         }}
       >
-        <button type="button" onClick={onClose}>
-          ✕ Close
+        <button
+          type="button"
+          className="ui-icon-button"
+          onClick={onClose}
+          aria-label="Close camera"
+        >
+          <Icon name="close" />
         </button>
 
-        <strong>Scan Your Fish</strong>
+        <strong>Scan your fish</strong>
 
-        <span style={{ width: 60 }} />
+        <span style={{ width: 44 }} />
       </div>
 
       <div
@@ -187,7 +193,7 @@ export function GuidedFishCamera({
           minHeight: 0,
           overflow: 'hidden',
           borderRadius: 16,
-          background: '#111827',
+          background: '#050b0e',
         }}
       >
         <video
@@ -237,7 +243,7 @@ export function GuidedFishCamera({
               right: '5%',
               top: '30%',
               height: '40%',
-              border: '2px dashed #38bdf8',
+              border: '3px solid #fff',
               borderRadius: 16,
               boxShadow: '0 0 0 100vmax rgba(0,0,0,0.35)',
               pointerEvents: 'none',
@@ -255,7 +261,7 @@ export function GuidedFishCamera({
               color: '#fff',
             }}
           >
-            Starting camera...
+            Starting the camera…
           </p>
         )}
       </div>
@@ -268,14 +274,14 @@ export function GuidedFishCamera({
         }}
       >
         {mode === 'template'
-          ? 'Match your colored fish to the glowing outline'
-          : 'Keep your entire fish inside the blue frame'}
+          ? 'Match your fish to the outline'
+          : 'Keep the whole fish inside the frame'}
       </p>
 
       {mode === 'template' && selectedTemplate && (
         <label
           style={{
-            color: '#e0f2fe',
+            color: '#f3f8f9',
             display: 'flex',
             alignItems: 'center',
             gap: 12,
@@ -298,7 +304,7 @@ export function GuidedFishCamera({
       )}
 
       {error && (
-        <p role="alert" style={{ color: '#f87171' }}>
+        <p role="alert" style={{ color: '#ff9d95' }}>
           {error}
         </p>
       )}
@@ -313,7 +319,7 @@ export function GuidedFishCamera({
           height: 72,
           borderRadius: '50%',
           border: '5px solid #fff',
-          background: '#38bdf8',
+          background: '#ff9b3f',
           cursor: ready ? 'pointer' : 'not-allowed',
         }}
         aria-label="Capture fish drawing"

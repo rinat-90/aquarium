@@ -464,7 +464,7 @@ export function TvAquariumPage() {
         position: 'fixed',
         inset: 0,
         overflow: 'hidden',
-        backgroundColor: '#087fc4',
+        backgroundColor: '#0c222c',
       }}
     >
       {!paused && (
@@ -496,14 +496,14 @@ export function TvAquariumPage() {
             justifyContent: 'center',
             alignItems: 'center',
             gap: 16,
-            background: '#092b3a',
+            background: '#0c222c',
             color: '#fff',
             textAlign: 'center',
             padding: 24,
           }}
         >
-          <h1 style={{ margin: 0, fontSize: 'clamp(28px, 5vw, 56px)' }}>Broadcast paused</h1>
-          <p style={{ margin: 0, opacity: 0.8 }}>Resume broadcasting from Aquarium Settings.</p>
+          <h1 style={{ margin: 0, fontSize: 'clamp(28px, 5vw, 56px)' }}>Paused</h1>
+          <p style={{ margin: 0, opacity: 0.8 }}>Resume it in the aquarium's settings.</p>
         </div>
       )}
 
@@ -517,13 +517,13 @@ export function TvAquariumPage() {
           zIndex: 100,
           padding: '12px 20px',
           borderRadius: 12,
-          background: 'rgba(0, 30, 50, 0.75)',
+          background: 'rgba(7, 24, 32, 0.72)',
           color: '#fff',
-          border: '1px solid rgba(255,255,255,0.3)',
+          border: '1px solid rgba(255, 255, 255, 0.14)',
           cursor: 'pointer',
         }}
       >
-        ⛶ Fullscreen
+        Fullscreen
       </button>
 
       {!paused && (loading || error) && (
@@ -536,11 +536,11 @@ export function TvAquariumPage() {
             zIndex: 100,
             padding: 12,
             borderRadius: 8,
-            background: '#102e3b',
+            background: 'rgba(7, 24, 32, 0.8)',
             color: '#fff',
           }}
         >
-          {error ?? 'Loading aquarium...'}
+          {error ?? 'Loading aquarium…'}
         </div>
       )}
     </main>

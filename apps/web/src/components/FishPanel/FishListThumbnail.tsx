@@ -113,8 +113,6 @@ export function FishListThumbnail(props: Props) {
   return image ? (
     <img className="fish-panel__image" src={image} alt="" aria-hidden="true" />
   ) : (
-    <span className="fish-panel__thumbnail-placeholder" aria-hidden="true">
-      🐟
-    </span>
+    <span className="fish-panel__thumbnail-placeholder" />
   );
 }

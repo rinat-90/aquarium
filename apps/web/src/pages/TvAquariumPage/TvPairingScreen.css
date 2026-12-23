@@ -1,0 +1,40 @@
+/* Read from across a room, on browsers that can be several years old. */
+.tv-pairing {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px;
+  background: #0c222c url('/scenes/login.webp') center / cover no-repeat;
+  color: #f3f8f9;
+  text-align: center;
+}
+.tv-pairing section {
+  max-width: 660px;
+  padding: 44px 52px 52px;
+  border-radius: 28px;
+  background: rgba(7, 24, 32, 0.88);
+}
+.tv-pairing h1 {
+  margin: 0 0 12px;
+  font-size: 40px;
+  font-weight: 650;
+}
+.tv-pairing p {
+  margin: 0 0 28px;
+  color: #c4d6dd;
+  font-size: 22px;
+}
+.tv-pairing__code {
+  display: inline-block;
+  padding: 22px;
+  border-radius: 18px;
+  background: #fff;
+}
+.tv-pairing__code svg {
+  display: block;
+}

@@ -2,6 +2,7 @@ import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import './ui.css';
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
+  /** One primary button per screen: the thing most people came to do. */
   variant?: 'primary' | 'secondary' | 'danger' | 'ghost';
   children: ReactNode;
 };

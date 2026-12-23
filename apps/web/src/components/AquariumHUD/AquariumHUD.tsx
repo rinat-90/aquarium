@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import './AquariumHUD.css';
 
 type AquariumHUDProps = {
@@ -34,7 +35,7 @@ export function AquariumHUD({
           onClick={onBack}
           aria-label="Back to aquariums"
         >
-          ←
+          <Icon name="back" />
         </button>
 
         <div className="aquarium-hud__title">
@@ -49,48 +50,34 @@ export function AquariumHUD({
           aria-label="Aquarium settings"
           title="Settings"
         >
-          <svg
-            width="22"
-            height="22"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.9"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M4 7h9M17 7h3M4 17h3M11 17h9" />
-            <circle cx="15" cy="7" r="2" />
-            <circle cx="9" cy="17" r="2" />
-          </svg>
+          <Icon name="settings" />
         </button>
       </header>
 
       <nav className="aquarium-hud__actions" aria-label="Aquarium actions">
         <button type="button" onClick={onAddFish}>
-          <span>🐠</span>
-          Add Fish
+          <Icon name="fish" size={24} />
+          Add fish
         </button>
 
         <button type="button" onClick={onFeed} disabled={feedPending || feedCooldownSeconds > 0}>
-          <span>🍽️</span>
+          <Icon name="food" size={24} />
           <span>
             {feedPending
-              ? 'Feeding...'
+              ? 'Feeding…'
               : feedCooldownSeconds > 0
                 ? `Feed in ${feedCooldownSeconds}s`
-                : 'Feed Fish'}
+                : 'Feed'}
           </span>
         </button>
 
         <button type="button" onClick={onViewFish}>
-          <span>🤿 </span>
-          View Fish
+          <Icon name="list" size={24} />
+          My fish
         </button>
 
         <button type="button" onClick={onDecorate}>
-          <span aria-hidden="true">🎨</span>
+          <Icon name="decorate" size={24} />
           Decorate
         </button>
       </nav>

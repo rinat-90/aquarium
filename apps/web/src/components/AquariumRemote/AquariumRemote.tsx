@@ -1,5 +1,9 @@
+import type { ComponentProps } from 'react';
+
+import { AquariumWindow } from '../AquariumWindow/AquariumWindow';
+import { Button } from '../ui/Button';
+import { Icon } from '../ui/Icon';
 import './AquariumRemote.css';
-import './AquariumRemoteOcean.css';
 
 type RemoteFish = {
   id: string;
@@ -9,6 +13,8 @@ type RemoteFish = {
 
 type AquariumRemoteProps = {
   name: string;
+  /** What the picture shows, or null while it loads. */
+  picture: ComponentProps<typeof AquariumWindow>['aquarium'] | null;
   fish: RemoteFish[];
   onBack: () => void;
   onFeed: () => void;
@@ -26,6 +32,7 @@ type AquariumRemoteProps = {
 
 export function AquariumRemote({
   name,
+  picture,
   fish,
   onBack,
   onFeed,
@@ -47,115 +54,81 @@ export function AquariumRemote({
       <header className="aquarium-remote__header">
         <button
           type="button"
-          className="aquarium-remote__icon-button"
+          className="ui-icon-button"
           onClick={onBack}
           aria-label="Back to aquariums"
         >
-          ←
+          <Icon name="back" />
         </button>
-
-        <div className="aquarium-remote__heading">
-          <h1>{name}</h1>
-          <span>🐠 Aquarium Remote</span>
-        </div>
-
+        <h1>{name}</h1>
         <button
           type="button"
-          className="aquarium-remote__icon-button"
+          className="ui-icon-button"
           onClick={onSettings}
           aria-label="Aquarium settings"
         >
-          ⚙
+          <Icon name="settings" />
         </button>
       </header>
 
-      <section className="aquarium-remote__hero">
-        <button
-          type="button"
-          className="aquarium-remote__hero-toggle"
-          onClick={empty ? onAddFish : onWatch}
-        >
-          <span className="aquarium-remote__hero-icon">🐠</span>
+      <button type="button" className="aquarium-remote__watch" onClick={onWatch}>
+        {picture ? (
+          <AquariumWindow aquarium={picture} sizes="100vw" eager />
+        ) : (
+          <span className="aquarium-remote__loading" />
+        )}
+        <span className="aquarium-remote__watch-label">
+          Watch
+          <Icon name="next" size={18} />
+        </span>
+      </button>
 
-          <span className="aquarium-remote__hero-content">
-            <strong>{empty ? 'Make your first fish' : 'Watch my aquarium'}</strong>
-            <small>
-              {empty ? 'Your aquarium is ready for it' : `${fish.length} fish swimming`}
-            </small>
-          </span>
-
-          <span className="aquarium-remote__hero-chevron" aria-hidden="true">
-            ›
-          </span>
-        </button>
-      </section>
-
-      <div className="aquarium-remote__actions">
-        <button
-          type="button"
-          className="aquarium-remote__action"
-          onClick={onFeed}
-          disabled={empty || feedPending || feedCooldownSeconds > 0}
-        >
-          <span className="aquarium-remote__action-icon">🍽️</span>
-
-          <strong>
-            {feedPending
-              ? 'Feeding...'
-              : feedCooldownSeconds > 0
-                ? `Feed in ${feedCooldownSeconds}s`
-                : 'Feed Fish'}
-          </strong>
-
-          <small>{feedCooldownSeconds > 0 ? 'Let your fish eat' : 'Drop some food'}</small>
-        </button>
-
+      <div className="aquarium-remote__main">
         {empty ? (
-          <button type="button" className="aquarium-remote__action" onClick={onWatch}>
-            <span className="aquarium-remote__action-icon">🌊</span>
-            <strong>Watch</strong>
-            <small>See your underwater world</small>
-          </button>
+          <Button onClick={onAddFish}>
+            <Icon name="fish" />
+            Make your first fish
+          </Button>
         ) : (
           <>
-            <button type="button" className="aquarium-remote__action" onClick={onAddFish}>
-              <span className="aquarium-remote__action-icon">🐟</span>
-              <strong>Add Fish</strong>
-              <small>Draw, scan or paint</small>
-            </button>
-
-            <button
-              type="button"
-              className="aquarium-remote__action aquarium-remote__action--scan"
-              onClick={onViewFish}
-            >
-              <span className="aquarium-remote__action-icon">🐠</span>
-              <strong>My Fish</strong>
-              <small>Rename, move or release</small>
-            </button>
+            <Button onClick={onFeed} disabled={feedPending || feedCooldownSeconds > 0}>
+              <Icon name="food" />
+              {feedPending
+                ? 'Feeding…'
+                : feedCooldownSeconds > 0
+                  ? `Feed in ${feedCooldownSeconds}s`
+                  : 'Feed'}
+            </Button>
+            <Button variant="secondary" onClick={onAddFish}>
+              <Icon name="fish" />
+              Add fish
+            </Button>
           </>
         )}
-        <button
-          type="button"
-          className="aquarium-remote__action aquarium-remote__action--scan"
-          onClick={onDecorate}
-        >
-          <span className="aquarium-remote__action-icon">🎨</span>
-          <strong>Decorate Aquarium</strong>
-          <small>Make your own underwater world</small>
+      </div>
+
+      <div className="aquarium-remote__list">
+        {!empty && (
+          <button type="button" onClick={onViewFish}>
+            <Icon name="list" />
+            <span>My fish</span>
+            <small>{fish.length}</small>
+            <Icon name="next" size={18} />
+          </button>
+        )}
+        <button type="button" onClick={onDecorate}>
+          <Icon name="decorate" />
+          <span>Decorate</span>
+          <Icon name="next" size={18} />
         </button>
       </div>
+
       {isBroadcasting && (
-        <div className="aquarium-remote__broadcast-controls">
-          <button
-            type="button"
-            className="aquarium-remote__end-broadcast aquarium-remote__end-broadcast--ocean"
-            onClick={onEndBroadcast}
-            disabled={endingBroadcast}
-          >
-            <span aria-hidden="true">■</span>
-            {endingBroadcast ? 'Ending broadcast…' : 'End Broadcast'}
-          </button>
+        <div className="aquarium-remote__tv">
+          <span>On TV now</span>
+          <Button variant="secondary" onClick={onEndBroadcast} disabled={endingBroadcast}>
+            {endingBroadcast ? 'Pausing…' : 'Pause'}
+          </Button>
         </div>
       )}
     </div>

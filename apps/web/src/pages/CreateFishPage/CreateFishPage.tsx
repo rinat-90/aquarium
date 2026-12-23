@@ -1,14 +1,15 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 
 import { aquariumApi, type ApiAquarium } from '../../lib/aquarium-api';
 
 import { chooseAquarium } from '../../lib/choose-aquarium';
 
+import { MakeFishOptions } from '../../components/MakeFish/MakeFishOptions';
+
 import './CreateFishPage.css';
 
 export function CreateFishPage() {
-  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
   const aquariumId = searchParams.get('aquariumId');
@@ -58,165 +59,44 @@ export function CreateFishPage() {
 
   const validAquariumId = chooseAquarium(aquariums, selectedAquariumId);
 
-  const canCreate = !loading && !!validAquariumId;
-
-  const backToAquarium = () => {
-    navigate(aquariumId ? `/aquariums/${encodeURIComponent(aquariumId)}` : '/aquariums');
-  };
-
-  const handleDrawFish = () => {
-    if (!canCreate) return;
-
-    navigate(`/fish/create/draw?aquariumId=${encodeURIComponent(validAquariumId)}`);
-  };
-
-  const handleScanFish = () => {
-    if (!canCreate) return;
-    navigate(`/fish/create/scan?aquariumId=${encodeURIComponent(validAquariumId)}`);
-  };
-
-  const handleCustomizeFish = () => {
-    if (!canCreate) return;
-
-    navigate(`/fish/create/3d?aquariumId=${encodeURIComponent(validAquariumId)}`);
-  };
-
   return (
-    <div className="create-fish-page">
-      <header className="create-fish-header">
-        {aquariumId && (
-          <button type="button" className="create-fish-back" onClick={backToAquarium}>
-            ← Back
-          </button>
-        )}
+    <>
+      <header className="page-head">
+        <h1>Add a fish</h1>
 
-        <div>
-          <h1>Create a Fish</h1>
-          <p>Choose how you want to bring your fish to life.</p>
-        </div>
+        {/* With a single aquarium there is nothing to choose. */}
+        {aquariums.length > 1 && (
+          <div className="create-fish-destination">
+            <label htmlFor="create-fish-aquarium">It will live in</label>
+            <select
+              id="create-fish-aquarium"
+              className="ui-native-select"
+              value={validAquariumId}
+              onChange={(event) => setSelectedAquariumId(event.target.value)}
+            >
+              {aquariums.map((aquarium) => (
+                <option key={aquarium.id} value={aquarium.id}>
+                  {aquarium.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
       </header>
 
-      {/* With a single aquarium there is nothing to choose. */}
-      {(loading || error || aquariums.length !== 1) && (
-        <section className="create-fish-destination">
-          {loading ? (
-            <p>Loading your aquariums...</p>
-          ) : aquariums.length > 1 ? (
-            <>
-              <label htmlFor="create-fish-aquarium">Your fish will live in</label>
-
-              <select
-                id="create-fish-aquarium"
-                value={validAquariumId}
-                onChange={(event) => {
-                  setSelectedAquariumId(event.target.value);
-                }}
-              >
-                {aquariums.map((aquarium) => (
-                  <option key={aquarium.id} value={aquarium.id}>
-                    {aquarium.name}
-                  </option>
-                ))}
-              </select>
-            </>
-          ) : !error ? (
-            <div className="create-fish-empty">
-              <p>You don't have any aquariums yet. Create one before adding fish.</p>
-
-              <button type="button" onClick={() => navigate('/aquariums')}>
-                Go to My Aquariums →
-              </button>
-            </div>
-          ) : null}
-
-          {error && (
-            <p className="create-fish-error" role="alert">
-              {error}
-            </p>
-          )}
-        </section>
+      {error && (
+        <p className="ui-error page-note" role="alert">
+          {error}
+        </p>
       )}
 
-      <div className="create-fish-options">
-        <button
-          type="button"
-          className="create-fish-card"
-          disabled={!canCreate}
-          onClick={handleDrawFish}
-        >
-          <div className="create-fish-card__art create-fish-card__art--draw" aria-hidden="true">
-            <div className="create-fish-art__leaf create-fish-art__leaf--one">🌿</div>
-            <div className="create-fish-art__paper">
-              <span className="create-fish-art__paper-fish">🐠</span>
-              <span className="create-fish-art__paper-scribble">My fish!</span>
-            </div>
-            <span className="create-fish-art__crayon create-fish-art__crayon--red" />
-            <span className="create-fish-art__crayon create-fish-art__crayon--blue" />
-            <span className="create-fish-art__crayon create-fish-art__crayon--yellow" />
-            <span className="create-fish-art__crayon create-fish-art__crayon--green" />
-          </div>
+      {!loading && !error && aquariums.length === 0 && (
+        <p className="page-note">
+          Your fish needs an aquarium first. <Link to="/aquariums">Create an aquarium</Link>
+        </p>
+      )}
 
-          <div className="create-fish-card__content">
-            <h2>Draw Your Fish</h2>
-
-            <p>Draw your own fish and watch it swim in your aquarium.</p>
-
-            <span className="create-fish-card__action">Start Drawing →</span>
-          </div>
-        </button>
-
-        <button
-          type="button"
-          className="create-fish-card"
-          disabled={!canCreate}
-          onClick={handleScanFish}
-        >
-          <div className="create-fish-card__art create-fish-card__art--scan" aria-hidden="true">
-            <div className="create-fish-scan__paper">
-              <span>🐠</span>
-            </div>
-            <div className="create-fish-scan__phone">
-              <span>📷</span>
-              <i />
-            </div>
-            <span className="create-fish-scan__sparkle">✦</span>
-          </div>
-          <div className="create-fish-card__content">
-            <h2>Scan Your Drawing</h2>
-            <p>Draw a fish on paper, scan it with your camera, and bring it to life.</p>
-            <span className="create-fish-card__action">Scan Drawing →</span>
-          </div>
-        </button>
-
-        <button
-          type="button"
-          className="create-fish-card"
-          disabled={!canCreate}
-          onClick={handleCustomizeFish}
-        >
-          <div className="create-fish-card__art create-fish-card__art--3d" aria-hidden="true">
-            <span className="create-fish-art__sparkle create-fish-art__sparkle--one">✦</span>
-            <span className="create-fish-art__hero-fish">🐠</span>
-            <span className="create-fish-art__sparkle create-fish-art__sparkle--two">✧</span>
-            <div className="create-fish-art__palette">
-              <i />
-              <i />
-              <i />
-              <i />
-              <i />
-              <span>＋</span>
-            </div>
-          </div>
-
-          <div className="create-fish-card__content">
-            <h2>Customize 3D Fish</h2>
-
-            <p>Choose a fish, change its colors and appearance, and make it your own.</p>
-
-            <span className="create-fish-card__action">Customize Fish →</span>
-          </div>
-        </button>
-      </div>
-    </div>
+      <MakeFishOptions aquariumId={validAquariumId || null} />
+    </>
   );
 }
