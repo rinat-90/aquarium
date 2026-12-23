@@ -48,12 +48,8 @@ export function AquariumPage() {
     notFound,
   } = useAquarium(aquariumId);
 
-  const {
-    fish,
-    setFish,
-    loading: fishLoading,
-    error: fishError,
-  } = useLiveAquariumFish(aquarium?.id);
+  // Loads alongside the aquarium list, not after it.
+  const { fish, setFish, loading: fishLoading, error: fishError } = useLiveAquariumFish(aquariumId);
   const [selectedFishId, setSelectedFishId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);

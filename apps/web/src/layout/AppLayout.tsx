@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
+import { preloadMainPages } from '../app/page-loaders';
 import { authClient } from '../lib/auth-client.ts';
 import './AppLayout.css';
 
@@ -79,6 +80,8 @@ export function AppLayout() {
   const displayName = session?.user?.name?.trim() || 'Aquarium User';
 
   const { pathname } = useLocation();
+
+  useEffect(() => preloadMainPages(), []);
 
   return (
     <div className="aquariums-layout">

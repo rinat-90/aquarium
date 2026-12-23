@@ -1,6 +1,11 @@
 import { prisma } from '@aquarium/database';
 
 export async function ensureDefaultAquarium(ownerId: string) {
+  // Almost every call finds the default already there. Check with a plain read
+  // first: the row lock below is a disk write, and the list waits for it.
+  const current = await prisma.aquarium.findFirst({ where: { ownerId, isDefault: true } });
+  if (current) return current;
+
   return prisma.$transaction(async (tx) => {
     // Serialize aquarium initialization for this user.
     // The user row acts as a per-user database lock.
