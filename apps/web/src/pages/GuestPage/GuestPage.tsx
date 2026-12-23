@@ -145,6 +145,7 @@ export function GuestPage() {
         createdFish={aquarium.fish}
         aquariumId={aquarium.id}
         appearance={aquarium.appearance}
+        evening={aquarium.eveningMode}
         feedSequence={feedSequence}
         onTouch={(touch) => {
           setTouched(true);

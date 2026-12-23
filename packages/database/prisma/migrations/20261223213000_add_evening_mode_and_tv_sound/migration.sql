@@ -1,0 +1,3 @@
+-- AlterTable
+ALTER TABLE "Aquarium" ADD COLUMN "eveningMode" BOOLEAN NOT NULL DEFAULT false,
+ADD COLUMN "tvSound" BOOLEAN NOT NULL DEFAULT true;

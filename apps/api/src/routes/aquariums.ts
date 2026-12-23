@@ -164,7 +164,7 @@ export async function aquariumRoutes(app: FastifyInstance) {
     },
   );
 
-  // Update aquarium name and/or appearance.
+  // Update the name, the appearance, evening mode or the TV's sound.
   api.patch(
     '/aquariums/:id',
     {
@@ -188,8 +188,8 @@ export async function aquariumRoutes(app: FastifyInstance) {
           ownerId: user.id,
         },
         data: {
-          ...(request.body.name !== undefined ? { name: request.body.name } : {}),
-          ...(request.body.appearance !== undefined ? { appearance: request.body.appearance } : {}),
+          // Prisma leaves out what is undefined.
+          ...request.body,
           lastUsedAt: new Date(),
         },
       });

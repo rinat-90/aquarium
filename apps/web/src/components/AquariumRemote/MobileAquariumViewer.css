@@ -10,11 +10,15 @@
   width: 100%;
   height: 100%;
 }
-.mobile-aquarium-viewer__close {
+.mobile-aquarium-viewer__controls {
   position: absolute;
   top: max(16px, env(safe-area-inset-top));
   right: max(16px, env(safe-area-inset-right));
   z-index: 10001;
+  display: flex;
+  gap: 10px;
+}
+.mobile-aquarium-viewer__controls button {
   display: grid;
   place-items: center;
   width: 48px;

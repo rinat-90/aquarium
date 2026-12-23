@@ -31,8 +31,11 @@
   color: var(--text);
   backdrop-filter: blur(14px);
 }
-.aquarium-hud__settings {
+.aquarium-hud__first-setting {
   margin-left: auto;
+}
+.aquarium-hud__icon-button[aria-pressed='true'] {
+  color: var(--selected);
 }
 .aquarium-hud__title {
   display: flex;

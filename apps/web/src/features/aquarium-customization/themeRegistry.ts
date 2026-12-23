@@ -1,5 +1,6 @@
 import { getPublishedThemeScenery } from './publishedScenery';
 import { THEME_SCENERY, type ThemeSceneryInstance } from '@aquarium/aquarium-engine/theme-scenery';
+import type { ThemeAmbience } from '../ambience/themeAmbience';
 import type { AquariumCustomization } from './types';
 
 export type { ThemeSceneryInstance };
@@ -19,6 +20,8 @@ export type AquariumTheme = {
   packId: string;
   access: 'free' | 'premium';
   appearance: Pick<AquariumCustomization, 'background' | 'substrate' | 'lighting' | 'bubbles'>;
+  /** Its own water sound and evening light, where the usual ones for its water do not fit. */
+  ambience?: ThemeAmbience;
 };
 
 export const AQUARIUM_THEMES: readonly AquariumTheme[] = [
@@ -64,6 +67,8 @@ export const AQUARIUM_THEMES: readonly AquariumTheme[] = [
       lighting: 'night',
       bubbles: 'some',
     },
+    // Dark by day already, so the evening takes away less.
+    ambience: { evening: { high: '#b9b2c4', low: '#77749a' } },
   },
   {
     id: 'magic-lagoon',
@@ -116,6 +121,8 @@ export const AQUARIUM_THEMES: readonly AquariumTheme[] = [
     packId: 'starter',
     access: 'free',
     appearance: { background: 'coral', substrate: 'sand', lighting: 'soft', bubbles: 'some' },
+    // Large, empty and still.
+    ambience: { sound: { humHz: 260, hum: 0.8, bubbles: 6, bubbleHz: 750 } },
   },
   {
     id: 'sunken-ship',
@@ -128,6 +135,8 @@ export const AQUARIUM_THEMES: readonly AquariumTheme[] = [
     packId: 'starter',
     access: 'free',
     appearance: { background: 'ocean', substrate: 'sand', lighting: 'sunny', bubbles: 'some' },
+    // Air still finds its way out of the hull.
+    ambience: { sound: { humHz: 240, hum: 0.85, bubbles: 6, bubbleHz: 700, gurgles: 9 } },
   },
   {
     id: 'planted-garden',

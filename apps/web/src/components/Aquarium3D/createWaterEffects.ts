@@ -12,6 +12,9 @@ export type WaterEffects = {
 
   setMood: (mood: AquariumLighting) => void;
 
+  /** From 0 by day to 1 in the evening, when the light turns to this color. */
+  setEvening: (evening: number, color: THREE.Color) => void;
+
   destroy: () => void;
 };
 
@@ -27,6 +30,9 @@ const MOODS: Record<AquariumLighting, { surface: number; rays: number }> = {
   soft: { surface: 0.72, rays: 0.62 },
   night: { surface: 0.2, rays: 0.07 },
 };
+
+/** What is left of the light in the evening. */
+const EVENING = { surface: 0.6, rays: 0.5 };
 
 /** A strip along the top of the screen, so the rest costs no GPU time. */
 function createTopStrip(height: number) {
@@ -47,6 +53,16 @@ const vertexShader = `
   }
 `;
 
+// Sunset gives the light one color, instead of filtering the blue of the day.
+const EVENING_GLSL = `
+  uniform vec3 uEveningColor;
+  uniform float uEvening;
+
+  vec3 atThisHour(vec3 color) {
+    return mix(color, uEveningColor * dot(color, vec3(0.45, 0.75, 0.3)), uEvening);
+  }
+`;
+
 const SUN_GLSL = `
   // Slightly left of the middle and above the screen, like the light on the fish.
   vec2 sunPosition() {
@@ -61,6 +77,7 @@ const surfaceShader = `
   uniform float uTime;
   uniform float uAspect;
   uniform float uStrength;
+  ${EVENING_GLSL}
   ${SUN_GLSL}
 
   void addWave(inout vec2 slope, vec2 p, vec2 direction, float speed, float height) {
@@ -104,7 +121,7 @@ const surfaceShader = `
       + vec3(0.30, 0.78, 0.88) * shine * (0.22 + 0.50 * nearSun)
       + vec3(1.0, 1.0, 0.94) * glint * (0.26 + 0.70 * nearSun);
 
-    gl_FragColor = vec4(color * fade * uStrength, 1.0);
+    gl_FragColor = vec4(atThisHour(color) * fade * uStrength, 1.0);
   }
 `;
 
@@ -115,6 +132,7 @@ const raysShader = `
   uniform float uTime;
   uniform float uAspect;
   uniform float uStrength;
+  ${EVENING_GLSL}
   ${SUN_GLSL}
 
   void main() {
@@ -138,7 +156,7 @@ const raysShader = `
     // Fine noise hides banding in the soft edges.
     float dither = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
     vec3 color = mix(vec3(0.22, 0.70, 0.86), vec3(0.80, 1.0, 0.96), clamp(light * 3.0, 0.0, 1.0));
-    gl_FragColor = vec4(max(color * light * uStrength + (dither - 0.5) / 255.0, 0.0), 1.0);
+    gl_FragColor = vec4(max(atThisHour(color) * light * uStrength + (dither - 0.5) / 255.0, 0.0), 1.0);
   }
 `;
 
@@ -149,10 +167,12 @@ export function createWaterEffects(
   // Both layers share the clock and the shape of the screen.
   const uTime = { value: 0 };
   const uAspect = { value: 1 };
+  const uEvening = { value: 0 };
+  const uEveningColor = { value: new THREE.Color() };
 
   const createLayer = (fragmentShader: string, height: number, renderOrder: number) => {
     const material = new THREE.ShaderMaterial({
-      uniforms: { uTime, uAspect, uStrength: { value: 1 } },
+      uniforms: { uTime, uAspect, uEvening, uEveningColor, uStrength: { value: 1 } },
       vertexShader,
       fragmentShader,
       transparent: true,
@@ -195,14 +215,27 @@ export function createWaterEffects(
     uAspect.value = camera.aspect;
   };
 
+  let mood: AquariumLighting = 'soft';
+  const applyStrength = () => {
+    const left = (share: number) => 1 - uEvening.value * (1 - share);
+    surface.material.uniforms.uStrength.value = MOODS[mood].surface * left(EVENING.surface);
+    rays.material.uniforms.uStrength.value = MOODS[mood].rays * left(EVENING.rays);
+  };
+
   return {
     setCamera: resize,
     resize,
     setQuality,
 
-    setMood(mood) {
-      surface.material.uniforms.uStrength.value = MOODS[mood].surface;
-      rays.material.uniforms.uStrength.value = MOODS[mood].rays;
+    setMood(nextMood) {
+      mood = nextMood;
+      applyStrength();
+    },
+
+    setEvening(evening, color) {
+      uEvening.value = evening;
+      uEveningColor.value.copy(color);
+      applyStrength();
     },
 
     update(_deltaTime, elapsed) {

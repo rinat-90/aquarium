@@ -7,10 +7,13 @@ import type { UnderwaterEffects } from '../createUnderwaterEffects';
 import type { createWaterEffects } from '../createWaterEffects';
 import type { createSandCaustics } from '../createSandCaustics';
 
+import { getEveningLight } from '../../../features/ambience/themeAmbience';
 import { createBackground } from './createBackground';
+import { createEveningShade } from './createEveningShade';
 import {
   setUnderwaterLightEnabled,
   setUnderwaterLightStrength,
+  underwaterUniforms,
   updateUnderwaterLight,
 } from './underwaterLight';
 import { ENVIRONMENT_PRESETS, LIGHTING_PRESETS } from './presets';
@@ -36,6 +39,10 @@ type Lighting = {
 
 export type AquariumEnvironmentController = {
   setAppearance(appearance: AquariumCustomization): void;
+  /** Evening falls slowly, unless it is evening already when the aquarium opens. */
+  setEvening(evening: boolean, atOnce: boolean): void;
+  /** From 0 by day to 1 in the evening. */
+  getEvening(): number;
   update(deltaTime: number, elapsed: number): void;
   setQuality(quality: GraphicsQuality): void;
   resize(camera: THREE.PerspectiveCamera): void;
@@ -49,6 +56,10 @@ export type AquariumEnvironmentController = {
 };
 
 const MAX_DECORATIONS = 30;
+
+const EVENING_FALLS_SECONDS = 5;
+/** What is left of the moving net of sunlight in the evening. */
+const EVENING_CAUSTICS = 0.35;
 
 /** Where the farthest and nearest theme scenery stands. Fish swim between them. */
 const FAR_SCENERY_Z = 2.4;
@@ -78,6 +89,13 @@ export function createAquariumEnvironment(options: {
 
   background.resize(options.camera);
   const hazeColor = new THREE.Color();
+
+  const eveningShade = createEveningShade(scene);
+  const eveningColor = new THREE.Color();
+  let eveningGoal = 0;
+  /** Moves evenly towards the goal. What is seen eases in and out. */
+  let eveningProgress = 0;
+  const getEvening = () => THREE.MathUtils.smoothstep(eveningProgress, 0, 1);
 
   let activeCamera = options.camera;
   let currentAppearance = options.appearance;
@@ -171,6 +189,31 @@ export function createAquariumEnvironment(options: {
     themeScenery.setInstances(getDecorationLayout(instances));
   };
 
+  /** The light that depends on the time of day. */
+  const applyLight = () => {
+    const mood = currentAppearance.lighting;
+    const evening = getEvening();
+    const light = getEveningLight(currentAppearance);
+
+    eveningShade.setLight(light);
+    eveningShade.setAmount(evening);
+    waterEffects.setEvening(
+      evening,
+      eveningColor.setStyle(light.surface, THREE.LinearSRGBColorSpace),
+    );
+    underwaterUniforms.uGlow.value = 1 + (light.glow - 1) * evening;
+
+    const causticStrength =
+      (mood === 'sunny' ? 1 : mood === 'night' ? 0.12 : 0.62) *
+      (1 - evening * (1 - EVENING_CAUSTICS));
+    setUnderwaterLightStrength(causticStrength * 0.6);
+    sandCaustics.setLight({
+      haze: background.getHazeColor(hazeColor),
+      brightness: mood === 'sunny' ? 1 : mood === 'night' ? 0.4 : 0.9,
+      caustics: causticStrength * 0.55,
+    });
+  };
+
   const setAppearance = (appearance: AquariumCustomization) => {
     currentAppearance = appearance;
 
@@ -186,13 +229,7 @@ export function createAquariumEnvironment(options: {
 
     waterEffects.setMood(mood);
 
-    const causticStrength = mood === 'sunny' ? 1 : mood === 'night' ? 0.12 : 0.62;
-    setUnderwaterLightStrength(causticStrength * 0.6);
-    sandCaustics.setLight({
-      haze: background.getHazeColor(hazeColor),
-      brightness: mood === 'sunny' ? 1 : mood === 'night' ? 0.4 : 0.9,
-      caustics: causticStrength * 0.55,
-    });
+    applyLight();
 
     const fogColor = new THREE.Color(preset.fog.color);
 
@@ -244,10 +281,25 @@ export function createAquariumEnvironment(options: {
 
   return {
     setAppearance,
+    setEvening(evening, atOnce) {
+      eveningGoal = evening ? 1 : 0;
+      if (!atOnce) return;
+      eveningProgress = eveningGoal;
+      applyLight();
+    },
+    getEvening,
     getDecorationAtPoint,
     moveDecoration,
 
     update(deltaTime, elapsed) {
+      if (eveningProgress !== eveningGoal) {
+        const step = deltaTime / EVENING_FALLS_SECONDS;
+        eveningProgress +=
+          eveningGoal > eveningProgress
+            ? Math.min(step, eveningGoal - eveningProgress)
+            : Math.max(-step, eveningGoal - eveningProgress);
+        applyLight();
+      }
       background.update(elapsed);
       updateUnderwaterLight(elapsed);
       waterEffects.update(deltaTime, elapsed);
@@ -287,6 +339,7 @@ export function createAquariumEnvironment(options: {
       themeScenery.destroy();
 
       background.destroy();
+      eveningShade.destroy();
       underwaterEffects.destroy();
       waterEffects.destroy();
       sandCaustics.destroy();

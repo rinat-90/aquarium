@@ -66,6 +66,8 @@ export const tvPairingApi = {
       fish: import('./aquarium-api').ApiFish[];
       appearance: Partial<AquariumCustomization> | null;
       guestCode?: string | null;
+      eveningMode: boolean;
+      tvSound: boolean;
     }>('/api/tv/display/fish', {
       headers: { Authorization: `Bearer ${token}` },
     }),

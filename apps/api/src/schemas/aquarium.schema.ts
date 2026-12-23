@@ -45,7 +45,9 @@ export const updateAquariumSchema = z
   .strictObject({
     name: aquariumNameSchema.optional(),
     appearance: aquariumAppearanceSchema.optional(),
+    eveningMode: z.boolean().optional(),
+    tvSound: z.boolean().optional(),
   })
-  .refine((value) => value.name !== undefined || value.appearance !== undefined, {
-    message: 'Provide a name or appearance to update',
+  .refine((value) => Object.values(value).some((change) => change !== undefined), {
+    message: 'Provide something to update',
   });

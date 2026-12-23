@@ -5,8 +5,11 @@ const ThreeAquariumView = lazy(() =>
     default: module.ThreeAquariumView,
   })),
 );
+import { useWaterSound } from '../../features/ambience/useWaterSound';
 import { FishCaption } from './FishCaption';
 import { GuestInvitation } from './GuestInvitation';
+import { TurnOnSound } from './TurnOnSound';
+import './TvControls.css';
 import { TvPairingScreen, type TvDisplayCredentials } from './TvPairingScreen';
 import { tvPairingApi, TvApiError } from '../../lib/tv-pairing-api';
 import { createTvSocket } from '../../lib/tv-socket';
@@ -148,6 +151,15 @@ export function TvAquariumPage() {
   const [paused, setPaused] = useState(false);
   const [guestCode, setGuestCode] = useState<string | null>(null);
 
+  // Undefined until the aquarium is loaded.
+  const [evening, setEvening] = useState<boolean>();
+  const [tvSound, setTvSound] = useState(false);
+  const sound = useWaterSound({
+    on: tvSound && !paused && credentials !== null,
+    appearance,
+    evening: evening ?? false,
+  });
+
   const [feedSequence, setFeedSequence] = useState(0);
   const viewRef = useRef<AquariumViewHandle>(null);
 
@@ -229,6 +241,8 @@ export function TvAquariumPage() {
 
         if (!active || broadcastPaused || id !== requestId) return;
         setGuestCode(result.guestCode ?? null);
+        setEvening(result.eveningMode);
+        setTvSound(result.tvSound);
         // Do not overwrite a more recent live preview with a stale fetch.
         if (!previewActive && startedPreviewVersion === previewVersion) {
           setAppearance({
@@ -503,6 +517,8 @@ export function TvAquariumPage() {
             aquariumId={loadedAquariumId}
             onIntroduction={setIntroduced}
             appearance={appearance}
+            evening={evening}
+            onSound={sound.play}
             feedSequence={feedSequence}
             interactive={false}
             showDebugStats={false}
@@ -536,24 +552,12 @@ export function TvAquariumPage() {
         </div>
       )}
 
-      <button
-        type="button"
-        onClick={() => void enterFullscreen()}
-        style={{
-          position: 'fixed',
-          bottom: 24,
-          right: 24,
-          zIndex: 100,
-          padding: '12px 20px',
-          borderRadius: 12,
-          background: 'rgba(7, 24, 32, 0.72)',
-          color: '#fff',
-          border: '1px solid rgba(255, 255, 255, 0.14)',
-          cursor: 'pointer',
-        }}
-      >
-        Fullscreen
-      </button>
+      <div className="tv-controls">
+        {sound.blocked && <TurnOnSound />}
+        <button type="button" onClick={() => void enterFullscreen()}>
+          Fullscreen
+        </button>
+      </div>
 
       {!paused && (loading || error) && (
         <div

@@ -10,6 +10,7 @@ export type GuestAquarium = {
   id: string;
   name: string;
   appearance: Partial<AquariumCustomization> | null;
+  eveningMode: boolean;
   /** The person holding the phone owns this aquarium. */
   isOwner: boolean;
   fish: VisibleFish[];

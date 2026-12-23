@@ -13,6 +13,8 @@ Drawarium is a family aquarium filled with the fish you make. Draw one on screen
 - **Swim:** a 3D tank in Three.js. Fish cruise, idle, turn and chase food.
 - **Introduce:** a new fish drops in from the surface and swims up to the glass, while the TV shows its name and who drew it.
 - **Play:** the phone is a remote for the TV. Tap the water to drop food in the same place, or tap a fish: shy ones dart away, brave ones swim up to the glass.
+- **Listen:** quiet water, bubbles, and a splash when you feed the fish. The app makes the sounds itself, so there is nothing to download, and each theme can have its own.
+- **Wind down:** in evening mode the light fades to sunset and the fish slow down, so the aquarium can stay on the TV.
 - **Invite:** let guests in, and the TV shows a code. Whoever scans it can feed the fish and draw one, without an account. Turning guests off ends the code.
 - **Try:** the home page is a living aquarium. A visitor can draw a fish and see it swim before creating an account, and the fish moves into their first aquarium.
 - **Share:** pair a TV with a QR code. The owner can pause or revoke each display.

@@ -18,6 +18,7 @@ export function createReefMaterial({ thin }: { thin: boolean }): THREE.MeshLambe
   material.onBeforeCompile = (shader, renderer) => {
     addLight.call(material, shader, renderer);
     shader.uniforms.uSurfaceDetail = underwaterUniforms.uSurfaceDetail;
+    shader.uniforms.uGlow = underwaterUniforms.uGlow;
 
     shader.vertexShader = shader.vertexShader
       .replace(
@@ -49,7 +50,8 @@ export function createReefMaterial({ thin }: { thin: boolean }): THREE.MeshLambe
         `#include <common>
         varying vec3 vReefPoint;
         varying vec2 vReefFinish;
-        uniform float uSurfaceDetail;`,
+        uniform float uSurfaceDetail;
+        uniform float uGlow;`,
       )
       .replace(
         '#include <normal_fragment_maps>',
@@ -75,7 +77,7 @@ export function createReefMaterial({ thin }: { thin: boolean }): THREE.MeshLambe
         `#include <emissivemap_fragment>
         // The tank light is bright and blue. Darker, warmer surfaces keep their color in it.
         diffuseColor.rgb *= vec3(0.86, 0.75, 0.68) * reefShade;
-        totalEmissiveRadiance += vColor.rgb * vReefFinish.x;`,
+        totalEmissiveRadiance += vColor.rgb * vReefFinish.x * uGlow;`,
       )
       .replace(
         'void main() {',

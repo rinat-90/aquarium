@@ -16,6 +16,7 @@ type GuestView = {
   id: string;
   name: string;
   isOwner: boolean;
+  eveningMode: boolean;
   appearance: AquariumCustomization;
   fish: CreatedFish[];
 };
