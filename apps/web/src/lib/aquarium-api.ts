@@ -72,11 +72,6 @@ export const aquariumApi = {
   // Safely delete an aquarium.
   // If it contains fish, provide a destination aquarium.
   remove: (id: string, destinationAquariumId?: string) => {
-    console.log('DELETE request:', {
-      id,
-      destinationAquariumId,
-    });
-
     return apiFetch<void>(`/aquariums/${encodeURIComponent(id)}`, {
       method: 'DELETE',
       ...(destinationAquariumId

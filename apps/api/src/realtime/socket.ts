@@ -180,9 +180,13 @@ export function initializeSocket(httpServer: HttpServer, webOrigin: string | str
           !session ||
           session.revokedAt ||
           session.expiresAt <= new Date() ||
-          session.pausedAt !== null ||
           session.aquariumId !== aquariumId
         ) {
+          return acknowledge?.({ ok: false });
+        }
+        if (session.pausedAt !== null) {
+          // A TV that reloads while paused has no other way to learn why it cannot join.
+          socket.emit('tv:broadcast-status', { paused: true, aquariumId });
           return acknowledge?.({ ok: false });
         }
         const aquarium = await prisma.aquarium.findFirst({

@@ -8,6 +8,7 @@ const ThreeAquariumView = lazy(() =>
 import { TvPairingScreen, type TvDisplayCredentials } from './TvPairingScreen';
 import { tvPairingApi, TvApiError } from '../../lib/tv-pairing-api';
 import { createTvSocket } from '../../lib/tv-socket';
+import { modelForSpecies } from '../../lib/mapApiFish';
 import type { CreatedFish } from '../../types/fish';
 import type { ApiFish } from '../../lib/aquarium-api';
 
@@ -30,7 +31,6 @@ function restore(): TvDisplayCredentials | null {
     }
 
     if (!value) {
-      console.log('[TV] No saved display credentials');
       return null;
     }
 
@@ -71,11 +71,6 @@ function restore(): TvDisplayCredentials | null {
       localStorage.removeItem(STORAGE_KEY);
       return null;
     }
-
-    console.log('[TV] Restored display credentials', {
-      aquariumId: item.aquariumId,
-      expiresAt: item.expiresAt,
-    });
 
     return item;
   } catch (err) {
@@ -131,8 +126,7 @@ async function mapDisplayFish(item: ApiFish, token: string): Promise<CreatedFish
   return {
     id: item.id,
     type: '3d',
-    model:
-      item.species === 'angelfish' ? 'angelfish' : item.species === 'guppy' ? 'guppy' : 'basic',
+    model: modelForSpecies(item.species),
     bodyColor: item.bodyColor,
     finColor: item.finColor,
     paintImage: texture,
@@ -165,36 +159,8 @@ export function TvAquariumPage() {
     }
   };
 
-  useEffect(() => {
-    console.log('[TV] Aquarium page mounted');
-
-    return () => {
-      console.log('[TV] Aquarium page unmounted');
-    };
-  }, []);
-
-  useEffect(() => {
-    console.log('[TV] Credentials state changed', {
-      paired: Boolean(credentials),
-      aquariumId: credentials?.aquariumId,
-      expiresAt: credentials?.expiresAt,
-    });
-  }, [credentials]);
-
   const onPaired = useCallback((next: TvDisplayCredentials) => {
-    const remainingMs = Date.parse(next.expiresAt) - Date.now();
-
-    console.log('[TV] Pairing callback received', {
-      aquariumId: next.aquariumId,
-      expiresAt: next.expiresAt,
-      currentTime: new Date().toISOString(),
-      remainingMs,
-      remainingDays: remainingMs / 86_400_000,
-    });
-
     localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-
-    console.log('[TV] Display credentials saved to localStorage');
 
     setError(null);
     setPaused(false);
@@ -204,7 +170,6 @@ export function TvAquariumPage() {
 
   useEffect(() => {
     if (!credentials) {
-      console.log('[TV] No credentials, showing pairing screen');
       return;
     }
 
@@ -220,15 +185,10 @@ export function TvAquariumPage() {
 
     const socket = createTvSocket(token);
 
-    console.log('[TV] Starting aquarium display', {
-      currentAquariumId,
-    });
-
     const reset = (reason: string) => {
       if (!active) return;
 
       console.error('[TV] DISPLAY RESET:', reason);
-      console.trace('[TV] Reset call stack');
 
       localStorage.removeItem(STORAGE_KEY);
       sessionStorage.removeItem(STORAGE_KEY);
@@ -259,8 +219,6 @@ export function TvAquariumPage() {
       const requestedAquariumId = currentAquariumId;
       const startedPreviewVersion = previewVersion;
 
-      console.log('[TV] Loading aquarium fish');
-
       try {
         const result = await tvPairingApi.fish(token);
 
@@ -272,11 +230,6 @@ export function TvAquariumPage() {
             ...(result.appearance ?? {}),
           });
         }
-
-        console.log('[TV] Fish API succeeded', {
-          aquariumId: result.aquariumId,
-          fishCount: result.fish.length,
-        });
 
         // The server is authoritative about which aquarium
         // belongs to this TV display session.
@@ -324,11 +277,6 @@ export function TvAquariumPage() {
 
         setFish(mappedFish);
         setError(null);
-
-        console.log('[TV] Aquarium fish loaded', {
-          aquariumId: currentAquariumId,
-          visibleFish: mappedFish.length,
-        });
       } catch (err) {
         if (!active || broadcastPaused || id !== requestId) return;
 
@@ -357,15 +305,11 @@ export function TvAquariumPage() {
     const join = () => {
       if (!active) return;
 
-      console.log('[TV] Socket connected, joining aquarium');
-
       // Backend already knows the aquarium from the display token.
       // It expects only the acknowledgment callback.
       const version = ++joinVersion;
       socket.emit('tv:join', (result: { ok: boolean }) => {
         if (!active || version !== joinVersion) return;
-
-        console.log('[TV] Socket join result:', result);
 
         if (result.ok) {
           if (broadcastPaused) {
@@ -447,8 +391,6 @@ export function TvAquariumPage() {
     socket.on('tv:aquarium-switched', (event: { aquariumId: string }) => {
       if (!active || !event.aquariumId) return;
 
-      console.log('[TV] Switching aquarium:', event.aquariumId);
-
       currentAquariumId = event.aquariumId;
       previewActive = false;
       previewVersion++;
@@ -484,15 +426,6 @@ export function TvAquariumPage() {
     // a maximum delay of approximately 24.8 days.
     // Reschedule until the actual expiration time.
     const expiresAtMs = Date.parse(expiresAt);
-    const initialRemainingMs = expiresAtMs - Date.now();
-
-    console.log('[TV] Display expiration details', {
-      expiresAt,
-      currentTime: new Date().toISOString(),
-      remainingMs: initialRemainingMs,
-      remainingMinutes: initialRemainingMs / 60_000,
-      remainingDays: initialRemainingMs / 86_400_000,
-    });
 
     let expirationTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -508,19 +441,12 @@ export function TvAquariumPage() {
 
       const delay = Math.min(remainingMs, MAX_TIMEOUT_MS);
 
-      console.log('[TV] Scheduling expiration check', {
-        remainingDays: remainingMs / 86_400_000,
-        nextCheckDays: delay / 86_400_000,
-      });
-
       expirationTimer = setTimeout(scheduleExpiration, delay);
     };
 
     scheduleExpiration();
 
     return () => {
-      console.log('[TV] Cleaning up aquarium display effect');
-
       active = false;
       requestId++;
 

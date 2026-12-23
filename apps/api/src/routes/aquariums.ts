@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { prisma } from '@aquarium/database';
 import { getAuthenticatedUser } from '../lib/get-authenticated-user.js';
 import { notifyAquariumChanged } from '../realtime/socket.js';
+import { removeTextures } from '../lib/texture-storage.js';
 import { ensureDefaultAquarium } from '../services/aquarium.service.js';
 import {
   aquariumIdParamsSchema,
@@ -310,6 +311,99 @@ export async function aquariumRoutes(app: FastifyInstance) {
     },
   );
 
+  // Permanently delete an aquarium together with its fish.
+  api.delete(
+    '/aquariums/:id/permanent',
+    {
+      schema: {
+        params: aquariumIdParamsSchema,
+      },
+    },
+    async (request, reply) => {
+      const user = await getAuthenticatedUser(request);
+
+      if (!user) {
+        return reply.code(401).send({
+          error: 'Unauthorized',
+        });
+      }
+
+      const aquariumId = request.params.id;
+
+      const result = await prisma.$transaction(async (tx) => {
+        // Serialize aquarium changes for this owner.
+        await tx.$queryRaw`
+            SELECT id
+            FROM "User"
+            WHERE id = ${user.id}
+                FOR UPDATE
+        `;
+
+        const aquariums = await tx.aquarium.findMany({
+          where: { ownerId: user.id },
+          orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+        });
+
+        const source = aquariums.find((item) => item.id === aquariumId);
+
+        if (!source) {
+          return { status: 404 as const, error: 'Aquarium not found' };
+        }
+
+        const nextDefault = aquariums.find((item) => item.id !== aquariumId);
+
+        if (!nextDefault) {
+          return { status: 409 as const, error: 'You cannot delete your last aquarium.' };
+        }
+
+        // A paused TV still holds a valid session for this aquarium.
+        const pairedTvs = await tx.tvDisplaySession.count({
+          where: {
+            aquariumId,
+            ownerId: user.id,
+            revokedAt: null,
+            expiresAt: { gt: new Date() },
+          },
+        });
+
+        if (pairedTvs > 0) {
+          return {
+            status: 409 as const,
+            error: 'Disconnect the paired TV before deleting this aquarium.',
+          };
+        }
+
+        const fish = await tx.fish.findMany({
+          where: { aquariumId, ownerId: user.id },
+          select: { paintKey: true },
+        });
+
+        await tx.fish.deleteMany({ where: { aquariumId, ownerId: user.id } });
+        await tx.aquarium.deleteMany({ where: { id: aquariumId, ownerId: user.id } });
+
+        if (source.isDefault) {
+          await tx.aquarium.updateMany({
+            where: { id: nextDefault.id, ownerId: user.id },
+            data: { isDefault: true },
+          });
+        }
+
+        return { status: 204 as const, paintKeys: fish.map((item) => item.paintKey) };
+      });
+
+      if (result.status !== 204) {
+        return reply.code(result.status).send({ error: result.error });
+      }
+
+      await removeTextures(result.paintKeys, request.log);
+
+      // Notify any remaining clients viewing the deleted aquarium.
+      notifyAquariumChanged(aquariumId);
+
+      return reply.code(204).send();
+    },
+  );
+
   // Set the signed-in user's default aquarium.
   api.patch(
     '/aquariums/:id/default',
@@ -424,12 +518,19 @@ export async function aquariumRoutes(app: FastifyInstance) {
 
         if (!aquarium) return null;
 
-        return tx.fish.deleteMany({
+        const released = await tx.fish.findMany({
+          where: { aquariumId, ownerId: user.id },
+          select: { paintKey: true },
+        });
+
+        await tx.fish.deleteMany({
           where: {
             aquariumId,
             ownerId: user.id,
           },
         });
+
+        return released;
       });
 
       if (!result) {
@@ -437,6 +538,11 @@ export async function aquariumRoutes(app: FastifyInstance) {
           error: 'Aquarium not found',
         });
       }
+
+      await removeTextures(
+        result.map((fish) => fish.paintKey),
+        request.log,
+      );
 
       // Existing realtime mechanism.
       // Connected TV clients should refresh their fish.

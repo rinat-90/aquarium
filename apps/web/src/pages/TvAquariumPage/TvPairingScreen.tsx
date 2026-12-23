@@ -30,32 +30,17 @@ export function TvPairingScreen({
   }, [onPaired]);
 
   useEffect(() => {
-    console.log('[TV] Pairing screen mounted');
-
-    return () => {
-      console.log('[TV] Pairing screen unmounted');
-    };
-  }, []);
-
-  useEffect(() => {
     let cancelled = false;
     let completed = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
-
-    console.log('[TV] Starting pairing attempt:', attempt);
 
     async function start() {
       try {
         const next = await tvPairingApi.create();
 
         if (cancelled) {
-          console.log('[TV] Ignoring cancelled pairing creation');
           return;
         }
-
-        console.log('[TV] Pairing challenge created', {
-          expiresAt: next.expiresAt,
-        });
 
         setChallenge(next);
         setError(null);
@@ -74,17 +59,10 @@ export function TvPairingScreen({
 
             if (cancelled || completed) return;
 
-            console.log('[TV] Pairing poll:', result.status);
-
             if (result.status === 'paired') {
               completed = true;
 
               if (timer) clearTimeout(timer);
-
-              console.log('[TV] Paired successfully', {
-                aquariumId: result.aquariumId,
-                expiresAt: result.expiresAt,
-              });
 
               onPairedRef.current({
                 token: result.token,
@@ -134,8 +112,6 @@ export function TvPairingScreen({
       if (timer) {
         clearTimeout(timer);
       }
-
-      console.log('[TV] Pairing attempt cleaned up:', attempt);
     };
   }, [attempt]);
 
@@ -188,8 +164,6 @@ export function TvPairingScreen({
 
             <button
               onClick={() => {
-                console.log('[TV] User requested a new pairing code');
-
                 setChallenge(null);
                 setError(null);
                 setAttempt((value) => value + 1);

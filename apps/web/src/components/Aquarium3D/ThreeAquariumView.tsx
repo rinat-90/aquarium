@@ -21,6 +21,8 @@ import { createSandCaustics } from './createSandCaustics';
 
 import type { CreatedFish } from '../../types/fish.ts';
 
+import { isNewSinceLastVisit, restoredFishPosition, type SwimmingPosition } from './fishPlacement';
+
 import { createGraphicsQualityController } from './createGraphicsQualityController';
 
 import { createAquariumEnvironment } from './environment/createAquariumEnvironment';
@@ -99,26 +101,9 @@ function easeInOut(t: number): number {
   return t * t * (3 - 2 * t);
 }
 
-// Stable, inexpensive distribution for fish restored with an aquarium.
-// New additions retain the engine's center spawn and welcome animation.
-function restoredFishPosition(id: string, index: number) {
-  let hash = 2166136261;
-  for (let i = 0; i < id.length; i += 1) {
-    hash = Math.imul(hash ^ id.charCodeAt(i), 16777619);
-  }
-  const fraction = (value: number) => (value >>> 0) / 4294967296;
-  const angle = index * 2.399963229728653 + fraction(hash) * 0.6;
-  const radius = Math.sqrt((index + 0.5) / (index + 1.5));
-  return {
-    x: Math.cos(angle) * radius * 5.8,
-    y: 1.5 + fraction(Math.imul(hash, 1597334677)) * 6.5,
-    z: Math.sin(angle) * radius * 3.4,
-  };
-}
-
 // Preserve swimming positions while navigating to the fish creator and back.
 // A full browser refresh starts with the deterministic distributed layout instead.
-const previousSwimmingPositions = new Map<string, { x: number; y: number; z: number }>();
+const previousSwimmingPositions = new Map<string, SwimmingPosition>();
 
 type RenderedFish = {
   view: ThreeFish | ThreeModelFish;
@@ -274,15 +259,8 @@ export function ThreeAquariumView({
       fish.position.x = previousPosition.x;
       fish.position.y = previousPosition.y;
       fish.position.z = previousPosition.z;
-    } else if (initialFishIdsRef.current.has(created.id) && previousSwimmingPositions.size === 0) {
-      // Fresh page load: spread the saved fish across the aquarium.
-      const index = createdFishRef.current.findIndex((item) => item.id === created.id);
-      const position = restoredFishPosition(created.id, Math.max(0, index));
-      fish.position.x = position.x;
-      fish.position.y = position.y;
-      fish.position.z = position.z;
     } else if (initialFishIdsRef.current.has(created.id)) {
-      // Saved fish from a different aquarium have no cached positions.
+      // Fresh page load or a different aquarium: spread the saved fish out.
       const index = createdFishRef.current.findIndex((item) => item.id === created.id);
       const position = restoredFishPosition(created.id, Math.max(0, index));
       fish.position.x = position.x;
@@ -385,7 +363,11 @@ export function ThreeAquariumView({
       if (
         created.type === 'drawn' &&
         (!initialFishIdsRef.current.has(created.id) ||
-          (previousSwimmingPositions.size > 0 && !previousSwimmingPositions.has(created.id))) &&
+          isNewSinceLastVisit(
+            created.id,
+            createdFishRef.current.map((item) => item.id),
+            previousSwimmingPositions,
+          )) &&
         !welcomedIdsRef.current.has(created.id)
       ) {
         welcomedIdsRef.current.add(created.id);

@@ -147,6 +147,39 @@ describe('API ownership with real PostgreSQL', () => {
     expect(await prisma.fish.count({ where: { id: bobFish.id } })).toBe(1);
   });
 
+  it('cannot permanently delete another user’s aquarium or its fish', async () => {
+    const response = await app.inject({
+      method: 'DELETE',
+      url: `/aquariums/${bobTank.id}/permanent`,
+    });
+    expect(response.statusCode).toBe(404);
+    expect(await prisma.aquarium.count({ where: { id: bobTank.id } })).toBe(1);
+    expect(await prisma.fish.count({ where: { id: bobFish.id } })).toBe(1);
+  });
+
+  it('permanently deletes an owned aquarium with its fish and moves the default', async () => {
+    const other = await prisma.aquarium.create({ data: { name: 'Other', ownerId: alice.id } });
+    const doomed = await prisma.fish.create({
+      data: { name: 'Doomed', ownerId: alice.id, aquariumId: aliceTank.id },
+    });
+    const kept = await prisma.fish.create({
+      data: { name: 'Kept', ownerId: alice.id, aquariumId: other.id },
+    });
+
+    const response = await app.inject({
+      method: 'DELETE',
+      url: `/aquariums/${aliceTank.id}/permanent`,
+    });
+
+    expect(response.statusCode).toBe(204);
+    expect(await prisma.aquarium.count({ where: { id: aliceTank.id } })).toBe(0);
+    expect(await prisma.fish.count({ where: { id: doomed.id } })).toBe(0);
+    expect(await prisma.fish.count({ where: { id: kept.id } })).toBe(1);
+    expect((await prisma.aquarium.findUniqueOrThrow({ where: { id: other.id } })).isDefault).toBe(
+      true,
+    );
+  });
+
   it('cannot clear another user’s aquarium fish', async () => {
     const response = await app.inject({ method: 'DELETE', url: `/aquariums/${bobTank.id}/fish` });
     expect(response.statusCode).toBe(404);

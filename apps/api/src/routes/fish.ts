@@ -4,6 +4,7 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { prisma } from '@aquarium/database';
 import { getAuthenticatedUser } from '../lib/get-authenticated-user.js';
 import { notifyAquariumChanged } from '../realtime/socket.js';
+import { removeTextures } from '../lib/texture-storage.js';
 
 import { fishIdParamsSchema, createFishSchema, updateFishSchema } from '../schemas/fish.schema.js';
 
@@ -246,6 +247,7 @@ export async function fishRoutes(app: FastifyInstance) {
         },
         select: {
           aquariumId: true,
+          paintKey: true,
         },
       });
 
@@ -267,6 +269,8 @@ export async function fishRoutes(app: FastifyInstance) {
           error: 'Fish not found',
         });
       }
+
+      await removeTextures([existingFish.paintKey], request.log);
 
       // Notify connected displays after deletion.
       if (existingFish.aquariumId) {

@@ -16,6 +16,9 @@ const mocks = vi.hoisted(() => ({
   aquariumDeleteMany: vi.fn(),
   aquariumUpdate: vi.fn(),
   fishDeleteMany: vi.fn(),
+  fishFindMany: vi.fn(),
+  tvCount: vi.fn(),
+  unlink: vi.fn(),
   raw: vi.fn(),
 }));
 
@@ -33,6 +36,11 @@ vi.mock('@aquarium/database', () => ({
 vi.mock('../lib/get-authenticated-user.js', () => ({ getAuthenticatedUser: mocks.getUser }));
 vi.mock('../services/aquarium.service.js', () => ({ ensureDefaultAquarium: mocks.ensureDefault }));
 vi.mock('../realtime/socket.js', () => ({ notifyAquariumChanged: mocks.notify }));
+
+vi.mock('node:fs/promises', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('node:fs/promises')>()),
+  unlink: mocks.unlink,
+}));
 
 import { aquariumRoutes } from '../routes/aquariums.js';
 
@@ -66,11 +74,16 @@ beforeEach(() => {
         count: mocks.fishCount,
         updateMany: mocks.fishUpdateMany,
         deleteMany: mocks.fishDeleteMany,
+        findMany: mocks.fishFindMany,
       },
+      tvDisplaySession: { count: mocks.tvCount },
     }),
   );
   mocks.raw.mockResolvedValue([{ id: user.id }]);
   mocks.fishDeleteMany.mockResolvedValue({ count: 2 });
+  mocks.fishFindMany.mockResolvedValue([]);
+  mocks.tvCount.mockResolvedValue(0);
+  mocks.unlink.mockResolvedValue(undefined);
 });
 
 afterEach(() => vi.restoreAllMocks());
@@ -438,5 +451,60 @@ describe('DELETE aquarium fish', () => {
       where: { aquariumId: aquarium.id, ownerId: user.id },
     });
     expect(mocks.notify).toHaveBeenCalledExactlyOnceWith(aquarium.id);
+  });
+});
+
+describe('permanent aquarium deletion', () => {
+  const paintKey = '11111111-2222-3333-4444-555555555555.png';
+
+  async function request() {
+    const app = makeApp();
+    try {
+      return await app.inject({ method: 'DELETE', url: '/aquariums/tank-1/permanent' });
+    } finally {
+      await app.close();
+    }
+  }
+
+  it('requires authentication', async () => {
+    mocks.getUser.mockResolvedValue(null);
+    expect((await request()).statusCode).toBe(401);
+    expect(mocks.transaction).not.toHaveBeenCalled();
+  });
+
+  it('deletes the fish, their drawings and the aquarium, then moves the default', async () => {
+    mocks.findMany.mockResolvedValue([aquarium, second]);
+    mocks.fishFindMany.mockResolvedValue([{ paintKey }, { paintKey: null }]);
+
+    expect((await request()).statusCode).toBe(204);
+
+    expect(mocks.fishDeleteMany).toHaveBeenCalledWith({
+      where: { aquariumId: 'tank-1', ownerId: user.id },
+    });
+    expect(mocks.aquariumDeleteMany).toHaveBeenCalledWith({
+      where: { id: 'tank-1', ownerId: user.id },
+    });
+    expect(mocks.updateMany).toHaveBeenCalledWith({
+      where: { id: 'tank-2', ownerId: user.id },
+      data: { isDefault: true },
+    });
+    expect(mocks.unlink).toHaveBeenCalledExactlyOnceWith(expect.stringContaining(paintKey));
+    expect(mocks.notify).toHaveBeenCalledExactlyOnceWith('tank-1');
+  });
+
+  it.each([
+    ['the aquarium is not owned', [second], 0, 404],
+    ['it is the last aquarium', [aquarium], 0, 409],
+    ['a TV is still paired', [aquarium, second], 1, 409],
+  ] as const)('deletes nothing when %s', async (_name, owned, pairedTvs, status) => {
+    mocks.findMany.mockResolvedValue([...owned]);
+    mocks.tvCount.mockResolvedValue(pairedTvs);
+
+    expect((await request()).statusCode).toBe(status);
+
+    expect(mocks.fishDeleteMany).not.toHaveBeenCalled();
+    expect(mocks.aquariumDeleteMany).not.toHaveBeenCalled();
+    expect(mocks.unlink).not.toHaveBeenCalled();
+    expect(mocks.notify).not.toHaveBeenCalled();
   });
 });
