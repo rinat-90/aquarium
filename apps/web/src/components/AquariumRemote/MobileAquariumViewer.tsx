@@ -2,16 +2,18 @@ import { useEffect, useRef, useState } from 'react';
 
 import { ThreeAquariumView } from '../Aquarium3D/ThreeAquariumView';
 import type { CreatedFish } from '../../types/fish';
+import type { AquariumCustomization } from '../../features/aquarium-customization/types';
 
 import './MobileAquariumViewer.css';
 
 type Props = {
   fish: CreatedFish[];
+  appearance: AquariumCustomization;
   feedSequence: number;
   onClose: () => void;
 };
 
-export function MobileAquariumViewer({ fish, feedSequence, onClose }: Props) {
+export function MobileAquariumViewer({ fish, appearance, feedSequence, onClose }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
 
   const [landscape, setLandscape] = useState(
@@ -70,6 +72,7 @@ export function MobileAquariumViewer({ fish, feedSequence, onClose }: Props) {
         <div className="mobile-aquarium-viewer__scene">
           <ThreeAquariumView
             createdFish={fish}
+            appearance={appearance}
             feedSequence={feedSequence}
             interactive={false}
             showDebugStats={false}

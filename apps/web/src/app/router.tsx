@@ -133,6 +133,10 @@ export const router = createBrowserRouter([
   // Isolated renderer: receives aquarium data only from the native app, never fetches private API data.
   { path: '/native-preview', element: lazyPage(<NativeAquariumPreview />) },
 
+  // Drawing canvas for the native app. It only posts the drawing back to the app,
+  // which holds the session, so the WebView must not be sent to the login page.
+  { path: '/native/draw-fish', element: lazyPage(<NativeDrawFishPage />) },
+
   // Public TV routes.
   // TVs don't need a Better Auth session.
   {
@@ -192,10 +196,6 @@ export const router = createBrowserRouter([
       },
 
       // Full-screen fish creation editors.
-      {
-        path: '/native/draw-fish',
-        element: lazyPage(<NativeDrawFishPage />),
-      },
       {
         path: '/fish/create/draw',
         element: lazyPage(<DrawFishPage />),

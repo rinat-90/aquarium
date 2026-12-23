@@ -318,4 +318,14 @@ describe('Socket.IO with real PostgreSQL and Better Auth', () => {
     // Expected to fail against the current tv:join implementation.
     expect(await join(tv, 'tv:join')).toEqual({ ok: false });
   });
+
+  it('tells a TV that reloads while paused that the broadcast is paused', async () => {
+    const parent = await createParent();
+    const aquarium = await createAquarium(parent.user.id);
+    const display = await createDisplay(parent.user.id, aquarium.id, true);
+    const tv = await connect({ displayToken: display.token });
+    const status = waitForEvent<{ paused: boolean; aquariumId: string }>(tv, 'tv:broadcast-status');
+    expect(await join(tv, 'tv:join')).toEqual({ ok: false });
+    expect(await status).toEqual({ paused: true, aquariumId: aquarium.id });
+  });
 });

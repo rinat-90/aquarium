@@ -2,12 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { socket } from '../../lib/socket';
 
-import { aquariumApi, fishApi, type ApiAquarium } from '../../lib/aquarium-api';
+import { aquariumApi, fishApi } from '../../lib/aquarium-api';
 
-import {
-  FishDrawingCanvas,
-  type FishCreation,
-} from '../../components/FishDrawing/FishDrawingCanvas';
 import { ThreeAquariumView } from '../../components/Aquarium3D/ThreeAquariumView';
 import { AquariumAppearanceEditor } from '../../components/AquariumAppearanceEditor/AquariumAppearanceEditor';
 import {
@@ -21,8 +17,6 @@ import { FishPanel } from '../../components/FishPanel/FishPanel';
 import './AquariumPage.css';
 import '../../components/AquariumAppearanceEditor/AquariumAppearanceEditor.css';
 import { AquariumSettingsPanel } from '../../components/FishPanel/AquariumSettingsPanel';
-import { AQUARIUM_CAPACITY, createFish } from '../../lib/create-fish';
-import { mapApiFish } from '../../lib/mapApiFish';
 import { useLiveAquariumFish } from '../../hooks/useLiveAquariumFish';
 import { tvPairingApi } from '../../lib/tv-pairing-api';
 import { saveAquariumAppearance } from '../../lib/save-aquarium-appearance';
@@ -32,11 +26,6 @@ import type { AquariumTheme } from '../../features/aquarium-customization/themeR
 import { AquariumRemote } from '../../components/AquariumRemote/AquariumRemote';
 
 import { MobileAquariumViewer } from '../../components/AquariumRemote/MobileAquariumViewer';
-
-// async function imageToBlob(image: string): Promise<Blob> {
-//   const response = await fetch(image);
-//   return response.blob();
-// }
 
 export function AquariumPage() {
   const navigate = useNavigate();
@@ -62,7 +51,6 @@ export function AquariumPage() {
     loading: fishLoading,
     error: fishError,
   } = useLiveAquariumFish(aquarium?.id);
-  const [drawing, setDrawing] = useState(false);
   const [selectedFishId, setSelectedFishId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -166,11 +154,6 @@ export function AquariumPage() {
   };
 
   const [endingBroadcast, setEndingBroadcast] = useState(false);
-
-  const [switchingAquarium, setSwitchingAquarium] = useState(false);
-  const [aquariumChoices] = useState<ApiAquarium[]>([]);
-  const [switchDialogOpen, setSwitchDialogOpen] = useState(false);
-  const [selectedAquariumId, setSelectedAquariumId] = useState('');
 
   const [mobileViewerOpen, setMobileViewerOpen] = useState(false);
 
@@ -304,40 +287,6 @@ export function AquariumPage() {
         console.warn('[Aquarium] Feeding rejected by server');
       },
     );
-  };
-
-  const usedCapacity = fish.reduce((total, item) => total + item.size * item.size, 0);
-
-  const remainingCapacity = Math.max(0, AQUARIUM_CAPACITY - usedCapacity);
-
-  const handleFishCreated = async (creation: FishCreation) => {
-    if (!aquarium || busy) return;
-
-    const aquariumId = aquarium.id;
-    const cost = creation.size * creation.size;
-
-    if (usedCapacity + cost > AQUARIUM_CAPACITY + 0.0001) {
-      setError('Not enough space in this aquarium');
-      return;
-    }
-
-    setBusy(true);
-    setError(null);
-
-    try {
-      const saved = await createFish(aquariumId, creation, fish.length);
-
-      const mapped = await mapApiFish(saved);
-
-      if (activeAquariumId.current === aquariumId) {
-        setFish((current) => [...current, mapped]);
-        setDrawing(false);
-      }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to create fish');
-    } finally {
-      setBusy(false);
-    }
   };
 
   const handleRenameFish = async (fishId: string, name: string) => {
@@ -536,37 +485,6 @@ export function AquariumPage() {
     setBroadcastStatus('paused');
   }
 
-  async function handleConfirmSwitchAquarium() {
-    if (!selectedAquariumId || switchingAquarium) return;
-
-    setSwitchingAquarium(true);
-
-    try {
-      const { sessions } = await tvPairingApi.sessions();
-
-      const matchingSessions = sessions.filter((session) => session.aquariumId === aquariumId);
-
-      if (matchingSessions.length === 0) {
-        window.alert('No active TV broadcast found for this aquarium.');
-        return;
-      }
-
-      if (matchingSessions.length > 1) {
-        window.alert('Multiple TV broadcasts found. TV selection is required.');
-        return;
-      }
-
-      await tvPairingApi.switchAquarium(matchingSessions[0].id, selectedAquariumId);
-
-      setSwitchDialogOpen(false);
-      navigate(`/aquariums/${encodeURIComponent(selectedAquariumId)}`);
-    } catch (error) {
-      window.alert(error instanceof Error ? error.message : 'Failed to switch aquarium.');
-    } finally {
-      setSwitchingAquarium(false);
-    }
-  }
-
   const handleReleaseAllFish = async () => {
     if (!aquarium?.id) {
       throw new Error('No aquarium selected.');
@@ -612,6 +530,7 @@ export function AquariumPage() {
         mobileViewerOpen ? (
           <MobileAquariumViewer
             fish={fish}
+            appearance={appearance}
             feedSequence={feedSequence}
             onClose={() => setMobileViewerOpen(false)}
           />
@@ -686,7 +605,6 @@ export function AquariumPage() {
         !fishLoading &&
         aquarium &&
         fish.length === 0 &&
-        !drawing &&
         !appearanceOpen &&
         !settingsOpen &&
         !mobileViewerOpen && (
@@ -769,17 +687,6 @@ export function AquariumPage() {
         saveError={appearanceSaveError}
       />
 
-      {!isMobile && (
-        <button
-          type="button"
-          disabled={!aquarium || busy || fishLoading}
-          onClick={() => setDrawing(true)}
-          // Keep your existing styles and button contents
-        >
-          {/* Existing content */}
-        </button>
-      )}
-
       {(aquariumLoading || fishLoading) && (
         <div
           style={{
@@ -851,86 +758,6 @@ export function AquariumPage() {
         aquariums={aquariums}
         currentAquariumId={aquarium?.id ?? ''}
       />
-
-      {drawing && (
-        <FishDrawingCanvas
-          remainingCapacity={remainingCapacity}
-          onDone={handleFishCreated}
-          onCancel={() => setDrawing(false)}
-        />
-      )}
-
-      {switchDialogOpen && (
-        <div
-          role="presentation"
-          style={{
-            position: 'fixed',
-            inset: 0,
-            zIndex: 10000,
-            background: 'rgba(0, 0, 0, 0.7)',
-            display: 'grid',
-            placeItems: 'center',
-            padding: 20,
-          }}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label="Switch Aquarium"
-            style={{
-              width: '100%',
-              maxWidth: 400,
-              padding: 24,
-              borderRadius: 16,
-              background: '#123746',
-              color: 'white',
-            }}
-          >
-            <h2>Switch Aquarium</h2>
-            <p>Choose which aquarium to display on your TV.</p>
-
-            <select
-              value={selectedAquariumId}
-              onChange={(event) => setSelectedAquariumId(event.target.value)}
-              disabled={switchingAquarium}
-              style={{
-                width: '100%',
-                padding: 12,
-                marginBottom: 20,
-                borderRadius: 8,
-              }}
-            >
-              <option value="">Select aquarium</option>
-
-              {aquariumChoices
-                .filter((item) => item.id !== aquariumId)
-                .map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.name} ({item.fish.length} fish)
-                  </option>
-                ))}
-            </select>
-
-            <div style={{ display: 'flex', gap: 12 }}>
-              <button
-                type="button"
-                onClick={() => setSwitchDialogOpen(false)}
-                disabled={switchingAquarium}
-              >
-                Cancel
-              </button>
-
-              <button
-                type="button"
-                onClick={() => void handleConfirmSwitchAquarium()}
-                disabled={!selectedAquariumId || switchingAquarium}
-              >
-                {switchingAquarium ? 'Switching...' : 'Switch Aquarium'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
