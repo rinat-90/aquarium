@@ -1105,6 +1105,8 @@ export function ThreeAquariumView({
         if (!isPreview) writeGraphicsLevel(level);
       }
 
+      if (graphicsQuality.isMeasuringScreen()) return;
+
       environment.update(deltaTime, elapsed);
 
       /*

@@ -11,8 +11,15 @@ function run(
   controller: ReturnType<typeof createGraphicsQualityController>,
   fps: number,
   seconds: number,
+  screenFps = Math.max(60, fps),
 ) {
-  for (let frame = 0; frame < fps * seconds; frame += 1) controller.update(1 / fps);
+  let elapsed = 0;
+  while (elapsed < seconds) {
+    // Without drawing, frames come as fast as the screen allows.
+    const interval = 1 / (controller.isMeasuringScreen() ? screenFps : fps);
+    controller.update(interval);
+    elapsed += interval;
+  }
   return controller.getLevel();
 }
 
@@ -45,6 +52,44 @@ describe('graphics quality controller', () => {
 
   it('reaches full quality on a 50 Hz TV', () => {
     expect(run(createGraphicsQualityController(lowest), 50, 120)).toBe(0);
+  });
+
+  it('stays sharp when a power saver holds the browser at 30 frames', () => {
+    expect(run(createGraphicsQualityController(0), 30, 120, 30)).toBe(0);
+  });
+
+  it('returns to full quality at 30 frames, even from the lowest level', () => {
+    expect(run(createGraphicsQualityController(lowest), 30, 120, 30)).toBe(0);
+  });
+
+  it('still steps down when it is too slow for a 30 Hz screen', () => {
+    expect(run(createGraphicsQualityController(), 18, 60, 30)).toBe(lowest);
+  });
+
+  it('steps down on a slow device that also runs at 30 frames', () => {
+    expect(run(createGraphicsQualityController(), 30, 60, 60)).toBe(lowest);
+  });
+
+  it('notices that the power saver is off', () => {
+    const controller = createGraphicsQualityController();
+    run(controller, 30, 30, 30);
+    run(controller, 60, 10);
+    expect(run(controller, 30, 60, 60)).toBe(lowest);
+  });
+
+  it('does not blame the graphics when the window is covered', () => {
+    expect(run(createGraphicsQualityController(), 2, 60, 2)).toBe(DEFAULT_GRAPHICS_LEVEL);
+  });
+
+  it('measures the screen only once when nothing is left to lower', () => {
+    const controller = createGraphicsQualityController(lowest);
+    run(controller, 15, 10);
+    let skipped = 0;
+    for (let frame = 0; frame < 15 * 60; frame += 1) {
+      controller.update(1 / 15);
+      if (controller.isMeasuringScreen()) skipped += 1;
+    }
+    expect(skipped).toBe(0);
   });
 
   it('accepts a damaged saved level', () => {
