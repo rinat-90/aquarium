@@ -180,7 +180,9 @@ export const fishApi = {
     });
   },
 
-  getTexture: (id: string) => downloadTexture(`/fish/${encodeURIComponent(id)}/texture`),
+  /** Same width and height as the original, in a lighter format. */
+  getTexture: (id: string) =>
+    downloadTexture(`/fish/${encodeURIComponent(id)}/texture?size=display`),
 
   /** For a fish shown small, such as on a card. */
   getSmallTexture: (id: string) =>

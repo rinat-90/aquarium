@@ -160,8 +160,8 @@ describe('GET fish texture', () => {
     expect((await request({ method: 'GET', url: `${url}?size=small` })).statusCode).toBe(404);
   });
 
-  it('sends the full drawing when a small one cannot be made', async () => {
-    const response = await request({ method: 'GET', url: `${url}?size=small` });
+  it.each(['small', 'display'])('sends the original when no %s copy can be made', async (size) => {
+    const response = await request({ method: 'GET', url: `${url}?size=${size}` });
     expect(response.statusCode).toBe(200);
     expect(response.headers['content-type']).toContain('image/png');
     expect(response.rawPayload).toEqual(png);
