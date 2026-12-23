@@ -2,24 +2,44 @@
   "id": "/",
   "name": "Drawarium",
   "short_name": "Drawarium",
-  "description": "Draw your own fish and watch them swim.",
+  "description": "Draw a fish on paper or on screen and watch it swim in a living aquarium on your TV.",
+  "lang": "en",
   "start_url": "/aquariums",
   "scope": "/",
   "display": "standalone",
   "background_color": "#0c222c",
   "theme_color": "#0c222c",
+  "categories": ["kids", "entertainment"],
   "icons": [
     {
-      "src": "/icons/finny-192.png",
+      "src": "/icons/drawarium-192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     },
     {
-      "src": "/icons/finny-512.png",
+      "src": "/icons/drawarium-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/drawarium-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Add a fish",
+      "url": "/fish/create",
+      "icons": [{ "src": "/icons/drawarium-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Album",
+      "url": "/album",
+      "icons": [{ "src": "/icons/drawarium-192.png", "sizes": "192x192", "type": "image/png" }]
     }
   ]
 }
