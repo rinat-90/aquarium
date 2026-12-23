@@ -187,6 +187,30 @@
 .fish-editor__capacity-full {
   color: #ffb4b4;
 }
+.fish-editor__name-label {
+  color: #f4f9ff;
+  font-size: 14px;
+  font-weight: 700;
+}
+.fish-editor__name-label span {
+  color: #a8c5d9;
+  font-weight: 400;
+}
+.fish-editor__name {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1px solid #315c78;
+  border-radius: 10px;
+  background: #071f32;
+  color: #fff;
+  font: inherit;
+  /* Smaller text makes iPhones zoom in on focus. */
+  font-size: 16px;
+}
+.fish-editor__name::placeholder {
+  color: #7f9fb5;
+}
 .fish-editor__blank {
   flex-basis: 100%;
   margin: 0;

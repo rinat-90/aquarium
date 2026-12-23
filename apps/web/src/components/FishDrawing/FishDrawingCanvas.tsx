@@ -6,6 +6,7 @@ import {
   getFishTemplateAssets,
   type FishTemplateId,
 } from '../../lib/image-processing/fishTemplateRegistry';
+import { FISH_NAME_MAX_LENGTH } from '../../lib/fish-name';
 import './FishDrawingCanvas.css';
 
 import { Fish3DPreview } from '../Fish3D/Fish3DPreview';
@@ -13,12 +14,14 @@ import { Fish3DPreview } from '../Fish3D/Fish3DPreview';
 export type FishCreation =
   | {
       type: 'drawn';
+      name?: string;
       image: string;
       size: number;
       headDirection?: 'left' | 'right';
     }
   | {
       type: '3d';
+      name?: string;
       model: 'classic' | 'angelfish' | 'guppy' | 'finny';
       bodyColor: string;
       finColor: string;
@@ -31,6 +34,8 @@ type FishDrawingCanvasProps = {
   onDone: (fish: FishCreation) => void;
   onCancel: () => void;
   remainingCapacity: number;
+  /** Shows an optional name field. Off in the native app, which names fish itself. */
+  askName?: boolean;
 };
 
 // Explicit template orientation avoids mistaking large decorative tails for heads.
@@ -78,6 +83,7 @@ export function FishDrawingCanvas({
   onDone,
   onCancel,
   remainingCapacity,
+  askName = false,
 }: FishDrawingCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -109,6 +115,8 @@ export function FishDrawingCanvas({
   type FishSpecies = 'basic' | 'angelfish' | 'guppy' | 'finny';
 
   const [fishSpecies, setFishSpecies] = useState<FishSpecies>('basic');
+
+  const [fishName, setFishName] = useState('');
 
   const [fishSize, setFishSize] = useState(1);
 
@@ -681,6 +689,7 @@ export function FishDrawingCanvas({
 
     onDone({
       type: 'drawn',
+      name: fishName,
       image,
       size: fishSize,
       headDirection,
@@ -694,6 +703,7 @@ export function FishDrawingCanvas({
 
     onDone({
       type: '3d',
+      name: fishName,
       model: fishSpecies === 'basic' ? 'classic' : fishSpecies,
       bodyColor,
       finColor,
@@ -1022,6 +1032,22 @@ export function FishDrawingCanvas({
               </p>
             )}
           </div>
+          {askName && (
+            <div className="fish-editor__section">
+              <label className="fish-editor__name-label" htmlFor="fish-editor-name">
+                Fish name <span>(optional)</span>
+              </label>
+              <input
+                id="fish-editor-name"
+                className="fish-editor__name"
+                value={fishName}
+                maxLength={FISH_NAME_MAX_LENGTH}
+                autoComplete="off"
+                placeholder="Bubbles"
+                onChange={(event) => setFishName(event.target.value)}
+              />
+            </div>
+          )}
           <div className="fish-editor__actions">
             {blankDrawing && (
               <p role="alert" className="fish-editor__blank">

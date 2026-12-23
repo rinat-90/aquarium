@@ -87,6 +87,19 @@
   gap: 12px;
   font-weight: 600;
 }
+.scan-fish-tuning__name {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1px solid #7fa6bd;
+  border-radius: 10px;
+  background: #fff;
+  color: #12354c;
+  font: inherit;
+  /* Smaller text makes iPhones zoom in on focus. */
+  font-size: 16px;
+}
 .scan-fish-tuning input[type='range'] {
   width: 100%;
   accent-color: #087db7;

@@ -3,6 +3,7 @@ import type { ChangeEvent, DragEvent } from 'react';
 import { useNavigate } from 'react-router';
 
 import { AQUARIUM_CAPACITY, createFish } from '../../lib/create-fish';
+import { FISH_NAME_MAX_LENGTH } from '../../lib/fish-name';
 import { fishApi } from '../../lib/aquarium-api';
 
 import { removePaperBackground } from '../../lib/image-processing/removePaperBackground';
@@ -40,6 +41,7 @@ export function ScanPaperFish({ aquariumId, onSaved, variant = 'default' }: Scan
 
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [processedImage, setProcessedImage] = useState<string | null>(null);
+  const [name, setName] = useState('');
   const [fishSize, setFishSize] = useState(1);
   const [colorBoost, setColorBoost] = useState(1.35);
   const [previewImage, setPreviewImage] = useState<string | null>(null);
@@ -188,6 +190,7 @@ export function ScanPaperFish({ aquariumId, onSaved, variant = 'default' }: Scan
         aquariumId,
         {
           type: 'drawn',
+          name,
           image: previewImage ?? processedImage,
           size,
           headDirection: orientation,
@@ -506,6 +509,17 @@ export function ScanPaperFish({ aquariumId, onSaved, variant = 'default' }: Scan
             </div>
 
             <div className="scan-fish-tuning">
+              <label htmlFor="scan-fish-name">🏷️ Fish name (optional)</label>
+              <input
+                id="scan-fish-name"
+                className="scan-fish-tuning__name"
+                value={name}
+                maxLength={FISH_NAME_MAX_LENGTH}
+                autoComplete="off"
+                placeholder="Bubbles"
+                onChange={(event) => setName(event.target.value)}
+                disabled={saving}
+              />
               <label htmlFor="scan-fish-size">
                 🐠 Fish size <strong>{Math.round(fishSize * 100)}%</strong>
               </label>

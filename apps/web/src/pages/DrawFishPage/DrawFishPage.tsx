@@ -170,6 +170,7 @@ export function DrawFishPage() {
           <FishDrawingCanvas
             mode="draw"
             remainingCapacity={remainingCapacity}
+            askName
             onDone={handleDone}
             onCancel={handleBack}
           />

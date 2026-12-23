@@ -163,6 +163,7 @@ export function CustomizeFishPage() {
             <FishDrawingCanvas
               mode="color-3d"
               remainingCapacity={remainingCapacity}
+              askName
               onDone={handleDone}
               onCancel={handleBack}
             />

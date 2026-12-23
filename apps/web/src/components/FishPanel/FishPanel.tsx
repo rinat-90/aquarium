@@ -7,6 +7,7 @@ import { Fish3DPreview, type FishSpecies } from '../Fish3D/Fish3DPreview';
 import { Select } from '../ui/Select';
 import { FishListThumbnail } from './FishListThumbnail';
 
+import { FISH_NAME_MAX_LENGTH } from '../../lib/fish-name';
 import './FishPanel.css';
 
 type FishPanelProps = {
@@ -222,7 +223,7 @@ function FishDetails({
           id="fish-panel-name"
           className="fish-panel__input"
           value={name}
-          maxLength={30}
+          maxLength={FISH_NAME_MAX_LENGTH}
           disabled={busy}
           onChange={(event) => setName(event.target.value)}
           onKeyDown={(event) => {

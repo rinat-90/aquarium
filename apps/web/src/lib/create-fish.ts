@@ -1,4 +1,5 @@
 import { fishApi } from './aquarium-api';
+import { fishName } from './fish-name';
 import type { FishCreation } from '../components/FishDrawing/FishDrawingCanvas';
 
 export const AQUARIUM_CAPACITY = 30;
@@ -22,7 +23,7 @@ export async function createFish(
 
   try {
     const created = await fishApi.create({
-      name: `Fish ${existingFishCount + 1}`,
+      name: fishName(creation.name, existingFishCount),
       species:
         creation.type === 'drawn'
           ? 'drawn'
