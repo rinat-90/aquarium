@@ -38,7 +38,7 @@ export function ForgotPasswordPage() {
     <main className="auth-page">
       <div className="auth-container">
         <header className="auth-brand">
-          <img className="finny-auth-wordmark" src="/finny-header.webp" alt="Drawarium" />
+          <img className="finny-auth-wordmark" src="/drawarium-header.webp" alt="Drawarium" />
           <p>Draw it. Watch it swim.</p>
         </header>
 

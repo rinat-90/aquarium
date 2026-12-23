@@ -18,6 +18,8 @@ const VALID_COLOR = /^#[\da-fA-F]{6}$/;
 function getThemeId(aquarium: ApiAquarium): string {
   const appearance = aquarium.appearance;
   const explicit = appearance?.themeId ?? aquarium.themeId;
+  // The 3D scene shows no scenery for these, so the card must not promise any.
+  if (!explicit && (!appearance?.background || appearance.themeId === null)) return 'none';
   if (explicit && AQUARIUM_THEMES.some((theme) => theme.id === explicit)) return explicit;
   if (appearance?.background) return THEME_BACKGROUNDS[appearance.background] ?? 'sunny-reef';
   return 'sunny-reef';
@@ -56,13 +58,15 @@ export function AquariumCard({ aquarium, isBroadcasting = false }: AquariumCardP
         <div className="aquarium-card__water">
           <span className="aquarium-card__light" aria-hidden="true" />
           <span className="aquarium-card__preview-scenery" aria-hidden="true">
-            {themeId === 'sunny-reef'
-              ? '🪸 🪨 🪸'
-              : themeId === 'ocean-garden'
-                ? '🌿 🌱 🌿'
-                : themeId === 'midnight-sea'
-                  ? '🌿 ✨ 🌱'
-                  : '🍄 ✨ 🍄'}
+            {themeId === 'none'
+              ? null
+              : themeId === 'sunny-reef'
+                ? '🪸 🪨 🪸'
+                : themeId === 'ocean-garden'
+                  ? '🌿 🌱 🌿'
+                  : themeId === 'midnight-sea'
+                    ? '🌿 ✨ 🌱'
+                    : '🍄 ✨ 🍄'}
           </span>
           {aquarium.fish.slice(0, 5).map((fish, index) => (
             <span
@@ -90,7 +94,7 @@ export function AquariumCard({ aquarium, isBroadcasting = false }: AquariumCardP
         <div className="aquarium-card__info">
           <Link to={aquariumUrl}>{aquarium.name}</Link>
           <span>
-            {count} {count === 1 ? 'fish' : 'fish'} · {theme?.name ?? 'Custom World'}
+            {count} fish · {theme?.name ?? 'No theme'}
           </span>
         </div>
         <div className="aquarium-card__actions">

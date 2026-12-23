@@ -59,6 +59,14 @@ function NavIcon({ name }: { name: NavIconName }) {
   );
 }
 
+// The header shows these on wide screens and the bottom bar on narrow ones.
+const navItems: { to: string; icon: NavIconName; label: string }[] = [
+  { to: '/aquariums', icon: 'waves', label: 'Aquariums' },
+  { to: '/fish/create', icon: 'fish', label: 'Create Fish' },
+  { to: '/tv/manage', icon: 'radio-tower', label: 'TV' },
+  { to: '/profile', icon: 'user-round', label: 'Profile' },
+];
+
 type SessionUser = {
   name: string;
 };
@@ -71,14 +79,9 @@ export function AppLayout() {
   const displayName = session?.user?.name?.trim() || 'Aquarium User';
 
   const { pathname } = useLocation();
-  // Create Fish retains its standalone heading on desktop only.
-  const isCreateFish = pathname === '/fish/create';
-  const showHeader = !isCreateFish;
 
   return (
-    <div
-      className={`aquariums-layout${showHeader ? ' aquariums-layout--with-header' : ''}${isCreateFish ? ' aquariums-layout--create-fish' : ''}`}
-    >
+    <div className="aquariums-layout">
       <header className="aquariums-topbar">
         <Link className="aquariums-topbar__brand" to="/aquariums" aria-label="Drawarium home">
           <img
@@ -87,53 +90,47 @@ export function AppLayout() {
             alt="Drawarium"
           />
         </Link>
+        <nav className="aquariums-topbar__nav" aria-label="Main navigation">
+          {navItems
+            .filter((item) => item.to !== '/profile')
+            .map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                className={({ isActive }) =>
+                  `aquariums-topbar__nav-item${isActive ? ' is-active' : ''}`
+                }
+              >
+                <NavIcon name={item.icon} />
+                {item.label}
+              </NavLink>
+            ))}
+        </nav>
         <Link className="aquariums-account" to="/profile" aria-label={`Profile: ${displayName}`}>
           <span className="aquariums-account__avatar" aria-hidden="true">
             {displayName.charAt(0).toUpperCase()}
           </span>
         </Link>
       </header>
-      <main className="aquariums-content">
+      {/* This element scrolls, so a new one per page starts each page at the top. */}
+      <main key={pathname} className="aquariums-content">
         <Outlet />
       </main>
       <nav className="aquariums-mobile-nav" aria-label="Main navigation">
-        <NavLink
-          to="/aquariums"
-          end
-          className={({ isActive }) => `aquariums-mobile-nav__item${isActive ? ' is-active' : ''}`}
-        >
-          <span className="aquariums-mobile-nav__icon">
-            <NavIcon name="waves" />
-          </span>
-          <span>Aquariums</span>
-        </NavLink>
-        <NavLink
-          to="/fish/create"
-          className={({ isActive }) => `aquariums-mobile-nav__item${isActive ? ' is-active' : ''}`}
-        >
-          <span className="aquariums-mobile-nav__icon">
-            <NavIcon name="fish" />
-          </span>
-          <span>Create Fish</span>
-        </NavLink>
-        <NavLink
-          to="/tv/manage"
-          className={({ isActive }) => `aquariums-mobile-nav__item${isActive ? ' is-active' : ''}`}
-        >
-          <span className="aquariums-mobile-nav__icon">
-            <NavIcon name="radio-tower" />
-          </span>
-          <span>TV</span>
-        </NavLink>
-        <NavLink
-          to="/profile"
-          className={({ isActive }) => `aquariums-mobile-nav__item${isActive ? ' is-active' : ''}`}
-        >
-          <span className="aquariums-mobile-nav__icon">
-            <NavIcon name="user-round" />
-          </span>
-          <span>Profile</span>
-        </NavLink>
+        {navItems.map((item) => (
+          <NavLink
+            key={item.to}
+            to={item.to}
+            className={({ isActive }) =>
+              `aquariums-mobile-nav__item${isActive ? ' is-active' : ''}`
+            }
+          >
+            <span className="aquariums-mobile-nav__icon">
+              <NavIcon name={item.icon} />
+            </span>
+            <span>{item.label}</span>
+          </NavLink>
+        ))}
       </nav>
     </div>
   );

@@ -1,0 +1,39 @@
+.error-page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100dvh;
+  padding: 24px;
+  color: #f3f8ff;
+  text-align: center;
+}
+.error-page img {
+  width: min(260px, 70vw);
+}
+.error-page h1 {
+  margin: 24px 0 8px;
+  font-size: 28px;
+}
+.error-page p {
+  margin: 0 0 24px;
+  color: #c3e5f5;
+}
+.error-page__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+.error-page__actions > * {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 22px;
+  border: 1px solid #44bdff;
+  border-radius: 13px;
+  background: #0f6fc4;
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+}

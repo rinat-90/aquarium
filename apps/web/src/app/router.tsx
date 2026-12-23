@@ -1,6 +1,6 @@
 import { lazy, Suspense, type ReactNode } from 'react';
 
-import { createBrowserRouter, Navigate } from 'react-router';
+import { createBrowserRouter, Navigate, type RouteObject } from 'react-router';
 
 const ForgotPasswordPage = lazy(() =>
   import('../pages/ForgotPasswordPage/ForgotPasswordPage').then((module) => ({
@@ -82,6 +82,7 @@ const NativeAquariumPreview = lazy(() =>
     default: m.NativeAquariumPreview,
   })),
 );
+import { ErrorPage } from '../pages/ErrorPage/ErrorPage';
 import { ProtectedRoute } from './ProtectedRoute';
 
 // A page-specific boundary keeps a failed or slow chunk from blanking the app.
@@ -99,7 +100,7 @@ function lazyPage(page: ReactNode) {
   );
 }
 
-export const router = createBrowserRouter([
+const routes: RouteObject[] = [
   {
     path: '/',
     element: <Navigate to="/aquariums" replace />,
@@ -216,4 +217,13 @@ export const router = createBrowserRouter([
       },
     ],
   },
-]);
+
+  {
+    path: '*',
+    element: <ErrorPage notFound />,
+  },
+];
+
+export const router = createBrowserRouter(
+  routes.map((route) => ({ ...route, errorElement: <ErrorPage /> })),
+);
