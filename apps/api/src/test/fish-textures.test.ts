@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   getUser: vi.fn(),
   findFirst: vi.fn(),
   updateMany: vi.fn(),
+  count: vi.fn(),
   notify: vi.fn(),
   mkdir: vi.fn(),
   readFile: vi.fn(),
@@ -16,7 +17,9 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('@aquarium/database', () => ({
-  prisma: { fish: { findFirst: mocks.findFirst, updateMany: mocks.updateMany } },
+  prisma: {
+    fish: { findFirst: mocks.findFirst, updateMany: mocks.updateMany, count: mocks.count },
+  },
 }));
 vi.mock('../lib/get-authenticated-user.js', () => ({
   getAuthenticatedUser: mocks.getUser,
@@ -89,6 +92,7 @@ beforeEach(() => {
   mocks.getUser.mockResolvedValue({ id: 'user-1' });
   mocks.findFirst.mockResolvedValue(ownedFish());
   mocks.updateMany.mockResolvedValue({ count: 1 });
+  mocks.count.mockResolvedValue(0);
   mocks.mkdir.mockResolvedValue(undefined);
   mocks.readFile.mockResolvedValue(png);
   mocks.writeFile.mockResolvedValue(undefined);
@@ -266,6 +270,17 @@ describe('POST fish texture', () => {
     expect(response.statusCode).toBe(500);
     expect(mocks.unlink).toHaveBeenCalledWith(mocks.writeFile.mock.calls[0][0]);
     expect(mocks.notify).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['the change was saved after all', () => mocks.count.mockResolvedValue(1)],
+    ['nobody can tell', () => mocks.count.mockRejectedValue(new Error('database unavailable'))],
+  ])('keeps the new file after a database error if %s', async (_name, arrange) => {
+    mocks.updateMany.mockRejectedValue(new Error('connection lost'));
+    arrange();
+    const response = await request({ method: 'POST', ...multipartBody() });
+    expect(response.statusCode).toBe(500);
+    expect(mocks.unlink).not.toHaveBeenCalled();
   });
 
   it('does not update the database if writing the file fails', async () => {

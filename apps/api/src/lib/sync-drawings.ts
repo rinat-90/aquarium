@@ -19,12 +19,12 @@ export async function syncDrawingsToBucket(log: FastifyBaseLogger) {
 
   const fish = await prisma.fish.findMany({
     where: { paintKey: { not: null } },
-    select: { paintKey: true, createdAt: true },
+    select: { id: true, paintKey: true, createdAt: true },
   });
 
   const result = { total: 0, copied: 0, missing: 0, failed: 0 };
 
-  for (const { paintKey, createdAt } of fish) {
+  for (const { id, paintKey, createdAt } of fish) {
     if (!paintKey || !TEXTURE_KEY_PATTERN.test(paintKey)) continue;
     result.total += 1;
 
@@ -45,7 +45,10 @@ export async function syncDrawingsToBucket(log: FastifyBaseLogger) {
         await drawingBucket.remove(paintKey);
       } else if (!data) {
         result.missing += 1;
-        log.warn({ paintKey }, 'Fish texture is missing from both the disk and the bucket');
+        log.warn(
+          { fishId: id, createdAt, paintKey },
+          'Fish texture is missing from both the disk and the bucket',
+        );
         if (createdAt >= COPIES_SINCE) {
           reportServerError(
             new Error('A drawing is missing from the disk and the bucket'),

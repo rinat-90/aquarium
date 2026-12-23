@@ -177,8 +177,11 @@ export async function fishTextureRoutes(app: FastifyInstance) {
           });
         }
       } catch (error) {
-        // Don't leave orphaned files if the database update fails.
-        await removeTextures([paintKey], request.log);
+        // Don't leave orphaned files if the database update fails. An error can also
+        // arrive after the change was saved, so delete only when no fish uses the file.
+        const inUse = await prisma.fish.count({ where: { paintKey } }).catch(() => null);
+
+        if (inUse === 0) await removeTextures([paintKey], request.log);
 
         throw error;
       }
