@@ -14,5 +14,16 @@
     "turbo": "^2.0.0",
     "typescript": "^5.0.0"
   },
-  "packageManager": "pnpm@10.0.0"
+  "packageManager": "pnpm@10.0.0",
+  "pnpm": {
+    "overrides": {
+      "cross-spawn@7": "^7.1.1",
+      "effect@3": "^3.22.1",
+      "engine.io@6": "^6.6.13",
+      "mysql2@3": "^3.25.0",
+      "undici@8": "^8.12.2",
+      "ws@7": "^7.5.14",
+      "ws@8": "^8.23.0"
+    }
+  }
 }
