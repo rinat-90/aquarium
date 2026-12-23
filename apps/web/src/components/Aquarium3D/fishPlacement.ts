@@ -1,13 +1,15 @@
-export type SwimmingPosition = { x: number; y: number; z: number };
+import type { SwimArea } from '@aquarium/aquarium-engine';
 
-// The simulation keeps a normal-size fish within about ±3.45 vertically.
-// Stay inside that, or restored fish are all clamped to the surface.
-const RESTORED_MIN_Y = -2.8;
-const RESTORED_MAX_Y = 3.1;
+export type SwimmingPosition = { x: number; y: number; z: number };
 
 // Stable, inexpensive distribution for fish restored with an aquarium.
 // New additions retain the engine's center spawn and welcome animation.
-export function restoredFishPosition(id: string, index: number): SwimmingPosition {
+// They fill the visible water, so none of them starts at the edge of the screen.
+export function restoredFishPosition(
+  id: string,
+  index: number,
+  getSwimArea: (z: number) => SwimArea,
+): SwimmingPosition {
   let hash = 2166136261;
   for (let i = 0; i < id.length; i += 1) {
     hash = Math.imul(hash ^ id.charCodeAt(i), 16777619);
@@ -15,10 +17,15 @@ export function restoredFishPosition(id: string, index: number): SwimmingPositio
   const fraction = (value: number) => (value >>> 0) / 4294967296;
   const angle = index * 2.399963229728653 + fraction(hash) * 0.6;
   const radius = Math.sqrt((index + 0.5) / (index + 1.5));
+  const z = Math.sin(angle) * radius * 3.4;
+  const area = getSwimArea(z);
+  const across = 0.5 + Math.cos(angle) * radius * 0.46;
+  // Golden-ratio steps put neighbors in the list at clearly different heights.
+  const up = 0.04 + ((index * 0.618034 + 0.3 + fraction(hash) * 0.2) % 1) * 0.92;
   return {
-    x: Math.cos(angle) * radius * 5.8,
-    y: RESTORED_MIN_Y + fraction(Math.imul(hash, 1597334677)) * (RESTORED_MAX_Y - RESTORED_MIN_Y),
-    z: Math.sin(angle) * radius * 3.4,
+    x: area.minX + across * (area.maxX - area.minX),
+    y: area.minY + up * (area.maxY - area.minY),
+    z,
   };
 }
 

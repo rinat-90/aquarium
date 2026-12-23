@@ -2,6 +2,13 @@ import type { Fish, Food, Vector3 } from '@aquarium/types';
 
 export type FishSpecies = 'basic' | 'angelfish' | 'guppy' | 'finny';
 
+export type SwimArea = {
+  minX: number;
+  maxX: number;
+  minY: number;
+  maxY: number;
+};
+
 export type AquariumOptions = {
   width: number;
   height: number;
@@ -20,6 +27,9 @@ type FishActivity = {
   idleUntil: number;
   nextIdleAt: number;
 };
+
+/** Space to keep between a fish of size 1 and the edge of the visible water. */
+const VISIBLE_PADDING = { horizontal: 1, vertical: 0.8 };
 
 const FISH_BOUNDS = {
   horizontalPadding: 1.7,
@@ -53,8 +63,45 @@ export class Aquarium {
 
   private options: AquariumOptions;
 
+  private visibleWater: { far: SwimArea; near: SwimArea } | null = null;
+
   constructor(options: AquariumOptions) {
     this.options = options;
+  }
+
+  /**
+   * Keep fish and food inside the water people can see. A camera sees more of
+   * the far glass than of the near glass, so give the area at both.
+   */
+  setVisibleWater(far: SwimArea, near: SwimArea) {
+    this.visibleWater = { far, near };
+  }
+
+  /** Where the middle of a fish may be at this distance from the camera. */
+  getSwimArea(z: number, size = 1): SwimArea {
+    const { width, height, depth } = this.options;
+    const { horizontalPadding, verticalPadding } = this.getFishBounds(size);
+
+    if (!this.visibleWater) {
+      return {
+        minX: -width / 2 + horizontalPadding,
+        maxX: width / 2 - horizontalPadding,
+        minY: -height / 2 + verticalPadding,
+        maxY: height / 2 - verticalPadding,
+      };
+    }
+
+    const { far, near } = this.visibleWater;
+    const nearness = Math.max(0, Math.min(1, z / depth + 0.5));
+    const at = (edge: keyof SwimArea) => far[edge] + (near[edge] - far[edge]) * nearness;
+
+    // On a narrow phone the near water can be tighter than the fish.
+    const inside = (min: number, max: number) =>
+      min <= max ? [min, max] : [(min + max) / 2, (min + max) / 2];
+    const [minX, maxX] = inside(at('minX') + horizontalPadding, at('maxX') - horizontalPadding);
+    const [minY, maxY] = inside(at('minY') + verticalPadding, at('maxY') - verticalPadding);
+
+    return { minX, maxX, minY, maxY };
   }
 
   addFish(fish: Fish) {
@@ -167,11 +214,9 @@ export class Aquarium {
   }
 
   private updateFood(deltaTime: number) {
-    const bottom = this.getFoodBounds().minY;
-
     for (const food of this.food.values()) {
       food.position.y = Math.max(
-        bottom,
+        this.getFoodBounds(food.position.z).minY,
 
         food.position.y - food.sinkSpeed * deltaTime,
       );
@@ -252,13 +297,11 @@ export class Aquarium {
   }
 
   private applyBoundaryAvoidance(fish: Fish, desiredDirection: Vector3): Vector3 {
-    const halfWidth = this.options.width / 2;
-
-    const halfHeight = this.options.height / 2;
-
     const halfDepth = this.options.depth / 2;
 
     const { horizontalPadding, verticalPadding, depthPadding } = this.getFishBounds(fish.size);
+
+    const area = this.getSwimArea(fish.position.z, fish.size);
 
     const marginX = horizontalPadding * 1.2;
 
@@ -274,9 +317,9 @@ export class Aquarium {
      * Start gently steering inward before
      * actually reaching the glass.
      */
-    const rightDistance = halfWidth - fish.position.x;
+    const rightDistance = area.maxX + horizontalPadding - fish.position.x;
 
-    const leftDistance = fish.position.x + halfWidth;
+    const leftDistance = fish.position.x - area.minX + horizontalPadding;
 
     if (rightDistance < marginX) {
       x -= (1 - rightDistance / marginX) * 2.0;
@@ -286,9 +329,9 @@ export class Aquarium {
       x += (1 - leftDistance / marginX) * 2.0;
     }
 
-    const topDistance = halfHeight - fish.position.y;
+    const topDistance = area.maxY + verticalPadding - fish.position.y;
 
-    const bottomDistance = fish.position.y + halfHeight;
+    const bottomDistance = fish.position.y - area.minY + verticalPadding;
 
     if (topDistance < marginY) {
       y -= (1 - topDistance / marginY) * 1.9;
@@ -390,9 +433,11 @@ export class Aquarium {
     const safeSize = Math.max(0.6, Math.min(1.4, size));
 
     return {
-      horizontalPadding: FISH_BOUNDS.horizontalPadding * safeSize,
+      horizontalPadding:
+        (this.visibleWater ? VISIBLE_PADDING.horizontal : FISH_BOUNDS.horizontalPadding) * safeSize,
 
-      verticalPadding: FISH_BOUNDS.verticalPadding * safeSize,
+      verticalPadding:
+        (this.visibleWater ? VISIBLE_PADDING.vertical : FISH_BOUNDS.verticalPadding) * safeSize,
 
       depthPadding: FISH_BOUNDS.depthPadding * safeSize,
     };
@@ -521,15 +566,9 @@ export class Aquarium {
   }
 
   private keepFishInsideAquarium(fish: Fish) {
-    const { horizontalPadding, verticalPadding, depthPadding } = this.getFishBounds(fish.size);
+    const { depthPadding } = this.getFishBounds(fish.size);
 
-    const minX = -this.options.width / 2 + horizontalPadding;
-
-    const maxX = this.options.width / 2 - horizontalPadding;
-
-    const minY = -this.options.height / 2 + verticalPadding;
-
-    const maxY = this.options.height / 2 - verticalPadding;
+    const { minX, maxX, minY, maxY } = this.getSwimArea(fish.position.z, fish.size);
 
     const minZ = -this.options.depth / 2 + depthPadding;
 
@@ -593,13 +632,15 @@ export class Aquarium {
     fish.target = this.createRandomTarget(fish.position, personality, fish.size);
   }
 
-  private getFoodBounds() {
-    /*
-     * Food stays away from the extreme sides
-     * and above the substrate / decoration
-     * zone. This prevents fish from being
-     * asked to chase pellets into rocks.
-     */
+  private getFoodBounds(z: number) {
+    const minZ = -this.options.depth / 2 + 0.65;
+    const maxZ = this.options.depth / 2 - 0.65;
+
+    if (this.visibleWater) {
+      // Pellets rest where even a big fish can reach them.
+      return { ...this.getSwimArea(z, 1.15), minZ, maxZ };
+    }
+
     return {
       minX: -this.options.width / 2 + 1.15,
 
@@ -609,14 +650,14 @@ export class Aquarium {
 
       maxY: this.options.height / 2 - 0.55,
 
-      minZ: -this.options.depth / 2 + 0.65,
+      minZ,
 
-      maxZ: this.options.depth / 2 - 0.65,
+      maxZ,
     };
   }
 
   private getSafeFoodPosition(position: Vector3): Vector3 {
-    const bounds = this.getFoodBounds();
+    const bounds = this.getFoodBounds(position.z);
 
     return {
       x: Math.max(bounds.minX, Math.min(bounds.maxX, position.x)),
@@ -672,52 +713,34 @@ export class Aquarium {
   }
 
   private createRandomPosition(size = 1): Vector3 {
-    const { horizontalPadding, verticalPadding, depthPadding } = this.getFishBounds(size);
-
-    const minX = -this.options.width / 2 + horizontalPadding;
-
-    const maxX = this.options.width / 2 - horizontalPadding;
-
-    const minY = -this.options.height / 2 + verticalPadding;
-
-    const maxY = this.options.height / 2 - verticalPadding;
+    const { depthPadding } = this.getFishBounds(size);
 
     const minZ = -this.options.depth / 2 + depthPadding;
 
     const maxZ = this.options.depth / 2 - depthPadding;
+
+    const z = minZ + Math.random() * (maxZ - minZ);
+
+    const { minX, maxX, minY, maxY } = this.getSwimArea(z, size);
 
     return {
       x: minX + Math.random() * (maxX - minX),
 
       y: minY + Math.random() * (maxY - minY),
 
-      z: minZ + Math.random() * (maxZ - minZ),
+      z,
     };
   }
 
   private createRandomTarget(from?: Vector3, personality?: FishPersonality, size = 1): Vector3 {
-    const { horizontalPadding, verticalPadding, depthPadding } = this.getFishBounds(size);
-
-    const minX = -this.options.width / 2 + horizontalPadding;
-
-    const maxX = this.options.width / 2 - horizontalPadding;
-
-    const minY = -this.options.height / 2 + verticalPadding;
-
-    const maxY = this.options.height / 2 - verticalPadding;
+    const { depthPadding } = this.getFishBounds(size);
 
     const minZ = -this.options.depth / 2 + depthPadding;
 
     const maxZ = this.options.depth / 2 - depthPadding;
 
     if (!from) {
-      return {
-        x: minX + Math.random() * (maxX - minX),
-
-        y: minY + Math.random() * (maxY - minY),
-
-        z: minZ + Math.random() * (maxZ - minZ),
-      };
+      return this.createRandomPosition(size);
     }
 
     /*
@@ -731,22 +754,21 @@ export class Aquarium {
 
     const depthRange = personality?.depthRange ?? 1;
 
+    /*
+     * Give wandering fish meaningful front/back
+     * travel, so they move between foreground and
+     * background instead of hovering in one plane.
+     */
+    const z = Math.max(minZ, Math.min(maxZ, from.z + (Math.random() - 0.5) * 4.8 * depthRange));
+
+    const { minX, maxX, minY, maxY } = this.getSwimArea(z, size);
+
     return {
       x: Math.max(minX, Math.min(maxX, from.x + horizontalDistance * horizontalDirection)),
 
       y: Math.max(minY, Math.min(maxY, from.y + (Math.random() - 0.5) * 2.2 * verticalRange)),
 
-      /*
-       * The illustrated aquarium is visually
-       * much deeper than the original tank.
-       *
-       * Give wandering fish meaningful
-       * front/back travel so they can move
-       * between foreground and background
-       * layers instead of hovering around
-       * one Z plane.
-       */
-      z: Math.max(minZ, Math.min(maxZ, from.z + (Math.random() - 0.5) * 4.8 * depthRange)),
+      z,
     };
   }
 
