@@ -25,3 +25,22 @@
   background: var(--glass);
   color: var(--text);
 }
+.mobile-aquarium-viewer__hint {
+  position: absolute;
+  bottom: max(24px, env(safe-area-inset-bottom));
+  left: 50%;
+  z-index: 10001;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  margin: 0;
+  padding: 12px 18px;
+  transform: translateX(-50%);
+  border: 1px solid var(--glass-line);
+  border-radius: var(--radius-panel);
+  background: var(--glass);
+  color: var(--text);
+  text-align: center;
+  text-wrap: balance;
+  /* A finger on the hint still reaches the water. */
+  pointer-events: none;
+}

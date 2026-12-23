@@ -6,6 +6,7 @@ import { auth } from '../lib/auth.js';
 import { clientIp } from '../lib/client-ip.js';
 import { createCounter } from '../lib/rate-limit.js';
 import { aquariumAppearanceSchema } from '../schemas/aquarium.schema.js';
+import { aquariumTouchSchema } from '../schemas/touch.schema.js';
 import { reportServerError } from '../lib/error-alerts.js';
 
 const FEED_COOLDOWN_MS = 3_000;
@@ -379,6 +380,16 @@ export function initializeSocket(httpServer: HttpServer, webOrigin: string | str
         }
       },
     );
+    // Touches come fast, so there is no database query: only the owner can have
+    // joined this room with a signed-in connection.
+    socket.on('aquarium:touch', (payload: unknown) => {
+      const parsed = aquariumTouchSchema.safeParse(payload);
+      if (!parsed.success || !socket.data.userId) return;
+      const room = aquariumRoom(parsed.data.aquariumId);
+      if (!socket.rooms.has(room)) return;
+      // The sender has already shown it.
+      socket.to(room).emit('aquarium:touch', parsed.data);
+    });
     socket.on('aquarium:leave', (aquariumId: unknown) => {
       if (typeof aquariumId === 'string' && socket.data.userId) {
         void socket.leave(aquariumRoom(aquariumId));
