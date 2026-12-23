@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Link } from 'react-router';
 import '../ui/ui.css';
 import './AuthScreen.css';
 
@@ -9,13 +10,9 @@ export function AuthLayout({ children }: { children: ReactNode }) {
       <div className="auth-view" aria-hidden="true" />
       <div className="auth-side">
         <div className="auth-content">
-          <img
-            className="auth-logo"
-            src="/drawarium-header.webp"
-            alt="Drawarium"
-            width={720}
-            height={195}
-          />
+          <Link className="auth-logo" to="/">
+            <img src="/drawarium-header.webp" alt="Drawarium" width={720} height={195} />
+          </Link>
           {children}
         </div>
       </div>

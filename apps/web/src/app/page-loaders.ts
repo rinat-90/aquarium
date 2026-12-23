@@ -1,4 +1,11 @@
+import { wasSignedIn } from '../lib/signed-in-hint';
+
 // The main pages, kept apart from the router so their code can be fetched early.
+export const loadLandingPage = () =>
+  import('../pages/LandingPage/LandingPage').then((module) => ({
+    default: module.LandingPage,
+  }));
+
 export const loadAquariumsPage = () =>
   import('../pages/AquariumsPage/AquariumsPage').then((module) => ({
     default: module.AquariumsPage,
@@ -19,7 +26,8 @@ const ignoreFailure = () => undefined;
 
 export function pageLoaderFor(pathname: string) {
   const path = pathname.replace(/\/+$/, '');
-  if (path === '' || path === '/aquariums') return loadAquariumsPage;
+  if (path === '') return wasSignedIn() ? loadAquariumsPage : loadLandingPage;
+  if (path === '/aquariums') return loadAquariumsPage;
   if (path === '/fish/create') return loadCreateFishPage;
   if (/^\/aquariums\/[^/]+$/.test(path)) return loadAquariumPage;
   return null;

@@ -7,14 +7,28 @@
     <link rel="apple-touch-icon" href="/icons/finny-192.png" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    <meta name="apple-mobile-web-app-title" content="Finny" />
+    <meta name="apple-mobile-web-app-title" content="Drawarium" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#0c222c" />
     <meta
       name="description"
-      content="Finny — draw your own fish and watch them swim in your family aquarium."
+      content="Draw a fish on paper or on screen and watch it swim in a living aquarium on your TV."
     />
-    <title>Finny — Draw it. Watch it swim.</title>
+    <script>
+      // The picture a visitor sees first. Signed-in people go on to their own aquariums.
+      try {
+        if (location.pathname === '/' && !localStorage.getItem('drawarium-signed-in')) {
+          var picture = document.createElement('link');
+          picture.rel = 'preload';
+          picture.as = 'image';
+          picture.href = '/scenes/sunken-ship.webp';
+          document.head.appendChild(picture);
+        }
+      } catch (error) {
+        // It loads a moment later.
+      }
+    </script>
+    <title>Drawarium: draw a fish, watch it swim</title>
     <script>
       // An old TV browser can fail before the app starts, so this is plain old JavaScript.
       // The app's own reports take over in src/lib/report-error.ts.
