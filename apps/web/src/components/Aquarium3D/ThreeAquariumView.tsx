@@ -84,6 +84,8 @@ export type AquariumPreview = {
   onLastFrame: (canvas: HTMLCanvasElement) => void;
   /** This screen cannot keep the preview moving. */
   onGiveUp: () => void;
+  /** Upper limit for the picture's size. The default suits a card. */
+  maxPixels?: number;
 };
 
 // Show a preview without the fish that are still loading after this long.
@@ -541,7 +543,8 @@ export function ThreeAquariumView({
 
       // A small card may be sharp: it has few pixels anyway.
       const area = Math.max(1, container.clientWidth * container.clientHeight);
-      const sharpest = Math.min(screenRatio, 2, Math.sqrt(PREVIEW_MAX_PIXELS / area));
+      const maxPixels = previewRef.current?.maxPixels ?? PREVIEW_MAX_PIXELS;
+      const sharpest = Math.min(screenRatio, 2, Math.sqrt(maxPixels / area));
       return (sharpest * maxPixelRatio) / GRAPHICS_LEVELS[DEFAULT_GRAPHICS_LEVEL].maxPixelRatio;
     };
 

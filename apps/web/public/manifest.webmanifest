@@ -3,7 +3,7 @@
   "name": "Drawarium",
   "short_name": "Drawarium",
   "description": "Draw your own fish and watch them swim.",
-  "start_url": "/",
+  "start_url": "/aquariums",
   "scope": "/",
   "display": "standalone",
   "background_color": "#0c222c",

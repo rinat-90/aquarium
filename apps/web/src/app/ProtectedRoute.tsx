@@ -1,10 +1,17 @@
+import { useEffect } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router';
 import { authClient } from '../lib/auth-client';
 import { loginPath } from '../lib/safe-redirect';
+import { rememberSignedIn } from '../lib/signed-in-hint';
 
 export function ProtectedRoute() {
   const { pathname, search } = useLocation();
   const { data: session, isPending, error } = authClient.useSession();
+
+  const signedIn = Boolean(session);
+  useEffect(() => {
+    if (!isPending && !error) rememberSignedIn(signedIn);
+  }, [isPending, error, signedIn]);
 
   if (isPending) {
     return <div>Loading aquarium...</div>;

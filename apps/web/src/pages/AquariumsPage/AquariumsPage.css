@@ -98,6 +98,22 @@
   color: var(--muted);
   font-size: 18px;
 }
+.aquariums-welcome__waiting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 20px 32px;
+}
+.aquariums-welcome__waiting img {
+  width: min(100%, 320px);
+  max-height: 240px;
+  object-fit: contain;
+}
+.aquariums-welcome h2 {
+  margin: 44px 0 18px;
+  font-size: 22px;
+  font-weight: 650;
+}
 .aquariums-welcome__actions {
   display: flex;
   flex-wrap: wrap;

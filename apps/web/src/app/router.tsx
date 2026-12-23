@@ -25,6 +25,7 @@ const AuthScreen = lazy(() =>
 );
 import { AppLayout } from '../layout/AppLayout';
 
+const LandingPage = lazy(loadLandingPage);
 const AquariumsPage = lazy(loadAquariumsPage);
 const AquariumPage = lazy(loadAquariumPage);
 const TvAquariumPage = lazy(() =>
@@ -75,6 +76,7 @@ import {
   loadAquariumPage,
   loadAquariumsPage,
   loadCreateFishPage,
+  loadLandingPage,
   preloadPageFor,
 } from './page-loaders';
 import { ProtectedRoute } from './ProtectedRoute';
@@ -105,7 +107,12 @@ preloadPageFor(window.location.pathname);
 const routes: RouteObject[] = [
   {
     path: '/',
-    element: <Navigate to="/aquariums" replace />,
+    // A visitor should see the aquarium first, not the word "Loading".
+    element: (
+      <Suspense fallback={null}>
+        <LandingPage />
+      </Suspense>
+    ),
   },
 
   // Authentication.

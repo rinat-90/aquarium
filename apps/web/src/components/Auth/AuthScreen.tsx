@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router';
 import { authClient } from '../../lib/auth-client';
+import { firstFishName, readFirstFish } from '../../lib/first-fish';
 import { safeRedirect } from '../../lib/safe-redirect';
 import { AuthLayout } from './AuthLayout';
 
@@ -13,6 +14,7 @@ export function AuthScreen() {
 
   const isSignUp = location.pathname === '/signup';
 
+  const [firstFish] = useState(readFirstFish);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -74,7 +76,11 @@ export function AuthScreen() {
   return (
     <AuthLayout>
       <h1>{isSignUp ? 'Create an account' : 'Sign in'}</h1>
-      <p className="auth-lead">Draw a fish and watch it swim in your own aquarium.</p>
+      <p className="auth-lead">
+        {isSignUp && firstFish
+          ? `${firstFishName(firstFish)} will be waiting for you inside.`
+          : 'Draw a fish and watch it swim in your own aquarium.'}
+      </p>
 
       <form onSubmit={handleSubmit}>
         {isSignUp && (

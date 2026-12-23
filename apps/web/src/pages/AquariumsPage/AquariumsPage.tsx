@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router';
 import { aquariumApi, type ApiAquarium } from '../../lib/aquarium-api';
 import { onboardingApi } from '../../lib/onboarding-api';
 import { tvPairingApi } from '../../lib/tv-pairing-api';
+import { firstFishName, readFirstFish } from '../../lib/first-fish';
 import { saveAquariumAppearance } from '../../lib/save-aquarium-appearance';
 import { AQUARIUM_THEMES } from '../../features/aquarium-customization/themeRegistry';
 import { DEFAULT_AQUARIUM_CUSTOMIZATION } from '../../features/aquarium-customization/types';
@@ -13,6 +14,7 @@ import { Icon } from '../../components/ui/Icon';
 import { MakeFishOptions } from '../../components/MakeFish/MakeFishOptions';
 import { Modal } from '../../components/ui/Modal';
 import { AquariumCard } from './AquariumCard';
+import { WaitingFish } from './WaitingFish';
 import { lastUsedFirst } from './lastUsedFirst';
 import { useLiveCard } from './useLiveCard';
 
@@ -31,6 +33,8 @@ export function AquariumsPage() {
   const [completingOnboarding, setCompletingOnboarding] = useState(false);
 
   const [broadcastAquariumIds, setBroadcastAquariumIds] = useState<Set<string>>(new Set());
+
+  const [firstFish] = useState(readFirstFish);
 
   const [createOpen, setCreateOpen] = useState(false);
   const [newAquariumName, setNewAquariumName] = useState('');
@@ -232,6 +236,9 @@ export function AquariumsPage() {
     onboardingCompleted === false &&
     (aquariums.length === 0 || starterAquarium !== null);
 
+  // Drawn on the landing page. It moves into the first, still empty aquarium.
+  const waitingFish = starterAquarium ? firstFish : null;
+
   // The aquarium used last comes first, in the largest window.
   const ordered = lastUsedFirst(aquariums);
   const showGrid = !loading && aquariums.length > 0 && !showWelcome;
@@ -258,13 +265,25 @@ export function AquariumsPage() {
       {showWelcome && (
         <section className="aquariums-welcome">
           <div className="aquariums-welcome__intro">
-            <h1>Draw a fish. Watch it swim.</h1>
-            <p>
-              {starterAquarium
-                ? 'Your aquarium is ready. How do you want to make your first fish?'
-                : 'Start with an aquarium for your fish to live in.'}
-            </p>
+            <h1>
+              {waitingFish
+                ? `${firstFishName(waitingFish)} is ready to move in.`
+                : 'Draw a fish. Watch it swim.'}
+            </h1>
+            {!waitingFish && (
+              <p>
+                {starterAquarium
+                  ? 'Your aquarium is ready. How do you want to make your first fish?'
+                  : 'Start with an aquarium for your fish to live in.'}
+              </p>
+            )}
           </div>
+          {starterAquarium && waitingFish && (
+            <>
+              <WaitingFish fish={waitingFish} aquariumId={starterAquarium.id} />
+              <h2>Or make another fish first</h2>
+            </>
+          )}
           {starterAquarium && <MakeFishOptions aquariumId={starterAquarium.id} />}
           <div className="aquariums-welcome__actions">
             {starterAquarium ? (
