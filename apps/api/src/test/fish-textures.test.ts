@@ -1,5 +1,6 @@
 import Fastify from 'fastify';
 import multipart from '@fastify/multipart';
+import sharp from 'sharp';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { validatorCompiler, serializerCompiler } from 'fastify-type-provider-zod';
@@ -140,6 +141,30 @@ describe('GET fish texture', () => {
     expect(response.headers['cache-control']).toBe('private, no-store');
     expect(response.rawPayload).toEqual(png);
     expect(mocks.readFile).toHaveBeenCalledWith(expect.stringContaining(oldKey));
+  });
+
+  it('sends a small picture when asked, and only to the owner', async () => {
+    const key = '33333333-3333-4333-8333-333333333333.png';
+    mocks.findFirst.mockResolvedValue(ownedFish({ paintKey: key }));
+    mocks.readFile.mockResolvedValue(
+      await sharp({ create: { width: 900, height: 500, channels: 4, background: '#f00' } })
+        .png()
+        .toBuffer(),
+    );
+    const small = await request({ method: 'GET', url: `${url}?size=small` });
+    expect(small.headers['content-type']).toContain('image/webp');
+    expect(small.headers['cache-control']).toBe('private, no-store');
+    expect((await sharp(small.rawPayload).metadata()).width).toBe(480);
+
+    mocks.findFirst.mockResolvedValue(null);
+    expect((await request({ method: 'GET', url: `${url}?size=small` })).statusCode).toBe(404);
+  });
+
+  it('sends the full drawing when a small one cannot be made', async () => {
+    const response = await request({ method: 'GET', url: `${url}?size=small` });
+    expect(response.statusCode).toBe(200);
+    expect(response.headers['content-type']).toContain('image/png');
+    expect(response.rawPayload).toEqual(png);
   });
 
   it('returns 404 when the texture file is missing', async () => {

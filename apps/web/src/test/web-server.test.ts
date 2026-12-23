@@ -6,6 +6,7 @@ import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { compressBuild } from '../../server/compress-build';
 import { createWebServer, isApiRequest } from '../../server/web-server';
 
 let dist: string;
@@ -22,6 +23,8 @@ beforeAll(async () => {
   writeFileSync(join(dist, 'index.html'), '<title>Drawarium</title>');
   writeFileSync(join(dist, 'assets/app-abc.js'), 'app()');
   writeFileSync(join(dist, 'sw.js'), 'worker()');
+  writeFileSync(join(dist, 'assets/big-abc.js'), 'app();'.repeat(1000));
+  await compressBuild(dist);
   api = createServer((req, res) => {
     seen = { url: req.url, headers: req.headers };
     res.end('from api');
@@ -68,6 +71,22 @@ describe('production web server', () => {
     const missing = await fetch(`${base(web)}/assets/gone.js`);
     expect(missing.status).toBe(404);
     expect(missing.headers.get('cache-control')).toBeNull();
+  });
+
+  it('sends compressed files to browsers that accept them', async () => {
+    const url = `${base(web)}/assets/big-abc.js`;
+    for (const encoding of ['br', 'gzip']) {
+      const response = await fetch(url, { headers: { 'accept-encoding': encoding } });
+      expect(response.headers.get('content-encoding')).toBe(encoding);
+      expect(response.headers.get('content-type')).toContain('javascript');
+      expect(response.headers.get('cache-control')).toContain('immutable');
+      expect(response.headers.get('vary')).toContain('Accept-Encoding');
+      expect(Number(response.headers.get('content-length'))).toBeLessThan(500);
+      expect(await response.text()).toHaveLength(6000);
+    }
+    const plain = await fetch(url, { headers: { 'accept-encoding': 'identity' } });
+    expect(plain.headers.get('content-encoding')).toBeNull();
+    expect(await plain.text()).toHaveLength(6000);
   });
 
   it('tells the API the address from the edge, not the one a visitor claims', async () => {

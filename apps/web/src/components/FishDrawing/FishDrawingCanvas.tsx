@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type PointerEvent } from 'react';
 
 import { cropDrawing } from '@aquarium/drawing';
 import {
@@ -21,7 +21,9 @@ import { ArtistField } from '../ArtistField/ArtistField';
 import { Button } from '../ui/Button';
 import { ConfirmModal } from '../ui/ConfirmModal';
 import { ModelSprite } from '../AquariumWindow/FishSprite';
-import { Fish3DPreview } from '../Fish3D/Fish3DPreview';
+import { loadFish3DPreview } from '../Fish3D/load-fish-3d-preview';
+
+const Fish3DPreview = lazy(loadFish3DPreview);
 
 export type FishCreation =
   | {
@@ -921,18 +923,20 @@ export function FishDrawingCanvas({
             </div>
           ) : (
             <div className="fish-editor__3d-stage">
-              <Fish3DPreview
-                key={fishSpecies}
-                species={fishSpecies}
-                bodyColor={bodyColor}
-                finColor={finColor}
-                size={fishSize}
-                height={540}
-                onPaintChange={(image) => {
-                  setPaintImage(image);
-                  if (image) onStarted3D?.();
-                }}
-              />
+              <Suspense fallback={<div style={{ height: 540 }} />}>
+                <Fish3DPreview
+                  key={fishSpecies}
+                  species={fishSpecies}
+                  bodyColor={bodyColor}
+                  finColor={finColor}
+                  size={fishSize}
+                  height={540}
+                  onPaintChange={(image) => {
+                    setPaintImage(image);
+                    if (image) onStarted3D?.();
+                  }}
+                />
+              </Suspense>
             </div>
           )}
         </section>

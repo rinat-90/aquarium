@@ -12,8 +12,12 @@ import {
   saveTexture,
   TEXTURE_KEY_PATTERN,
 } from '../lib/texture-storage.js';
+import { smallTexture } from '../lib/small-texture.js';
 
 import { randomUUID } from 'node:crypto';
+import { z } from 'zod';
+
+const textureQuerySchema = z.object({ size: z.literal('small').optional() });
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
 
@@ -28,6 +32,7 @@ export async function fishTextureRoutes(app: FastifyInstance) {
     {
       schema: {
         params: fishIdParamsSchema,
+        querystring: textureQuerySchema,
       },
     },
     async (request, reply) => {
@@ -70,7 +75,20 @@ export async function fishTextureRoutes(app: FastifyInstance) {
         });
       }
 
-      const buffer = await readTexture(fish.paintKey);
+      const { paintKey } = fish;
+      reply.header('Cache-Control', 'private, no-store');
+
+      if (request.query.size === 'small') {
+        try {
+          const small = await smallTexture(paintKey, () => readTexture(paintKey));
+          if (small) return reply.type('image/webp').send(small);
+        } catch (error) {
+          // The full drawing below still works.
+          request.log.warn({ err: error }, 'Could not make a small fish texture');
+        }
+      }
+
+      const buffer = await readTexture(paintKey);
 
       if (!buffer) {
         return reply.code(404).send({
@@ -78,7 +96,7 @@ export async function fishTextureRoutes(app: FastifyInstance) {
         });
       }
 
-      return reply.type('image/png').header('Cache-Control', 'private, no-store').send(buffer);
+      return reply.type('image/png').send(buffer);
     },
   );
 

@@ -11,10 +11,14 @@ import { AQUARIUM_CAPACITY, createFish } from '../../lib/create-fish';
 import { useUnsavedChanges } from '../../hooks/useUnsavedChanges';
 import { finishFirstFish } from '../../lib/finish-first-fish';
 
+import { loadFish3DPreview } from '../../components/Fish3D/load-fish-3d-preview';
 import { Icon } from '../../components/ui/Icon';
 import { FishEditorSkeleton } from '../../components/skeletons/PageSkeletons';
 import '../../components/ui/ui.css';
 import '../DrawFishPage/DrawFishPage.css';
+
+// This page always needs it, so fetch it together with the page.
+void loadFish3DPreview().catch(() => undefined);
 
 export function CustomizeFishPage() {
   const navigate = useNavigate();

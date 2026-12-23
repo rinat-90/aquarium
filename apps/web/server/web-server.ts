@@ -34,6 +34,9 @@ export function createWebServer({ dist, apiTarget, proxySecret }: WebServerOptio
     etag: true,
     // Every page is index.html. A missing file is a 404, never index.html.
     single: true,
+    // The build leaves a compressed copy beside each file. See compress-build.ts.
+    brotli: true,
+    gzip: true,
     setHeaders: (res, path) => res.setHeader('Cache-Control', cacheControlFor(path)),
   });
 

@@ -132,6 +132,16 @@ export const aquariumApi = {
     }),
 };
 
+async function downloadTexture(path: string): Promise<Blob> {
+  const response = await fetch(`${API_URL}${path}`, { credentials: 'include' });
+
+  if (!response.ok) {
+    throw new Error(`Failed to load fish texture (${response.status})`);
+  }
+
+  return response.blob();
+}
+
 // Fish API
 export const fishApi = {
   list: () => apiFetch<ApiFish[]>('/fish'),
@@ -170,16 +180,9 @@ export const fishApi = {
     });
   },
 
-  getTexture: async (id: string): Promise<Blob> => {
-    const response = await fetch(`${API_URL}/fish/${encodeURIComponent(id)}/texture`, {
-      method: 'GET',
-      credentials: 'include',
-    });
+  getTexture: (id: string) => downloadTexture(`/fish/${encodeURIComponent(id)}/texture`),
 
-    if (!response.ok) {
-      throw new Error(`Failed to load fish texture (${response.status})`);
-    }
-
-    return response.blob();
-  },
+  /** For a fish shown small, such as on a card. */
+  getSmallTexture: (id: string) =>
+    downloadTexture(`/fish/${encodeURIComponent(id)}/texture?size=small`),
 };
