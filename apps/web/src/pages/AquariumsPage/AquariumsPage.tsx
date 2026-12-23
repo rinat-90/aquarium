@@ -205,7 +205,7 @@ export function AquariumsPage() {
         if (!cancelled) setOnboardingCompleted(true);
       })
       .catch((err: unknown) => {
-        if (!cancelled) console.error('Could not complete Finny onboarding:', err);
+        if (!cancelled) console.error('Could not complete Drawarium onboarding:', err);
       });
     return () => {
       cancelled = true;
@@ -304,7 +304,7 @@ export function AquariumsPage() {
             <img src="/finny-icon.png" alt="" className="finny-welcome__mascot" />
             <div>
               <span className="finny-welcome__eyebrow">YOUR UNDERWATER ADVENTURE STARTS HERE</span>
-              <h2 id="finny-welcome-title">Welcome to Finny!</h2>
+              <h2 id="finny-welcome-title">Welcome to Drawarium!</h2>
               <p>Draw it. Watch it swim. Let's bring your underwater world to life!</p>
             </div>
           </div>

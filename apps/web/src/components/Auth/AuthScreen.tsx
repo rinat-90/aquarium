@@ -92,7 +92,7 @@ export function AuthScreen() {
 
       <div className="auth-container">
         <header className="auth-brand">
-          <img className="finny-auth-wordmark" src="/finny-header.png" alt="Finny" />
+          <img className="finny-auth-wordmark" src="/finny-header.png" alt="Drawarium" />
           <p>Draw it. Watch it swim.</p>
         </header>
 

@@ -51,6 +51,7 @@ export function EditAquariumPage() {
   const [savedAppearance, setSavedAppearance] = useState<AquariumCustomization>(
     DEFAULT_AQUARIUM_CUSTOMIZATION,
   );
+  const savedAppearanceRef = useRef<AquariumCustomization>(DEFAULT_AQUARIUM_CUSTOMIZATION);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saveSuccess, setSaveSuccess] = useState(false);
@@ -155,6 +156,7 @@ export function EditAquariumPage() {
     setSaveSuccess(false);
     try {
       await saveAquariumAppearance(id, appearance);
+      savedAppearanceRef.current = appearance;
       setSavedAppearance(appearance);
       setSaveSuccess(true);
     } catch (err) {
@@ -186,6 +188,7 @@ export function EditAquariumPage() {
           setNameDraft(result.name);
           const initial = { ...DEFAULT_AQUARIUM_CUSTOMIZATION, ...(result.appearance ?? {}) };
           setAppearance(initial);
+          savedAppearanceRef.current = initial;
           setSavedAppearance(initial);
           setError(null);
         }
@@ -199,6 +202,30 @@ export function EditAquariumPage() {
     return () => {
       active = false;
     };
+  }, [id]);
+
+  // Refresh the editor when another client saves this aquarium.
+  // Keep local unsaved edits instead of silently discarding them.
+  useEffect(() => {
+    if (!id) return;
+    let active = true;
+    const changed = (event: { aquariumId: string }) => {
+      if (event.aquariumId !== id) return;
+      void aquariumApi.get(id).then((updated) => {
+        if (!active) return;
+        setAquarium(updated);
+        setAppearance((current) => {
+          // Preserve edits if the user has made changes since the last save.
+          if (JSON.stringify(current) !== JSON.stringify(savedAppearanceRef.current)) return current;
+          return { ...DEFAULT_AQUARIUM_CUSTOMIZATION, ...(updated.appearance ?? {}) };
+        });
+        const next = { ...DEFAULT_AQUARIUM_CUSTOMIZATION, ...(updated.appearance ?? {}) };
+        savedAppearanceRef.current = next;
+        setSavedAppearance(next);
+      }).catch((error) => console.warn('[Aquarium editor] Refresh failed', error));
+    };
+    socket.on('aquarium:changed', changed);
+    return () => { active = false; socket.off('aquarium:changed', changed); };
   }, [id]);
 
   const themeId =

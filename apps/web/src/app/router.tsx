@@ -54,6 +54,12 @@ const CreateFishPage = lazy(() =>
 const ScanFishPage = lazy(() =>
   import('../pages/ScanFishPage/ScanFishPage').then((module) => ({ default: module.ScanFishPage })),
 );
+const NativeDrawFishPage = lazy(() =>
+  import('../pages/DrawFishPage/NativeDrawFishPage').then((module) => ({
+    default: module.NativeDrawFishPage,
+  })),
+);
+
 const DrawFishPage = lazy(() =>
   import('../pages/DrawFishPage/DrawFishPage').then((module) => ({ default: module.DrawFishPage })),
 );
@@ -71,6 +77,7 @@ const TvManagerPage = lazy(() =>
   })),
 );
 
+const NativeAquariumPreview = lazy(() => import('../pages/NativeAquariumPreview/NativeAquariumPreview').then(m => ({ default: m.NativeAquariumPreview })));
 import { ProtectedRoute } from './ProtectedRoute';
 
 // A page-specific boundary keeps a failed or slow chunk from blanking the app.
@@ -118,6 +125,9 @@ export const router = createBrowserRouter([
     path: '/verify-email',
     element: lazyPage(<VerifyEmailPage />),
   },
+
+  // Isolated renderer: receives aquarium data only from the native app, never fetches private API data.
+  { path: '/native-preview', element: lazyPage(<NativeAquariumPreview />) },
 
   // Public TV routes.
   // TVs don't need a Better Auth session.
@@ -178,6 +188,10 @@ export const router = createBrowserRouter([
       },
 
       // Full-screen fish creation editors.
+      {
+        path: '/native/draw-fish',
+        element: lazyPage(<NativeDrawFishPage />),
+      },
       {
         path: '/fish/create/draw',
         element: lazyPage(<DrawFishPage />),

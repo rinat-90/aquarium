@@ -124,11 +124,12 @@ export function AquariumPage() {
     });
   };
 
-  // Hydrate only when switching aquariums; avoid overwriting live edits
-  // when another request refreshes the current aquarium.
+  // Sync persisted appearance from Expo/other clients. Do not overwrite
+  // unsaved edits while the local appearance drawer is open.
   useEffect(() => {
     if (!aquarium) return;
-    if (hydratedAppearanceId.current === aquarium.id) return;
+    const switched = hydratedAppearanceId.current !== aquarium.id;
+    if (!switched && appearanceOpen) return;
     hydratedAppearanceId.current = aquarium.id;
     const hydrated = {
       ...DEFAULT_AQUARIUM_CUSTOMIZATION,
@@ -136,9 +137,11 @@ export function AquariumPage() {
     };
     lastSavedAppearanceRef.current = hydrated;
     setAppearance(hydrated);
-    setAppearanceSaveError(null);
-    setAppearanceOpen(false);
-  }, [aquarium]);
+    if (switched) {
+      setAppearanceSaveError(null);
+      setAppearanceOpen(false);
+    }
+  }, [aquarium, appearanceOpen]);
 
   const handleSaveAppearance = async () => {
     if (!aquarium?.id || appearanceSaving) return;
