@@ -53,6 +53,7 @@ describe('reporting errors', () => {
       new TypeError('Load failed'),
       new DOMException('no camera', 'NotAllowedError'),
       Object.assign(new Error('Not found'), { status: 404 }),
+      new Error('Failed to load fish texture (404)'),
       extension,
     ]) {
       expect(isWorthReporting(error)).toBe(false);

@@ -19,6 +19,8 @@ export function isWorthReporting(error: Error): boolean {
   if (/^(Failed to fetch|Load failed|NetworkError\b.*|Script error\.?)$/.test(error.message)) {
     return false;
   }
+  // The same for errors that carry the status in their text, such as a missing drawing.
+  if (/\(\d{3}\)$/.test(error.message)) return false;
   if (error.message.startsWith('ResizeObserver loop')) return false;
   // Browser extensions run inside the page, but are not our code.
   return !/\b[a-z-]+-extension:\/\//.test(error.stack ?? '');
