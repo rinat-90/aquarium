@@ -1,5 +1,6 @@
 import { fishApi } from './aquarium-api';
 import { fishName } from './fish-name';
+import { rememberArtist } from './recent-artists';
 import { reportError } from './report-error';
 import type { FishCreation } from '../components/FishDrawing/FishDrawingCanvas';
 
@@ -21,6 +22,8 @@ export async function createFish(
   existingFishCount: number,
 ) {
   let createdId: string | null = null;
+  const artist = creation.artist?.trim();
+  rememberArtist(artist);
 
   try {
     const created = await fishApi.create({
@@ -33,6 +36,7 @@ export async function createFish(
 
       size: creation.size,
       aquariumId,
+      ...(artist && { artist }),
 
       // Persist the selected orientation for drawn fish.
       // Existing drawings without this property still work.

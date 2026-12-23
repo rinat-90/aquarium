@@ -11,6 +11,7 @@ import { Icon } from '../ui/Icon';
 import { Select } from '../ui/Select';
 import { FishListThumbnail } from './FishListThumbnail';
 
+import { fishCredit } from '../../lib/fish-credit';
 import { FISH_NAME_MAX_LENGTH } from '../../lib/fish-name';
 import './FishPanel.css';
 
@@ -21,7 +22,7 @@ type FishPanelProps = {
   onSelectFish: (id: string | null) => void;
   onClose: () => void;
   onAddFish: () => void;
-  onRename: (id: string, name: string) => Promise<void>;
+  onUpdate: (id: string, changes: { name: string } | { artist: string | null }) => Promise<void>;
   onRelease: (id: string) => Promise<void>;
   onMove: (id: string, aquariumId: string) => Promise<void>;
   aquariums: ApiAquarium[];
@@ -29,7 +30,7 @@ type FishPanelProps = {
 };
 
 function getFishType(fish: CreatedFish): string {
-  if (fish.type === 'drawn') return fish.fromGuest ? 'Drawn by a guest' : 'Hand-drawn';
+  if (fish.type === 'drawn') return fishCredit(fish) ?? 'Hand-drawn';
 
   return FISH_SPECIES[toFishSpecies(fish.model)].name;
 }
@@ -63,12 +64,51 @@ function FishPreview({ fish, large = false }: { fish: CreatedFish; large?: boole
   );
 }
 
+type NameFieldProps = {
+  label: string;
+  value: string;
+  required?: boolean;
+  busy: boolean;
+  onSave: (value: string) => void;
+};
+
+/** A saved name. The button appears once there is something to save. */
+function NameField({ label, value, required = false, busy, onSave }: NameFieldProps) {
+  const id = useId();
+  const [text, setText] = useState(value);
+  const typed = text.trim();
+  const canSave = typed !== value && (typed !== '' || !required) && !busy;
+
+  return (
+    <section className="fish-panel__section">
+      <label className="ui-label" htmlFor={id}>
+        {label}
+      </label>
+      <div className="fish-panel__field">
+        <input
+          id={id}
+          className="ui-input"
+          value={text}
+          maxLength={FISH_NAME_MAX_LENGTH}
+          autoComplete="off"
+          disabled={busy}
+          onChange={(event) => setText(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' && canSave) onSave(typed);
+          }}
+        />
+        {canSave && <Button onClick={() => onSave(typed)}>Save</Button>}
+      </div>
+    </section>
+  );
+}
+
 type FishDetailsProps = {
   fish: CreatedFish;
   aquariums: ApiAquarium[];
   currentAquariumId: string;
   onBack: () => void;
-  onRename: FishPanelProps['onRename'];
+  onUpdate: FishPanelProps['onUpdate'];
   onMove: FishPanelProps['onMove'];
   onRelease: FishPanelProps['onRelease'];
 };
@@ -78,11 +118,10 @@ function FishDetails({
   aquariums,
   currentAquariumId,
   onBack,
-  onRename,
+  onUpdate,
   onMove,
   onRelease,
 }: FishDetailsProps) {
-  const [name, setName] = useState(fish.name);
   const [destinationId, setDestinationId] = useState('');
   const [confirmingRelease, setConfirmingRelease] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -91,11 +130,10 @@ function FishDetails({
   const destinations = aquariums.filter((aquarium) => aquarium.id !== currentAquariumId);
 
   useEffect(() => {
-    setName(fish.name);
     setDestinationId('');
     setConfirmingRelease(false);
     setError(null);
-  }, [fish.id, fish.name, currentAquariumId]);
+  }, [fish.id, currentAquariumId]);
 
   const createdDate = new Date(fish.createdAt);
 
@@ -107,20 +145,14 @@ function FishDetails({
         year: 'numeric',
       });
 
-  const trimmedName = name.trim();
-
-  const canSaveName = trimmedName.length > 0 && trimmedName !== fish.name && !busy;
-
-  async function handleRename() {
-    if (!canSaveName) return;
-
+  async function save(changes: Parameters<typeof onUpdate>[1]) {
     setBusy(true);
     setError(null);
 
     try {
-      await onRename(fish.id, trimmedName);
+      await onUpdate(fish.id, changes);
     } catch (error) {
-      setError(error instanceof Error ? error.message : 'Failed to rename fish.');
+      setError(error instanceof Error ? error.message : "The change wasn't saved. Try again.");
     } finally {
       setBusy(false);
     }
@@ -150,27 +182,21 @@ function FishDetails({
         {formattedDate && `, made ${formattedDate}`}
       </p>
 
-      <section className="fish-panel__section">
-        <label className="ui-label" htmlFor="fish-panel-name">
-          Name
-        </label>
-        <div className="fish-panel__field">
-          <input
-            id="fish-panel-name"
-            className="ui-input"
-            value={name}
-            maxLength={FISH_NAME_MAX_LENGTH}
-            disabled={busy}
-            onChange={(event) => setName(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') {
-                void handleRename();
-              }
-            }}
-          />
-          {canSaveName && <Button onClick={() => void handleRename()}>Save</Button>}
-        </div>
-      </section>
+      <NameField
+        key={`name-${fish.name}`}
+        label="Name"
+        value={fish.name}
+        required
+        busy={busy}
+        onSave={(name) => void save({ name })}
+      />
+      <NameField
+        key={`artist-${fish.artist ?? ''}`}
+        label="Artist"
+        value={fish.artist ?? ''}
+        busy={busy}
+        onSave={(artist) => void save({ artist: artist || null })}
+      />
 
       {destinations.length > 0 && (
         <section className="fish-panel__section">
@@ -234,7 +260,7 @@ export function FishPanel({
   onSelectFish,
   onClose,
   onAddFish,
-  onRename,
+  onUpdate,
   onRelease,
   onMove,
   aquariums,
@@ -348,7 +374,7 @@ export function FishPanel({
               aquariums={aquariums}
               currentAquariumId={currentAquariumId}
               onBack={() => onSelectFish(null)}
-              onRename={onRename}
+              onUpdate={onUpdate}
               onMove={onMove}
               onRelease={onRelease}
             />

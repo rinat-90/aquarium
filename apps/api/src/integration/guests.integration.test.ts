@@ -169,6 +169,20 @@ describe('a fish from a guest', () => {
     expect(mocks.notify).toHaveBeenCalledWith(home);
   });
 
+  it('can say who drew it, which other guests do not see', async () => {
+    const code = await letGuestsIn();
+    expect((await addFish(code, { artist: ' Anya ' })).statusCode).toBe(201);
+    expect((await addFish(code, { artist: ' ' })).statusCode).toBe(201);
+    expect((await addFish(code, { artist: 'x'.repeat(31) })).statusCode).toBe(400);
+    const artists = await prisma.fish.findMany({
+      where: { ownerId },
+      orderBy: { createdAt: 'asc' },
+      select: { artist: true },
+    });
+    expect(artists).toEqual([{ artist: 'Anya' }, { artist: null }]);
+    expect((await look(code)).body).not.toContain('Anya');
+  });
+
   it('cannot be huge, nameless or something other than a small picture', async () => {
     const code = await letGuestsIn();
     expect((await addFish(code, { size: '5' })).statusCode).toBe(400);

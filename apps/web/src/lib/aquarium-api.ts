@@ -17,6 +17,8 @@ export type ApiFish = {
   headDirection: 'left' | 'right' | null;
   /** Drawn by someone who scanned the guest code. */
   fromGuest: boolean;
+  /** Who made it. Null when nobody said. */
+  artist: string | null;
   ownerId: string;
   aquariumId: string | null;
   createdAt: string;
@@ -46,6 +48,7 @@ export type CreateFishInput = {
   finColor: string;
   size: number;
   aquariumId?: string;
+  artist?: string;
   headDirection?: 'left' | 'right';
 };
 
@@ -55,6 +58,7 @@ export type UpdateFishInput = Partial<{
   finColor: string;
   size: number;
   aquariumId: string | null;
+  artist: string | null;
   headDirection: 'left' | 'right';
 }>;
 

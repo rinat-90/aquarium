@@ -27,6 +27,7 @@ import { toFishSpecies } from '../../config/fishSpecies';
 import type { CreatedFish } from '../../types/fish.ts';
 import type { AquariumTouch, AquariumViewHandle } from '../../types/aquarium-touch';
 
+import { createFishIntroductions, planShot } from './fishIntroduction';
 import { isNewSinceLastVisit, restoredFishPosition, type SwimmingPosition } from './fishPlacement';
 
 import {
@@ -61,6 +62,13 @@ type ThreeAquariumViewProps = {
 
   /** Selects a touched fish. Without it, the fish reacts to the touch instead. */
   onFishSelect?: (fish: CreatedFish) => void;
+  /**
+   * The aquarium that createdFish belongs to, or null while its fish load.
+   * Fish that come later are new, even in an aquarium that was empty.
+   */
+  aquariumId?: string | null;
+  /** Says which new fish is at the glass now, and null when it leaves. */
+  onIntroduction?: (fish: CreatedFish | null) => void;
   /** Disable touching fish and water on display-only screens. */
   interactive?: boolean;
   /** Show renderer performance statistics. */
@@ -90,25 +98,20 @@ export type AquariumPreview = {
 const PREVIEW_FISH_WAIT_SECONDS = 2;
 const PREVIEW_MAX_PIXELS = 1_000_000;
 
-type FishWelcome = { startedAt: number };
-
-const WELCOME_DURATION_MS = 4600;
-const WELCOME_FRONT_Z = 4.1;
-
 // Fish are small on a phone and move, so a finger may miss by this much.
 const FINGER_RADIUS_PX = 44;
 const PELLETS_PER_TOUCH = 3;
 const TOUCH_RINGS = 6;
-// One short-lived Points draw call per arriving fish; no persistent particles on TV.
+// One short-lived Points draw call per touch; no persistent particles on TV.
 const SPARKLE_DURATION_MS = 1350;
 const SPARKLE_COUNT = 14;
-type WelcomeSparkles = {
+type TouchSparkles = {
   points: THREE.Points<THREE.BufferGeometry, THREE.PointsMaterial>;
   startedAt: number;
   offsets: Float32Array;
 };
 
-function makeWelcomeSparkles(startedAt: number): WelcomeSparkles {
+function makeTouchSparkles(startedAt: number): TouchSparkles {
   const positions = new Float32Array(SPARKLE_COUNT * 3);
   const offsets = new Float32Array(SPARKLE_COUNT * 3);
   for (let i = 0; i < SPARKLE_COUNT; i++) {
@@ -132,11 +135,14 @@ function makeWelcomeSparkles(startedAt: number): WelcomeSparkles {
   return { points: new THREE.Points(geometry, material), startedAt, offsets };
 }
 
-function disposeWelcomeSparkles(scene: THREE.Scene | null, effect: WelcomeSparkles) {
+function disposeTouchSparkles(scene: THREE.Scene | null, effect: TouchSparkles) {
   scene?.remove(effect.points);
   effect.points.geometry.dispose();
   effect.points.material.dispose();
 }
+
+// A fish that is chased or dropped in still beats its tail like a fish.
+const MAX_SPEED_RATIO = 3;
 
 function easeInOut(t: number): number {
   return t * t * (3 - 2 * t);
@@ -149,9 +155,15 @@ const previousSwimmingPositions = new Map<string, SwimmingPosition>();
 type RenderedFish = {
   view: ThreeFish | ThreeModelFish;
   kind: 'drawn' | '3d';
+  /** The drawing or paint it shows. */
+  picture: string | undefined;
   /** Runs faster while the fish swims faster. */
   swimClock: number;
+  /** Nose up or down, in radians. */
+  tilt: number;
 };
+
+const pictureOf = (fish: CreatedFish) => (fish.type === 'drawn' ? fish.image : fish.paintImage);
 
 export function ThreeAquariumView({
   createdFish,
@@ -161,6 +173,8 @@ export function ThreeAquariumView({
   ref,
   onTouch,
   onFishSelect,
+  aquariumId,
+  onIntroduction,
   interactive = true,
   showDebugStats = import.meta.env.DEV,
   embedded = false,
@@ -216,9 +230,17 @@ export function ThreeAquariumView({
   // Saved fish can arrive after the first render (API hydration). Treat the
   // first populated snapshot as restored rather than newly added.
   const initialFishSnapshotCapturedRef = useRef(createdFish.length > 0);
-  const welcomeRef = useRef(new Map<string, FishWelcome>());
-  const welcomedIdsRef = useRef(new Set<string>());
-  const sparklesRef = useRef(new Map<string, WelcomeSparkles>());
+  const residentsOfRef = useRef<string | null>(null);
+  const onIntroductionRef = useRef(onIntroduction);
+  onIntroductionRef.current = onIntroduction;
+  const introductionsRef = useRef<ReturnType<typeof createFishIntroductions>>(null);
+  introductionsRef.current ??= createFishIntroductions((id) => {
+    onIntroductionRef.current?.(createdFishRef.current.find((fish) => fish.id === id) ?? null);
+  });
+  const introductions = introductionsRef.current;
+  /** New fish whose drawing still loads. */
+  const arrivingFishRef = useRef(new Set<string>());
+  const sparklesRef = useRef(new Map<string, TouchSparkles>());
 
   const onFishSelectRef = useRef(onFishSelect);
   onFishSelectRef.current = onFishSelect;
@@ -255,13 +277,12 @@ export function ThreeAquariumView({
       threeFishRef.current.delete(id);
     }
 
-    welcomeRef.current.delete(id);
+    introductions.remove(id);
     const sparkles = sparklesRef.current.get(id);
     if (sparkles) {
-      disposeWelcomeSparkles(sceneRef.current, sparkles);
+      disposeTouchSparkles(sceneRef.current, sparkles);
       sparklesRef.current.delete(id);
     }
-    welcomedIdsRef.current.delete(id);
     // Remove the fish from the swimming simulation too.
     aquariumRef.current?.removeFish(id);
   };
@@ -278,7 +299,10 @@ export function ThreeAquariumView({
       return;
     }
 
-    if (threeFishRef.current.has(created.id)) {
+    // Paint is uploaded after the fish itself, so a fish can get its picture later.
+    const shown = threeFishRef.current.get(created.id);
+    const picture = pictureOf(created);
+    if (shown ? shown.picture === picture : created.type === 'drawn' && !picture) {
       return;
     }
 
@@ -302,12 +326,28 @@ export function ThreeAquariumView({
     const species =
       model === 'angelfish' || model === 'guppy' || model === 'finny' ? model : 'basic';
 
-    const fish = aquarium.createFish(created.id, created.size, species);
+    const fish =
+      (shown && aquarium.getFish().find((item) => item.id === created.id)) ??
+      aquarium.createFish(created.id, created.size, species);
+
+    // Fish that were here before do not make an entrance again.
+    const isNew =
+      !shown &&
+      !isPreview &&
+      (!initialFishIdsRef.current.has(created.id) ||
+        isNewSinceLastVisit(
+          created.id,
+          createdFishRef.current.map((item) => item.id),
+          previousSwimmingPositions,
+        ));
+    if (isNew) arrivingFishRef.current.add(created.id);
 
     // Restore existing fish across the tank instead of stacking them at center.
     // Only genuinely new additions use the default center spawn.
     const previousPosition = previousSwimmingPositions.get(created.id);
-    if (previousPosition) {
+    if (shown) {
+      // Only its picture changes.
+    } else if (previousPosition) {
       // Returning from the fish creator: resume each existing fish where it was.
       fish.position.x = previousPosition.x;
       fish.position.y = previousPosition.y;
@@ -378,16 +418,14 @@ export function ThreeAquariumView({
         return;
       }
 
-      /*
-       * Another async load may already
-       * have finished for this fish.
-       */
-      if (threeFishRef.current.has(created.id)) {
-        view.destroy();
-        return;
+      if (shown) {
+        scene.remove(shown.view.group);
+        shown.view.destroy();
+        view.group.position.copy(shown.view.group.position);
+        view.group.visible = shown.view.group.visible;
+      } else {
+        view.group.position.set(fish.position.x, fish.position.y, fish.position.z);
       }
-
-      view.group.position.set(fish.position.x, fish.position.y, fish.position.z);
 
       /*
        * Store the app fish ID on the
@@ -407,31 +445,19 @@ export function ThreeAquariumView({
       threeFishRef.current.set(created.id, {
         view,
         kind: created.type,
-        swimClock: 0,
+        picture,
+        swimClock: shown?.swimClock ?? 0,
+        tilt: shown?.tilt ?? 0,
       });
 
-      // Trigger only for a newly received drawing, never for persisted fish
-      // loaded on TV startup or after navigating back to this page.
-      if (
-        created.type === 'drawn' &&
-        (!initialFishIdsRef.current.has(created.id) ||
-          isNewSinceLastVisit(
-            created.id,
-            createdFishRef.current.map((item) => item.id),
-            previousSwimmingPositions,
-          )) &&
-        !welcomedIdsRef.current.has(created.id)
-      ) {
-        welcomedIdsRef.current.add(created.id);
-        const startedAt = performance.now();
-        welcomeRef.current.set(created.id, { startedAt });
-        const sparkles = makeWelcomeSparkles(startedAt);
-        sparkles.points.position.copy(view.group.position);
-        scene.add(sparkles.points);
-        sparklesRef.current.set(created.id, sparkles);
+      arrivingFishRef.current.delete(created.id);
+      if (isNew && introductions.add(created.id)) {
+        // Out of sight until its turn.
+        view.group.visible = false;
       }
     } catch (error) {
-      aquarium.removeFish(created.id);
+      // A fish that is already swimming keeps its old look.
+      if (!shown) aquarium.removeFish(created.id);
 
       console.error('Failed to create 3D fish:', error);
       reportError(error);
@@ -445,6 +471,9 @@ export function ThreeAquariumView({
        */
       if (aquariumRef.current === aquarium) {
         loadingFishRef.current.delete(created.id);
+        // The picture may have changed again in the meantime.
+        const latest = createdFishRef.current.find((item) => item.id === created.id);
+        if (latest && pictureOf(latest) !== picture) void addCreatedFish(latest);
       }
     }
   };
@@ -452,7 +481,14 @@ export function ThreeAquariumView({
   useEffect(() => {
     createdFishRef.current = createdFish;
 
-    if (!initialFishSnapshotCapturedRef.current && createdFish.length > 0) {
+    if (aquariumId !== undefined) {
+      // Everybody who is here when the aquarium opens lives here already.
+      if (aquariumId !== residentsOfRef.current) {
+        residentsOfRef.current = aquariumId;
+        initialFishIdsRef.current = new Set(createdFish.map((fish) => fish.id));
+      }
+      initialFishSnapshotCapturedRef.current = true;
+    } else if (!initialFishSnapshotCapturedRef.current && createdFish.length > 0) {
       for (const fish of createdFish) initialFishIdsRef.current.add(fish.id);
       initialFishSnapshotCapturedRef.current = true;
     }
@@ -480,7 +516,7 @@ export function ThreeAquariumView({
     for (const created of createdFish) {
       void addCreatedFish(created);
     }
-  }, [createdFish]);
+  }, [createdFish, aquariumId]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -834,8 +870,8 @@ export function ThreeAquariumView({
 
     const showSparkles = (key: string, position: THREE.Vector3) => {
       const previous = sparklesRef.current.get(key);
-      if (previous) disposeWelcomeSparkles(scene, previous);
-      const sparkles = makeWelcomeSparkles(performance.now());
+      if (previous) disposeTouchSparkles(scene, previous);
+      const sparkles = makeTouchSparkles(performance.now());
       sparkles.points.position.copy(position);
       scene.add(sparkles.points);
       sparklesRef.current.set(key, sparkles);
@@ -847,7 +883,7 @@ export function ThreeAquariumView({
     const showTouch = (touch: AquariumTouch) => {
       if (touch.kind === 'fish') {
         const rendered = threeFishRef.current.get(touch.fishId);
-        if (!rendered) return;
+        if (!rendered?.view.group.visible) return;
         aquarium.touchFish(touch.fishId);
         showSparkles(touch.fishId, rendered.view.group.position);
         return;
@@ -877,7 +913,9 @@ export function ThreeAquariumView({
     /** The fish under this point, or the closest one within the radius. */
     const findFishAt = (x: number, y: number, radius: number): string | undefined => {
       raycaster.setFromCamera(pointer.set(x * 2 - 1, 1 - y * 2), camera);
-      const groups = [...threeFishRef.current.values()].map(({ view }) => view.group);
+      const groups = [...threeFishRef.current.values()]
+        .map(({ view }) => view.group)
+        .filter((group) => group.visible);
       const [hit] = raycaster.intersectObjects(groups, true);
       if (hit) return hit.object.userData.fishId as string | undefined;
 
@@ -885,6 +923,7 @@ export function ThreeAquariumView({
       let closest: string | undefined;
       let closestDistance = radius;
       for (const [id, { view }] of threeFishRef.current) {
+        if (!view.group.visible) continue;
         projected.copy(view.group.position).project(camera);
         const distance = Math.hypot(
           (projected.x / 2 + 0.5 - x) * clientWidth,
@@ -956,6 +995,17 @@ export function ThreeAquariumView({
     for (const created of createdFishRef.current) {
       void addCreatedFish(created);
     }
+
+    const introducedSize = new THREE.Vector3();
+    const planIntroduction = (group: THREE.Group, direction: 'left' | 'right') => {
+      new THREE.Box3().setFromObject(group).getSize(introducedSize);
+      return planShot(
+        camera,
+        // A fish that happens to be turning is longer than it looks.
+        { width: Math.max(introducedSize.x, introducedSize.z), height: introducedSize.y },
+        direction,
+      );
+    };
 
     /*
      * Animation
@@ -1058,6 +1108,7 @@ export function ThreeAquariumView({
        * Update the real 3D simulation.
        */
       aquarium.update(deltaTime);
+      introductions.update(deltaTime);
 
       /*
        * Synchronize food.
@@ -1108,42 +1159,42 @@ export function ThreeAquariumView({
 
         const { view } = rendered;
 
-        const welcome = welcomeRef.current.get(fish.id);
-        if (welcome) {
-          const progress = Math.min(
-            1,
-            (performance.now() - welcome.startedAt) / WELCOME_DURATION_MS,
+        view.group.visible = !introductions.isWaiting(fish.id);
+
+        // A new fish is shown at the glass first, while the simulation already
+        // moves it in the tank. It must look the way it really moves.
+        const introduced = introductions.isIntroducing(fish.id)
+          ? introductions.pose(() => planIntroduction(view.group, fish.direction), fish.position)
+          : null;
+        const { position, velocity, direction } = introduced ?? fish;
+        view.group.position.set(position.x, position.y, position.z);
+
+        if (introduced?.diving) {
+          // Air from the surface, torn off along the body.
+          const length = 1.4 * fish.size;
+          underwaterEffects.releaseBubble(
+            position.x + (Math.random() - 0.5) * length,
+            position.y + Math.random() * 0.5 * length,
+            position.z - 0.2,
+            0.05 + Math.random() ** 3 * 0.14,
           );
-          // Hold close to the front glass while the child recognizes the drawing,
-          // then ease back to its live simulation position without a teleport.
-          const retreat = easeInOut(Math.max(0, (progress - 0.48) / 0.52));
-          const frontX = 0;
-          const frontY = 0.4;
-          view.group.position.set(
-            THREE.MathUtils.lerp(frontX, fish.position.x, retreat),
-            THREE.MathUtils.lerp(frontY, fish.position.y, retreat),
-            THREE.MathUtils.lerp(WELCOME_FRONT_Z, fish.position.z, retreat),
-          );
-          if (progress >= 1) welcomeRef.current.delete(fish.id);
-        } else {
-          view.group.position.set(fish.position.x, fish.position.y, fish.position.z);
         }
 
-        const velocityMagnitude = Math.sqrt(
-          fish.velocity.x * fish.velocity.x +
-            fish.velocity.y * fish.velocity.y +
-            fish.velocity.z * fish.velocity.z,
+        const velocityMagnitude = Math.hypot(velocity.x, velocity.y, velocity.z);
+
+        const speedRatio = Math.min(
+          MAX_SPEED_RATIO,
+          fish.speed > 0 ? velocityMagnitude / fish.speed : 1,
         );
 
-        const speedRatio = fish.speed > 0 ? velocityMagnitude / fish.speed : 1;
-
-        /*
-         * Vertical movement tilts the
-         * complete fish slightly.
-         */
-        const verticalTilt = Math.max(-0.25, Math.min(0.25, fish.velocity.y * 0.18));
-
-        view.group.rotation.z = verticalTilt;
+        // The nose points up or down with the movement. A drawing is turned as a
+        // flat picture, so one that swims to the left needs the opposite angle.
+        const pitch = introduced
+          ? introduced.pitch
+          : THREE.MathUtils.clamp(velocity.y * 0.18, -0.25, 0.25);
+        const targetTilt = rendered.kind === 'drawn' && direction === 'left' ? -pitch : pitch;
+        rendered.tilt += (targetTilt - rendered.tilt) * (1 - Math.exp(-7 * deltaTime));
+        view.group.rotation.z = rendered.tilt;
 
         /*
          * ThreeFish handles Z movement
@@ -1158,19 +1209,19 @@ export function ThreeAquariumView({
 
           0.55 + speedRatio * 0.45,
 
-          fish.direction,
-          fish.velocity.z,
+          direction,
+          velocity.z,
           // Drawn fish use this parameter for nibbling; 3D models use it
           // for horizontal heading. Passing nibble progress to a 3D model
           // makes its orientation incorrect, often hiding Finny's tail.
-          rendered.kind === '3d' ? fish.velocity.x : aquarium.getNibbleProgress(fish.id),
+          rendered.kind === '3d' ? velocity.x : aquarium.getNibbleProgress(fish.id),
         );
       }
 
       for (const [key, sparkles] of sparklesRef.current) {
         const t = Math.min(1, (performance.now() - sparkles.startedAt) / SPARKLE_DURATION_MS);
         if (t >= 1) {
-          disposeWelcomeSparkles(scene, sparkles);
+          disposeTouchSparkles(scene, sparkles);
           sparklesRef.current.delete(key);
           continue;
         }
@@ -1196,6 +1247,7 @@ export function ThreeAquariumView({
       // Soft shadows tie the fish to the floor. They widen and fade with height.
       sandShadows.length = 0;
       for (const { view } of threeFishRef.current.values()) {
+        if (!view.group.visible) continue;
         const { position } = view.group;
         const depth = THREE.MathUtils.clamp((position.z + tankDepth / 2) / tankDepth, 0, 1);
         const height = THREE.MathUtils.clamp((position.y + tankHeight / 2) / tankHeight, 0, 1);
@@ -1286,9 +1338,9 @@ export function ThreeAquariumView({
       container.removeEventListener('pointercancel', handleDecorationPointerCancel, true);
 
       // Capture live positions before tearing down the scene on navigation.
-      // Only fish that actually existed in this scene get restored later.
+      // A new fish that nobody has seen yet still gets its entrance next time.
       for (const fish of aquarium.getFish()) {
-        if (threeFishRef.current.has(fish.id)) {
+        if (!arrivingFishRef.current.has(fish.id) && !introductions.isWaiting(fish.id)) {
           previousSwimmingPositions.set(fish.id, {
             x: fish.position.x,
             y: fish.position.y,
@@ -1306,9 +1358,10 @@ export function ThreeAquariumView({
       }
 
       threeFishRef.current.clear();
-      welcomeRef.current.clear();
+      introductions.clear();
+      arrivingFishRef.current.clear();
       for (const effect of sparklesRef.current.values()) {
-        disposeWelcomeSparkles(scene, effect);
+        disposeTouchSparkles(scene, effect);
       }
       sparklesRef.current.clear();
 

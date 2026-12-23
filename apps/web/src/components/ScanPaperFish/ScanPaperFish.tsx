@@ -21,6 +21,7 @@ import { GuidedFishCamera } from './GuidedFishCamera';
 import { FishTemplateSelector } from './FishTemplateSelector';
 import type { FishTemplateId } from '../../lib/image-processing/fishTemplateRegistry';
 import { processFishTemplate } from '../../lib/image-processing/processFishTemplate';
+import { ArtistField } from '../ArtistField/ArtistField';
 import { Button } from '../ui/Button';
 import { Icon } from '../ui/Icon';
 import './ScanPaperFish.css';
@@ -45,6 +46,7 @@ export function ScanPaperFish({ aquariumId, onSaved }: ScanPaperFishProps) {
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [processedImage, setProcessedImage] = useState<string | null>(null);
   const [name, setName] = useState('');
+  const [artist, setArtist] = useState('');
   const [fishSize, setFishSize] = useState(1);
   const [colorBoost, setColorBoost] = useState(1.35);
   const [previewImage, setPreviewImage] = useState<string | null>(null);
@@ -196,6 +198,7 @@ export function ScanPaperFish({ aquariumId, onSaved }: ScanPaperFishProps) {
         {
           type: 'drawn',
           name,
+          artist,
           image: previewImage ?? processedImage,
           size,
           headDirection: orientation,
@@ -401,6 +404,7 @@ export function ScanPaperFish({ aquariumId, onSaved }: ScanPaperFishProps) {
               onChange={(event) => setName(event.target.value)}
               disabled={saving}
             />
+            <ArtistField value={artist} onChange={setArtist} disabled={saving} />
 
             {(error ?? saveError) && (
               <p className="ui-error" role="alert">

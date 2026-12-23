@@ -208,6 +208,25 @@ describe('fish HTTP routes', () => {
     expect(mocks.fishCreate).not.toHaveBeenCalled();
   });
 
+  it('sets and clears the artist of a fish', async () => {
+    for (const [sent, saved] of [
+      [' Anya ', 'Anya'],
+      ['', null],
+      [null, null],
+    ]) {
+      const response = await request({
+        method: 'PATCH',
+        url: '/fish/fish-1',
+        payload: { artist: sent },
+      });
+      expect(response.statusCode).toBe(200);
+      expect(mocks.fishUpdateMany).toHaveBeenLastCalledWith({
+        where: { id: 'fish-1', ownerId: owner.id },
+        data: { artist: saved },
+      });
+    }
+  });
+
   it('updates only the signed-in user’s fish', async () => {
     const response = await request({
       method: 'PATCH',

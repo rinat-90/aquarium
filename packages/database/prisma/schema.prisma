@@ -54,6 +54,8 @@ model Fish {
   headDirection String?
   size          Float    @default(1)
   fromGuest     Boolean  @default(false)
+  /// Who made it, as typed by the person who added it.
+  artist        String?
   ownerId       String
   aquariumId    String?
   createdAt     DateTime @default(now())
