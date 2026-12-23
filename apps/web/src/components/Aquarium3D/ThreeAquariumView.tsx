@@ -31,6 +31,7 @@ import {
   GRAPHICS_LEVELS,
 } from './createGraphicsQualityController';
 
+import { getVisibleWater } from './visibleWater';
 import { createAquariumEnvironment } from './environment/createAquariumEnvironment';
 import type { AquariumEnvironmentController } from './environment/createAquariumEnvironment';
 
@@ -290,7 +291,9 @@ export function ThreeAquariumView({
     } else if (initialFishIdsRef.current.has(created.id)) {
       // Fresh page load or a different aquarium: spread the saved fish out.
       const index = createdFishRef.current.findIndex((item) => item.id === created.id);
-      const position = restoredFishPosition(created.id, Math.max(0, index));
+      const position = restoredFishPosition(created.id, Math.max(0, index), (z) =>
+        aquarium.getSwimArea(z, created.size),
+      );
       fish.position.x = position.x;
       fish.position.y = position.y;
       fish.position.z = position.z;
@@ -519,9 +522,6 @@ export function ThreeAquariumView({
      */
     const waterEffects = createWaterEffects(
       scene,
-      tankWidth,
-      tankHeight,
-      tankDepth,
       GRAPHICS_LEVELS[graphicsQuality.getLevel()].quality,
     );
 
@@ -540,6 +540,8 @@ export function ThreeAquariumView({
     camera.position.set(0, 2, 12);
 
     camera.lookAt(0, 0, 0);
+
+    aquarium.setVisibleWater(...getVisibleWater(camera, tankDepth));
 
     waterEffects.setCamera(camera);
 
@@ -1171,6 +1173,8 @@ export function ThreeAquariumView({
       camera.aspect = width / height;
 
       camera.updateProjectionMatrix();
+
+      aquarium.setVisibleWater(...getVisibleWater(camera, tankDepth));
 
       environment.resize(camera);
 
