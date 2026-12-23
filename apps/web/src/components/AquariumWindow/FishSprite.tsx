@@ -1,6 +1,6 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { fishApi, type ApiFish } from '../../lib/aquarium-api';
-import { loadFishTexture } from '../../lib/fishTextures';
+import { loadSmallFishTexture } from '../../lib/fishTextures';
 import './FishSprite.css';
 
 const VALID_COLOR = /^#[\da-fA-F]{6}$/;
@@ -20,8 +20,7 @@ function DrawnFish({ fish, style }: Props) {
   useEffect(() => {
     if (!paintKey) return;
     let cancelled = false;
-    // The aquarium page reuses this download when the person opens it.
-    loadFishTexture(paintKey, () => fishApi.getTexture(id))
+    loadSmallFishTexture(paintKey, () => fishApi.getSmallTexture(id))
       .then((loaded) => {
         if (!cancelled) setImage(loaded);
       })

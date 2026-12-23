@@ -1,5 +1,7 @@
-import { defineConfig, type ProxyOptions } from 'vite';
+import { resolve } from 'node:path';
+import { defineConfig, type Plugin, type ProxyOptions } from 'vite';
 import react from '@vitejs/plugin-react';
+import { compressBuild } from './server/compress-build.ts';
 
 const API_TARGET = process.env.API_PROXY_TARGET ?? 'http://localhost:3001';
 
@@ -50,6 +52,19 @@ export const createProxy = (): Record<string, string | ProxyOptions> => ({
   },
 });
 
+/** The production server sends these copies, which are about a quarter of the size. */
+function compressedCopies(): Plugin {
+  let dist = '';
+  return {
+    name: 'compressed-copies',
+    apply: 'build',
+    configResolved(config) {
+      dist = resolve(config.root, config.build.outDir);
+    },
+    closeBundle: () => compressBuild(dist),
+  };
+}
+
 export default defineConfig({
   // Lets an error report say which version it came from. Railway sets the commit.
   define: {
@@ -58,7 +73,7 @@ export default defineConfig({
     ),
   },
 
-  plugins: [react()],
+  plugins: [react(), compressedCopies()],
 
   server: {
     host: '0.0.0.0',

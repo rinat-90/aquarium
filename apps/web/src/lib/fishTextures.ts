@@ -13,6 +13,17 @@ function toDataUrl(blob: Blob): Promise<string> {
   });
 }
 
+/**
+ * A drawing small enough for a card. The full one is used instead when it is
+ * already here.
+ */
+export function loadSmallFishTexture(
+  paintKey: string,
+  download: () => Promise<Blob>,
+): Promise<string> {
+  return textures.get(paintKey) ?? loadFishTexture(`${paintKey}:small`, download);
+}
+
 /** Download a drawing once, then reuse it while the page stays open. */
 export function loadFishTexture(paintKey: string, download: () => Promise<Blob>): Promise<string> {
   const known = textures.get(paintKey);
