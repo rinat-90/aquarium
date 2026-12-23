@@ -11,6 +11,7 @@ import { DEFAULT_AQUARIUM_CUSTOMIZATION } from '../../features/aquarium-customiz
 
 import { Button } from '../../components/ui/Button';
 import { Icon } from '../../components/ui/Icon';
+import { InstallHint } from '../../components/InstallHint/InstallHint';
 import { MakeFishOptions } from '../../components/MakeFish/MakeFishOptions';
 import { Modal } from '../../components/ui/Modal';
 import { AquariumCard } from './AquariumCard';
@@ -326,6 +327,8 @@ export function AquariumsPage() {
           ))}
         </div>
       ) : null}
+
+      {showGrid && <InstallHint closable />}
 
       <Modal
         open={createOpen}

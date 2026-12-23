@@ -1,0 +1,46 @@
+.install-hint {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  max-width: 560px;
+  margin: 32px auto;
+}
+.install-hint img {
+  flex: none;
+}
+.install-hint__text {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+.install-hint__text strong {
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 650;
+}
+.install-hint__close {
+  margin-left: -8px;
+}
+
+.install-steps {
+  display: grid;
+  gap: 20px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.install-steps li {
+  display: flex;
+  gap: 14px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.install-steps strong {
+  color: var(--text);
+}
+.install-steps .ui-icon {
+  color: var(--text);
+}
