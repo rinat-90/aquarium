@@ -11,6 +11,10 @@ if (!connectionString) {
 
 const adapter = new PrismaPg({
   connectionString,
+  // Saves return before the database's disk confirms them. In production that
+  // disk can take seconds. A database crash can lose the last few saves, but it
+  // never leaves half-written data. Remove this line to wait for the disk again.
+  options: '-c synchronous_commit=off',
 });
 
 export const prisma = new PrismaClient({
