@@ -7,9 +7,7 @@ import { FISH_NAME_MAX_LENGTH } from '../../lib/fish-name';
 import { fishApi } from '../../lib/aquarium-api';
 import { reportError } from '../../lib/report-error';
 
-import { removePaperBackground } from '../../lib/image-processing/removePaperBackground';
-import { cropDrawingWithBounds } from '../../lib/image-processing/cropDrawing';
-import { createFishSilhouette } from '../../lib/image-processing/createFishSilhouette';
+import { cutOutDrawing } from '../../lib/image-processing/cutOutDrawing';
 import {
   detectFishOrientation,
   type FishOrientation,
@@ -123,12 +121,7 @@ export function ScanPaperFish({ aquariumId, onSaved }: ScanPaperFishProps) {
         setProcessedImage(templateResult);
         return;
       }
-      const result = await removePaperBackground(file);
-
-      // Get the cropped drawing and its coordinates.
-      const crop = await cropDrawingWithBounds(result);
-
-      const silhouetteResult = await createFishSilhouette(crop.image, url, crop);
+      const silhouetteResult = await cutOutDrawing(file);
 
       const detectedOrientation = await detectFishOrientation(silhouetteResult);
 
@@ -319,7 +312,7 @@ export function ScanPaperFish({ aquariumId, onSaved }: ScanPaperFishProps) {
                 <p>
                   {scanMode === 'template'
                     ? 'Keep the whole page in the picture.'
-                    : 'White paper and good light work best.'}
+                    : 'Keep the whole sheet in the picture. Good light works best.'}
                 </p>
                 {error && (
                   <p className="ui-error" role="alert">
