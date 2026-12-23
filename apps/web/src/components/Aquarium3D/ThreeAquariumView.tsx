@@ -21,6 +21,7 @@ import { createSandCaustics, type SandShadow } from './createSandCaustics';
 
 import { addUnderwaterLightToObject } from './environment/underwaterLight';
 
+import { reportError } from '../../lib/report-error';
 import type { CreatedFish } from '../../types/fish.ts';
 
 import { isNewSinceLastVisit, restoredFishPosition, type SwimmingPosition } from './fishPlacement';
@@ -416,6 +417,7 @@ export function ThreeAquariumView({
       aquarium.removeFish(created.id);
 
       console.error('Failed to create 3D fish:', error);
+      reportError(error);
     } finally {
       /*
        * Only clear loading state if this

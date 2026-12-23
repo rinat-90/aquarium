@@ -66,6 +66,12 @@ WEB_URL=http://localhost:5173,http://YOUR-COMPUTER-IP:5173
 
 `apps/web/server` serves the built site and forwards API requests to `API_PROXY_TARGET`. Set the same long random `PROXY_SECRET` on the web and API services. The web server uses it to tell the API each visitor's address, so that rate limits count visitors separately. Without it, everyone using the website shares one limit.
 
+## Error alerts
+
+The website, the TV page and the API report unexpected errors to the API at `/api/error-reports`. It removes emails, ids and typed text, groups equal errors, and writes them to the log.
+
+To get them by email, set `ERROR_ALERT_EMAIL` for the API. It uses the same mail settings as the sign-up emails. The same problem is emailed at most once a day.
+
 ## Drawings storage
 
 The API keeps every drawing twice: in `STORAGE_DIR` on its disk and in an S3-compatible bucket. If the disk loses a drawing, it is read from the bucket. Drawings the bucket lacks are copied to it when the API starts, and then daily.

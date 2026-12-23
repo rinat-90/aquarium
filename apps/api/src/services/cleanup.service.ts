@@ -1,5 +1,6 @@
 import { prisma } from '@aquarium/database';
 import type { FastifyBaseLogger } from 'fastify';
+import { reportServerError } from '../lib/error-alerts.js';
 
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
@@ -24,7 +25,10 @@ export function startCleanup(log: FastifyBaseLogger) {
   const run = () =>
     removeExpiredTvRows().then(
       (removed) => log.info(removed, 'Removed expired TV rows'),
-      (error: unknown) => log.error(error, 'Could not remove expired TV rows'),
+      (error: unknown) => {
+        log.error(error, 'Could not remove expired TV rows');
+        reportServerError(error, 'removing expired TV rows');
+      },
     );
   void run();
   const timer = setInterval(() => void run(), 6 * HOUR_MS);

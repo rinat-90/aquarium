@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
+import { reportError } from '../../lib/report-error';
 import { TvApiError, tvPairingApi } from '../../lib/tv-pairing-api';
 
 // A TV has no keyboard at hand, so it renews an expired code by itself. The
@@ -110,6 +111,7 @@ export function TvPairingScreen({
         if (cancelled) return;
 
         console.error('[TV] Failed to create pairing:', err);
+        reportError(err);
 
         setError(err instanceof Error ? err.message : 'Could not create pairing code');
       }

@@ -1,6 +1,7 @@
 import { fishApi, type ApiFish } from '../lib/aquarium-api';
 import type { CreatedFish } from '../types/fish';
 import { loadFishTexture } from './fishTextures';
+import { reportError } from './report-error';
 
 // 'classic', and any species this client does not know yet, use the basic model.
 export function modelForSpecies(species: string): 'basic' | 'angelfish' | 'guppy' | 'finny' {
@@ -45,6 +46,7 @@ export async function mapAquariumFish(items: ApiFish[]): Promise<CreatedFish[]> 
     items.map((item) =>
       mapApiFish(item).catch((error: unknown) => {
         console.error('Failed to load fish drawing', { fishId: item.id, error });
+        reportError(error);
         return null;
       }),
     ),

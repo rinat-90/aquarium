@@ -6,6 +6,7 @@ import { auth } from '../lib/auth.js';
 import { clientIp } from '../lib/client-ip.js';
 import { createCounter } from '../lib/rate-limit.js';
 import { aquariumAppearanceSchema } from '../schemas/aquarium.schema.js';
+import { reportServerError } from '../lib/error-alerts.js';
 
 const FEED_COOLDOWN_MS = 3_000;
 
@@ -137,6 +138,7 @@ export function initializeSocket(httpServer: HttpServer, webOrigin: string | str
       next();
     } catch (error) {
       console.error('Socket authentication failed:', error);
+      reportServerError(error, 'live connection: sign-in');
       next(new Error('Socket authentication failed'));
     }
   });
@@ -190,7 +192,8 @@ export function initializeSocket(httpServer: HttpServer, webOrigin: string | str
           if (!aquarium || !socket.connected) return acknowledge?.({ ok: false });
           await socket.join(aquariumRoom(aquariumId));
           acknowledge?.({ ok: true });
-        } catch {
+        } catch (error) {
+          reportServerError(error, 'live connection: join');
           acknowledge?.({ ok: false });
         }
       },
@@ -256,7 +259,8 @@ export function initializeSocket(httpServer: HttpServer, webOrigin: string | str
         }
 
         acknowledge?.({ ok: true });
-      } catch {
+      } catch (error) {
+        reportServerError(error, 'live connection: TV join');
         acknowledge?.({ ok: false });
       }
     });
@@ -311,6 +315,7 @@ export function initializeSocket(httpServer: HttpServer, webOrigin: string | str
           acknowledge?.({ ok: true });
         } catch (error) {
           console.error('[Socket] Failed to feed aquarium:', error);
+          reportServerError(error, 'live connection: feeding');
           acknowledge?.({ ok: false });
         }
       },
@@ -369,6 +374,7 @@ export function initializeSocket(httpServer: HttpServer, webOrigin: string | str
           acknowledge?.({ ok: true });
         } catch (error) {
           console.error('[Socket] Appearance preview failed:', error);
+          reportServerError(error, 'live connection: appearance preview');
           acknowledge?.({ ok: false });
         }
       },

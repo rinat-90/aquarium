@@ -51,6 +51,13 @@ export const createProxy = (): Record<string, string | ProxyOptions> => ({
 });
 
 export default defineConfig({
+  // Lets an error report say which version it came from. Railway sets the commit.
+  define: {
+    'import.meta.env.VITE_APP_VERSION': JSON.stringify(
+      process.env.RAILWAY_GIT_COMMIT_SHA?.slice(0, 7) ?? '',
+    ),
+  },
+
   plugins: [react()],
 
   server: {

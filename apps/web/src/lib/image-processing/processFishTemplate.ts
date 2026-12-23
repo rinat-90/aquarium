@@ -1,3 +1,4 @@
+import { PhotoProblem } from './photoProblem';
 import { getFishTemplateAssets, type FishTemplateId } from './fishTemplateRegistry';
 
 async function loadImage(url: string): Promise<HTMLImageElement> {
@@ -58,7 +59,9 @@ export async function processFishTemplate(file: File, id: FishTemplateId): Promi
       }
     }
     if (maxX < minX || colored * step * step < n * 0.002) {
-      throw new Error('Could not find the colored fish. Use a plain background and scan again.');
+      throw new PhotoProblem(
+        'Could not find the colored fish. Use a plain background and scan again.',
+      );
     }
 
     // Only inspect the vicinity of the drawing: furniture and page edges must
@@ -73,7 +76,7 @@ export async function processFishTemplate(file: File, id: FishTemplateId): Promi
     const w = x1 - x0,
       h = y1 - y0,
       count = w * h;
-    if (w < 50 || h < 50) throw new Error('Move closer to the fish and scan again.');
+    if (w < 50 || h < 50) throw new PhotoProblem('Move closer to the fish and scan again.');
 
     // Ink map: dark outlines OR saturated colored marks. The white eye is
     // retained later by filling enclosed areas rather than deleting white pixels.
@@ -182,7 +185,7 @@ export async function processFishTemplate(file: File, id: FishTemplateId): Promi
       if (component.length > best.length) best = component;
     }
     if (best.length < fishW * fishH * 0.13) {
-      throw new Error(
+      throw new PhotoProblem(
         'Could not isolate the fish outline. Keep the full fish in frame, use dark outlines, and try again.',
       );
     }
@@ -203,7 +206,7 @@ export async function processFishTemplate(file: File, id: FishTemplateId): Promi
     }
     // Reject implausible extraction (usually a page edge or a large paper area).
     if (bx1 - bx0 + 1 > fishW * 1.4 || by1 - by0 + 1 > fishH * 1.5) {
-      throw new Error(
+      throw new PhotoProblem(
         'The outline includes background. Move closer, flatten the paper, and scan again.',
       );
     }
