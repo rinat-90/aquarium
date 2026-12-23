@@ -5,19 +5,16 @@ import { prisma } from '@aquarium/database';
 import { getAuthenticatedUser } from '../lib/get-authenticated-user.js';
 import { fishIdParamsSchema } from '../schemas/fish.schema.js';
 import { notifyAquariumChanged } from '../realtime/socket.js';
+import { STORAGE_DIR, TEXTURE_KEY_PATTERN } from '../lib/texture-storage.js';
 
 import { mkdir, readFile, writeFile, unlink } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
 import { isNativeError } from 'node:util/types';
 
-const STORAGE_DIR = process.env.STORAGE_DIR ?? join(process.cwd(), 'storage', 'fish-textures');
-
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
 
 const PNG_SIGNATURE = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
-
-const TEXTURE_KEY_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.png$/i;
 
 export async function fishTextureRoutes(app: FastifyInstance) {
   const api = app.withTypeProvider<ZodTypeProvider>();

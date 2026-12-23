@@ -286,13 +286,6 @@ export function createThemeScenery(scene: THREE.Scene) {
 
           const object = factory(color);
 
-          console.log('[ThemeScenery] Created:', {
-            id: instance.id,
-            type: instance.type,
-            color,
-            meshes: object.group.children.length,
-          });
-
           item = { object, type: instance.type, color };
           items.set(instance.id, item);
           root.add(object.group);
