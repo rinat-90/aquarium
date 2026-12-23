@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { addUnderwaterLightToObject } from './underwaterLight';
 import type { DecorationInstance } from '../decorations/createAquariumDecorations';
 
 export type ThemeAsset =
@@ -285,6 +286,7 @@ export function createThemeScenery(scene: THREE.Scene) {
           }
 
           const object = factory(color);
+          addUnderwaterLightToObject(object.group);
 
           item = { object, type: instance.type, color };
           items.set(instance.id, item);

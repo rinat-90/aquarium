@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { CAUSTICS_GLSL } from './environment/causticsGlsl';
 import type { AquariumLighting } from '../../features/aquarium-customization/types';
 
 export type WaterEffects = {
@@ -41,45 +42,27 @@ uniform float uTime;
 uniform float uAspect;
 uniform float uMoodIntensity;
 
+${CAUSTICS_GLSL}
+
 void main() {
   float fromTop = 1.0 - vUv.y;
-  float surfaceMask =
-    1.0 - smoothstep(0.004, 0.158, fromTop);
+  float depth = clamp(fromTop / 0.158, 0.0, 1.0);
+  float surfaceMask = 1.0 - smoothstep(0.02, 1.0, depth);
 
   if (surfaceMask <= 0.001) {
     discard;
   }
 
-  float depth = clamp(fromTop / 0.158, 0.0, 1.0);
-  vec2 uv = vec2((vUv.x - 0.5) * uAspect, depth);
-  float t = uTime * 0.16;
+  // Compress the pattern toward the horizon, like the detailed version.
+  vec2 uv = vec2((vUv.x - 0.5) * uAspect * mix(5.0, 2.8, depth), depth * 2.4);
+  float net = causticNet(uv, uTime * 0.35);
+  float centerGlow = exp(-pow((vUv.x - 0.52) / 0.30, 2.0));
 
-  float waveA = sin(
-    uv.x * 24.0 +
-    sin(uv.y * 9.0 + t) * 1.8 +
-    t * 0.7
-  );
-
-  float waveB = sin(
-    uv.x * 15.0 - uv.y * 13.0 - t * 0.5
-  );
-
-  float highlight = smoothstep(
-    0.55, 0.95, waveA * waveB
-  );
-
-  float centerGlow = exp(
-    -pow((vUv.x - 0.52) / 0.30, 2.0)
-  );
-
-  float alpha = uMoodIntensity * surfaceMask * (
-    0.07 + highlight * 0.28 + centerGlow * 0.08
-  );
-
+  float alpha = uMoodIntensity * surfaceMask * (0.07 + net * 0.42 + centerGlow * 0.08);
   vec3 color = mix(
     vec3(0.00, 0.48, 0.92),
-    vec3(0.20, 0.88, 1.00),
-    clamp(highlight + centerGlow * 0.2, 0.0, 1.0)
+    vec3(0.45, 0.94, 1.00),
+    clamp(net + centerGlow * 0.2, 0.0, 1.0)
   );
 
   gl_FragColor = vec4(color, clamp(alpha, 0.0, 0.88));

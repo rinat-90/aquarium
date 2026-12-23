@@ -17,13 +17,19 @@ import { createWaterEffects } from './createWaterEffects';
 
 import { createThreeModelFish, type ThreeModelFish } from './ThreeModelFish.ts';
 
-import { createSandCaustics } from './createSandCaustics';
+import { createSandCaustics, type SandShadow } from './createSandCaustics';
+
+import { addUnderwaterLightToObject } from './environment/underwaterLight';
 
 import type { CreatedFish } from '../../types/fish.ts';
 
 import { isNewSinceLastVisit, restoredFishPosition, type SwimmingPosition } from './fishPlacement';
 
-import { createGraphicsQualityController } from './createGraphicsQualityController';
+import {
+  createGraphicsQualityController,
+  DEFAULT_GRAPHICS_LEVEL,
+  GRAPHICS_LEVELS,
+} from './createGraphicsQualityController';
 
 import { createAquariumEnvironment } from './environment/createAquariumEnvironment';
 import type { AquariumEnvironmentController } from './environment/createAquariumEnvironment';
@@ -97,6 +103,26 @@ function disposeWelcomeSparkles(scene: THREE.Scene | null, effect: WelcomeSparkl
   effect.points.material.dispose();
 }
 
+// Remember what this screen can handle, so a slow TV starts at the right level.
+const GRAPHICS_LEVEL_KEY = 'drawarium-graphics-level';
+
+function readGraphicsLevel(): number {
+  try {
+    const saved = Number(localStorage.getItem(GRAPHICS_LEVEL_KEY) ?? DEFAULT_GRAPHICS_LEVEL);
+    return Number.isFinite(saved) ? saved : DEFAULT_GRAPHICS_LEVEL;
+  } catch {
+    return DEFAULT_GRAPHICS_LEVEL;
+  }
+}
+
+function writeGraphicsLevel(level: number) {
+  try {
+    localStorage.setItem(GRAPHICS_LEVEL_KEY, String(level));
+  } catch {
+    // Private browsing can block storage. The level is only a hint.
+  }
+}
+
 function easeInOut(t: number): number {
   return t * t * (3 - 2 * t);
 }
@@ -108,6 +134,8 @@ const previousSwimmingPositions = new Map<string, SwimmingPosition>();
 type RenderedFish = {
   view: ThreeFish | ThreeModelFish;
   kind: 'drawn' | '3d';
+  /** Runs faster while the fish swims faster. */
+  swimClock: number;
 };
 
 export function ThreeAquariumView({
@@ -347,6 +375,8 @@ export function ThreeAquariumView({
        */
       view.group.userData.fishId = created.id;
 
+      addUnderwaterLightToObject(view.group);
+
       view.group.traverse((object) => {
         object.userData.fishId = created.id;
       });
@@ -356,6 +386,7 @@ export function ThreeAquariumView({
       threeFishRef.current.set(created.id, {
         view,
         kind: created.type,
+        swimClock: 0,
       });
 
       // Trigger only for a newly received drawing, never for persisted fish
@@ -475,7 +506,9 @@ export function ThreeAquariumView({
      */
     const underwaterEffects = createUnderwaterEffects(scene, tankWidth, tankHeight, tankDepth);
 
-    const graphicsQuality = createGraphicsQualityController('low');
+    const graphicsQuality = createGraphicsQualityController(readGraphicsLevel());
+    const pixelRatioFor = (level: number) =>
+      Math.min(window.devicePixelRatio || 1, GRAPHICS_LEVELS[level].maxPixelRatio);
 
     /*
      * Dynamic water lighting.
@@ -489,7 +522,7 @@ export function ThreeAquariumView({
       tankWidth,
       tankHeight,
       tankDepth,
-      graphicsQuality.getQuality(),
+      GRAPHICS_LEVELS[graphicsQuality.getLevel()].quality,
     );
 
     /*
@@ -522,10 +555,7 @@ export function ThreeAquariumView({
 
     renderer.setClearColor(0x000000, 0);
 
-    const highPixelRatio = Math.min(window.devicePixelRatio || 1, 1.25);
-    const lowPixelRatio = Math.min(window.devicePixelRatio || 1, 0.45);
-
-    renderer.setPixelRatio(graphicsQuality.getQuality() === 'low' ? lowPixelRatio : highPixelRatio);
+    renderer.setPixelRatio(pixelRatioFor(graphicsQuality.getLevel()));
 
     renderer.setSize(container.clientWidth, container.clientHeight);
 
@@ -608,6 +638,7 @@ export function ThreeAquariumView({
       sandCaustics,
     });
     environmentRef.current = environment;
+    environment.setQuality(GRAPHICS_LEVELS[graphicsQuality.getLevel()].quality);
     environment.setSelectedDecoration(selectedDecorationId);
 
     /*
@@ -908,7 +939,9 @@ export function ThreeAquariumView({
     let fpsFrames = 0;
     let fpsElapsed = 0;
     let animationFrame = 0;
-    let currentQuality = graphicsQuality.getQuality();
+    let currentLevel = graphicsQuality.getLevel();
+    const sandShadows: SandShadow[] = [];
+    const projected = new THREE.Vector3();
     // Reuse this collection across frames to avoid per-frame allocations.
     const existingFoodIds = new Set<string>();
 
@@ -925,7 +958,7 @@ export function ThreeAquariumView({
       const elapsed = clock.elapsedTime;
 
       // Use the real frame interval for performance measurements.
-      const quality = graphicsQuality.update(rawDeltaTime);
+      const level = graphicsQuality.update(rawDeltaTime);
 
       if (fpsOverlay && rawDeltaTime > 0 && rawDeltaTime <= 0.25) {
         fpsFrames += 1;
@@ -938,7 +971,7 @@ export function ThreeAquariumView({
 
           fpsOverlay.textContent = [
             `FPS: ${fps}`,
-            `Quality: ${quality.toUpperCase()}`,
+            `Quality: ${GRAPHICS_LEVELS[level].quality.toUpperCase()} (${level})`,
             `Pixel ratio: ${renderer.getPixelRatio().toFixed(2)}`,
             `Fish: ${threeFishRef.current.size}`,
             `Draw calls: ${renderInfo.calls}`,
@@ -952,10 +985,11 @@ export function ThreeAquariumView({
         }
       }
 
-      if (quality !== currentQuality) {
-        currentQuality = quality;
-        environment.setQuality(quality);
-        renderer.setPixelRatio(quality === 'low' ? lowPixelRatio : highPixelRatio);
+      if (level !== currentLevel) {
+        currentLevel = level;
+        environment.setQuality(GRAPHICS_LEVELS[level].quality);
+        renderer.setPixelRatio(pixelRatioFor(level));
+        writeGraphicsLevel(level);
       }
 
       environment.update(deltaTime, elapsed);
@@ -1082,8 +1116,11 @@ export function ThreeAquariumView({
          * visually while keeping the
          * original drawing readable.
          */
+        // Add up the clock frame by frame. Multiplying the total time by the
+        // current speed makes the tail jump, more so the longer the tank is open.
+        rendered.swimClock += deltaTime * (3.5 + speedRatio * 2);
         view.update(
-          elapsed * (3.5 + speedRatio * 2),
+          rendered.swimClock,
 
           0.55 + speedRatio * 0.45,
 
@@ -1095,6 +1132,24 @@ export function ThreeAquariumView({
           rendered.kind === '3d' ? fish.velocity.x : aquarium.getNibbleProgress(fish.id),
         );
       }
+
+      // Soft shadows tie the fish to the floor. They widen and fade with height.
+      sandShadows.length = 0;
+      for (const { view } of threeFishRef.current.values()) {
+        const { position } = view.group;
+        const depth = THREE.MathUtils.clamp((position.z + tankDepth / 2) / tankDepth, 0, 1);
+        const height = THREE.MathUtils.clamp((position.y + tankHeight / 2) / tankHeight, 0, 1);
+        projected.set(position.x, position.y, position.z).project(camera);
+        const x = projected.x / 2 + 0.5;
+        if (x < -0.1 || x > 1.1) continue;
+        sandShadows.push({
+          x,
+          depth: 0.12 + depth * 0.7,
+          size: (0.034 + depth * 0.022) * (0.8 + height * 0.7),
+          strength: 0.62 * (1 - height * 0.7),
+        });
+      }
+      sandCaustics.setShadows(sandShadows);
 
       renderer.render(scene, camera);
     };

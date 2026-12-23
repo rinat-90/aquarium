@@ -11,6 +11,11 @@ import type { createWaterEffects } from '../createWaterEffects';
 import type { createSandCaustics } from '../createSandCaustics';
 
 import { createBackground } from './createBackground';
+import {
+  setUnderwaterLightEnabled,
+  setUnderwaterLightStrength,
+  updateUnderwaterLight,
+} from './underwaterLight';
 import { ENVIRONMENT_PRESETS, LIGHTING_PRESETS } from './presets';
 import { getAquariumThemeScenery } from '../../../features/aquarium-customization/themeRegistry';
 import { createThemeScenery, type ThemeSceneryInstance } from './createThemeScenery.ts';
@@ -68,6 +73,9 @@ export function createAquariumEnvironment(options: {
   // Non-interactive theme scenery: intentionally separate from kids' decorations.
   const themeScenery = createThemeScenery(scene);
   let previousThemeSignature = '';
+
+  background.resize(options.camera);
+  const hazeColor = new THREE.Color();
 
   let activeCamera = options.camera;
   let currentAppearance = options.appearance;
@@ -170,11 +178,19 @@ export function createAquariumEnvironment(options: {
 
     const mood = appearance.lighting;
 
-    const moodBrightness = mood === 'sunny' ? 1.5 : mood === 'night' ? 0.42 : 1;
+    const moodBrightness = mood === 'sunny' ? 1.12 : mood === 'night' ? 0.45 : 1;
 
     background.setBrightness(moodBrightness);
 
     waterEffects.setMood(mood);
+
+    const causticStrength = mood === 'sunny' ? 1 : mood === 'night' ? 0.12 : 0.62;
+    setUnderwaterLightStrength(causticStrength * 0.6);
+    sandCaustics.setLight({
+      haze: background.getHazeColor(hazeColor),
+      brightness: mood === 'sunny' ? 1 : mood === 'night' ? 0.4 : 0.9,
+      caustics: causticStrength * 0.55,
+    });
 
     const fogColor = new THREE.Color(preset.fog.color);
 
@@ -230,6 +246,8 @@ export function createAquariumEnvironment(options: {
     moveDecoration,
 
     update(deltaTime, elapsed) {
+      background.update(elapsed);
+      updateUnderwaterLight(elapsed);
       waterEffects.update(deltaTime, elapsed);
       underwaterEffects.update(deltaTime, elapsed);
       sandCaustics.update(elapsed);
@@ -246,11 +264,14 @@ export function createAquariumEnvironment(options: {
 
     setQuality(quality) {
       waterEffects.setQuality(quality);
+      sandCaustics.setQuality(quality);
+      setUnderwaterLightEnabled(quality === 'high');
     },
 
     resize(camera) {
       activeCamera = camera;
 
+      background.resize(camera);
       waterEffects.resize(camera);
       sandCaustics.resize(camera);
 

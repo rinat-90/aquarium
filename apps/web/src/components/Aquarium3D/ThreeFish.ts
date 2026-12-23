@@ -14,7 +14,12 @@ export type ThreeFish = {
 };
 
 // One subdivided mesh: the tail animates without additional draw calls.
-const BODY_SEGMENTS = 24;
+const BODY_SEGMENTS = 32;
+
+// Share of a full turn per unit of the swimming clock, about 0.7 seconds in all.
+const TURN_RATE = 0.3;
+// How far the body curls into a turn, in radians from nose to tail.
+const TURN_CURL = 2.1;
 
 export async function createThreeFish(
   image: string,
@@ -50,6 +55,8 @@ export async function createThreeFish(
     transparent: true,
     alphaTest: 0.02,
     side: THREE.DoubleSide,
+    // Show the drawing in the colors it was made with.
+    toneMapped: false,
     depthWrite: false,
   });
   const mesh = new THREE.Mesh(geometry, material);
@@ -57,17 +64,6 @@ export async function createThreeFish(
 
   const positions = geometry.getAttribute('position') as THREE.BufferAttribute;
   const originalPositions = new Float32Array(positions.array as Float32Array);
-  const vertexCount = positions.count;
-  const tailWeights = new Float32Array(vertexCount);
-  const tailDistances = new Float32Array(vertexCount);
-
-  for (let i = 0; i < vertexCount; i += 1) {
-    const normalizedX = THREE.MathUtils.clamp((originalPositions[i * 3] + width / 2) / width, 0, 1);
-    // The tail is opposite the head in the unflipped source texture.
-    const tailAmount = orientation === 'right' ? 1 - normalizedX : normalizedX;
-    tailDistances[i] = tailAmount;
-    tailWeights[i] = Math.pow(tailAmount, 2.5);
-  }
 
   let lastElapsed: number | undefined;
   let swimPhase = Math.random() * Math.PI * 2;
@@ -78,6 +74,9 @@ export async function createThreeFish(
   const swayOffset = Math.random() * Math.PI * 2;
   let smoothedEffort = 0.65;
   let smoothedDepthTurn = 0;
+  // 0 faces the way the drawing does, 1 faces the other way.
+  let turn: number | null = null;
+  let turnSide = 1;
 
   const update: ThreeFish['update'] = (
     elapsed,
@@ -90,7 +89,7 @@ export async function createThreeFish(
     // This clock is supplied by the aquarium view and already scales with
     // swimming speed. Smooth effort in that same time domain to avoid pops.
     const delta =
-      lastElapsed === undefined ? 0 : THREE.MathUtils.clamp(elapsed - lastElapsed, 0, 0.1);
+      lastElapsed === undefined ? 0 : THREE.MathUtils.clamp(elapsed - lastElapsed, 0, 0.3);
     lastElapsed = elapsed;
 
     const glideFactor = 0.5 + 0.5 * Math.sin(elapsed * glideRate + glideOffset);
@@ -102,11 +101,19 @@ export async function createThreeFish(
     swimPhase += delta * swimRate * (1.65 + effectiveIntensity * 1.25);
     if (swimPhase > Math.PI * 2) swimPhase %= Math.PI * 2;
 
-    // A PlaneGeometry displays its texture with the same left/right orientation
-    // as the original image. Only mirror it when travel and head differ.
-    // Switch the sign directly: interpolating through zero squashes the fish
-    // into a line and makes it appear to swim edge-on during turns.
-    directionGroup.scale.x = direction === orientation ? 1 : -1;
+    // Swim through a turn: the fish swings towards the glass with its body
+    // curled, so it never collapses into a line while it is seen edge-on.
+    const targetTurn = direction === orientation ? 0 : 1;
+    if (turn === null) turn = targetTurn;
+    if (turn === 0 || turn === 1) turnSide = Math.random() < 0.5 ? -1 : 1;
+    const remainingTurn = targetTurn - turn;
+    const turnStep = delta * TURN_RATE;
+    turn =
+      Math.abs(remainingTurn) <= turnStep ? targetTurn : turn + Math.sign(remainingTurn) * turnStep;
+    const easedTurn = turn * turn * (3 - 2 * turn);
+    directionGroup.rotation.y = easedTurn * Math.PI * turnSide;
+    const curl =
+      Math.sin(Math.PI * easedTurn) * TURN_CURL * turnSide * Math.sign(remainingTurn || 1);
 
     // Keep the flat drawing readable while moving through depth.
     const depthTurn = THREE.MathUtils.clamp(depthVelocity * 0.16, -0.16, 0.16);
@@ -122,17 +129,26 @@ export async function createThreeFish(
     body.position.x = -Math.abs(nibble) * 0.12;
     body.position.y = Math.sin(elapsed * 0.48 + bobOffset) * 0.014;
 
-    for (let i = 0; i < vertexCount; i += 1) {
-      const offset = i * 3;
-      const wave = Math.sin(swimPhase - tailDistances[i] * 3.5);
-      const bend = tailWeights[i] * effectiveIntensity;
-      const lateral = wave * bend;
-      positions.setXYZ(
-        i,
-        originalPositions[offset],
-        originalPositions[offset + 1] + lateral * 0.035,
-        originalPositions[offset + 2] + lateral * 0.16,
-      );
+    // Walk the spine from nose to tail. Bending it by angle keeps its length, so
+    // each stroke shortens the visible tail the way a real one does.
+    const noseSign = orientation === 'right' ? 1 : -1;
+    const segment = width / BODY_SEGMENTS;
+    let spineX = (noseSign * width) / 2;
+    let spineZ = 0;
+    for (let step = 0; step <= BODY_SEGMENTS; step += 1) {
+      const along = step / BODY_SEGMENTS;
+      const column = noseSign === 1 ? BODY_SEGMENTS - step : step;
+      if (step > 0) {
+        const stroke = Math.sin(swimPhase - along * 3.5) * Math.pow(along, 1.8);
+        const angle = stroke * effectiveIntensity * 0.8 + curl * (along - 0.5);
+        spineX -= noseSign * Math.cos(angle) * segment;
+        spineZ += Math.sin(angle) * segment;
+      }
+      const lift = Math.sin(swimPhase - along * 3.5) * Math.pow(along, 2.5) * effectiveIntensity;
+      for (let row = 0; row < 2; row += 1) {
+        const i = row * (BODY_SEGMENTS + 1) + column;
+        positions.setXYZ(i, spineX, originalPositions[i * 3 + 1] + lift * 0.02, spineZ);
+      }
     }
     positions.needsUpdate = true;
     geometry.computeBoundingSphere();

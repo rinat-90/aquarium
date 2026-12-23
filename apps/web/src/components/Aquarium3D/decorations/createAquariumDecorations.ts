@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { addUnderwaterLightToObject } from '../environment/underwaterLight';
 
 export type DecorationType = 'rocks' | 'seaweed' | 'coral';
 
@@ -400,6 +401,7 @@ export function createAquariumDecorations(scene: THREE.Scene) {
 
       if (!managed) {
         const object = factories[instance.type](color);
+        addUnderwaterLightToObject(object.group);
 
         managed = {
           object,
