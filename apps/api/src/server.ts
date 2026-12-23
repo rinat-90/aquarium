@@ -17,6 +17,7 @@ import { prisma } from '@aquarium/database';
 import { auth } from './lib/auth.js';
 import { flushErrorAlerts, reportServerError, startErrorAlerts } from './lib/error-alerts.js';
 import { sendEmail } from './lib/mailer.js';
+import { startDrawingSync } from './lib/sync-drawings.js';
 import { aquariumRoutes } from './routes/aquariums.js';
 import { errorReportRoutes } from './routes/error-reports.js';
 import { fishRoutes } from './routes/fish.js';
@@ -201,6 +202,8 @@ async function start() {
     });
 
     app.log.info({ allowedOrigins }, 'Aquarium API is running');
+
+    startDrawingSync(app.log);
   } catch (error) {
     app.log.error(error);
     reportServerError(error, 'server start');

@@ -5,12 +5,14 @@ import { prisma } from '@aquarium/database';
 import { getAuthenticatedUser } from '../lib/get-authenticated-user.js';
 import { fishIdParamsSchema } from '../schemas/fish.schema.js';
 import { notifyAquariumChanged } from '../realtime/socket.js';
-import { STORAGE_DIR, TEXTURE_KEY_PATTERN } from '../lib/texture-storage.js';
+import {
+  readTexture,
+  removeTextures,
+  saveTexture,
+  TEXTURE_KEY_PATTERN,
+} from '../lib/texture-storage.js';
 
-import { mkdir, readFile, writeFile, unlink } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
-import { join } from 'node:path';
-import { isNativeError } from 'node:util/types';
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
 
@@ -67,20 +69,12 @@ export async function fishTextureRoutes(app: FastifyInstance) {
         });
       }
 
-      const filePath = join(STORAGE_DIR, fish.paintKey);
+      const buffer = await readTexture(fish.paintKey);
 
-      let buffer: Buffer;
-
-      try {
-        buffer = await readFile(filePath);
-      } catch (error) {
-        if (isNativeError(error) && 'code' in error && error.code === 'ENOENT') {
-          return reply.code(404).send({
-            error: 'Texture file not found',
-          });
-        }
-
-        throw error;
+      if (!buffer) {
+        return reply.code(404).send({
+          error: 'Texture file not found',
+        });
       }
 
       return reply.type('image/png').header('Cache-Control', 'private, no-store').send(buffer);
@@ -158,16 +152,9 @@ export async function fishTextureRoutes(app: FastifyInstance) {
         });
       }
 
-      await mkdir(STORAGE_DIR, {
-        recursive: true,
-      });
-
       const paintKey = `${randomUUID()}.png`;
-      const filePath = join(STORAGE_DIR, paintKey);
 
-      await writeFile(filePath, buffer, {
-        flag: 'wx',
-      });
+      await saveTexture(paintKey, buffer, request.log);
 
       try {
         const updated = await prisma.fish.updateMany({
@@ -181,7 +168,7 @@ export async function fishTextureRoutes(app: FastifyInstance) {
         });
 
         if (updated.count === 0) {
-          await unlink(filePath).catch(() => {});
+          await removeTextures([paintKey], request.log);
 
           return reply.code(404).send({
             error: 'Fish not found',
@@ -189,7 +176,7 @@ export async function fishTextureRoutes(app: FastifyInstance) {
         }
       } catch (error) {
         // Don't leave orphaned files if the database update fails.
-        await unlink(filePath).catch(() => {});
+        await removeTextures([paintKey], request.log);
 
         throw error;
       }
@@ -201,11 +188,7 @@ export async function fishTextureRoutes(app: FastifyInstance) {
       }
 
       // Remove the previous texture after the new one is saved.
-      if (fish.paintKey && fish.paintKey !== paintKey && TEXTURE_KEY_PATTERN.test(fish.paintKey)) {
-        await unlink(join(STORAGE_DIR, fish.paintKey)).catch((error: unknown) => {
-          request.log.warn({ err: error }, 'Could not remove previous texture');
-        });
-      }
+      await removeTextures([fish.paintKey], request.log);
 
       return reply.send({
         fishId: fish.id,

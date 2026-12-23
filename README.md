@@ -62,6 +62,12 @@ The website, the TV page and the API report unexpected errors to the API at `/ap
 
 To get them by email, set `ERROR_ALERT_EMAIL` for the API. It uses the same mail settings as the sign-up emails. The same problem is emailed at most once a day.
 
+## Drawings storage
+
+The API keeps every drawing twice: in `STORAGE_DIR` on its disk and in an S3-compatible bucket. If the disk loses a drawing, it is read from the bucket. Drawings the bucket lacks are copied to it when the API starts, and then daily.
+
+The bucket is optional. To use one, set `DRAWINGS_BUCKET_ENDPOINT`, `DRAWINGS_BUCKET_NAME`, `DRAWINGS_BUCKET_ACCESS_KEY_ID` and `DRAWINGS_BUCKET_SECRET_ACCESS_KEY` for the API. `DRAWINGS_BUCKET_REGION` defaults to `auto`. Set `DRAWINGS_BUCKET_URL_STYLE=path` if the server does not support bucket names in the host.
+
 ## Checks
 
 ```bash
