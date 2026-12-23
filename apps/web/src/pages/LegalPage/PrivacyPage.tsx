@@ -21,8 +21,9 @@ export function PrivacyPage() {
           <strong>Your aquariums:</strong> their names and decorations, and when you last used them.
         </li>
         <li>
-          <strong>Your fish:</strong> the drawings, their names, colors and sizes. A name can be
-          anything, so it does not have to be a child&apos;s real name.
+          <strong>Your fish:</strong> the drawings, their names, colors and sizes, and who drew them
+          if you fill that in. The TV shows that name when it introduces a new fish. It is optional,
+          and a nickname works just as well as a child&apos;s real name.
         </li>
         <li>
           <strong>Your sign-ins and TVs:</strong> the internet address and browser of each device
@@ -49,8 +50,10 @@ export function PrivacyPage() {
         the code stops working.
       </p>
       <p>
-        Guests don&apos;t give us a name or email address. We keep the fish they draw and the name
-        they give it, as part of your aquarium. You can delete it like any other fish.
+        Guests don&apos;t need to give us an email address. We keep the fish they draw, its name
+        and, if they fill it in, who drew it. All of it is part of your aquarium, and you can delete
+        it like any other fish. Other guests don&apos;t see who drew a fish on their phones, but the
+        TV shows it to everyone in the room.
       </p>
 
       <h2>Children</h2>
@@ -62,8 +65,8 @@ export function PrivacyPage() {
       <h2>In your browser</h2>
       <p>
         We use a cookie to keep you signed in. The browser also remembers a few settings, such as
-        the picture quality your screen can handle and the connection of a paired TV. None of this
-        follows you to other sites.
+        the picture quality your screen can handle, the connection of a paired TV and the names of
+        the last people who drew a fish on this device. None of this follows you to other sites.
       </p>
 
       <h2>When something breaks</h2>
