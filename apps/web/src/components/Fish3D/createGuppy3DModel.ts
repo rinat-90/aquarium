@@ -473,6 +473,7 @@ export function createGuppy3DModel(): Fish3DModel {
     body,
     paintCanvas,
     paintTexture,
+    paintLayer: paintBody,
     mirrorPaint: 'horizontal',
     tail,
     leftFin,

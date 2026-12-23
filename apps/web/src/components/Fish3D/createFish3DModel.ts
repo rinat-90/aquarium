@@ -5,6 +5,8 @@ export type Fish3DModel = {
   body: THREE.Mesh;
   paintCanvas: HTMLCanvasElement;
   paintTexture: THREE.CanvasTexture;
+  /** Shows the paint canvas on the body. Hidden until there is something on it. */
+  paintLayer: THREE.Mesh;
   /** Which way to flip a point of the paint canvas to get the other side of the fish. */
   mirrorPaint: 'horizontal' | 'vertical';
   tail: THREE.Mesh;
@@ -264,6 +266,7 @@ export function createFish3DModel(): Fish3DModel {
     body,
     paintCanvas,
     paintTexture,
+    paintLayer: paintBody,
     mirrorPaint: 'horizontal',
     tail,
     leftFin,

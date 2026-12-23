@@ -701,6 +701,7 @@ export function createAngelfish3DModel(): Fish3DModel {
     body,
     paintCanvas,
     paintTexture,
+    paintLayer: paintBody,
     mirrorPaint: 'vertical',
     tail,
     leftFin,

@@ -376,6 +376,7 @@ export function createFinny3DModel(bodyColor = '#ff941b'): Fish3DModel {
     body,
     paintCanvas,
     paintTexture,
+    paintLayer,
     mirrorPaint: 'horizontal',
     tail,
     leftFin,

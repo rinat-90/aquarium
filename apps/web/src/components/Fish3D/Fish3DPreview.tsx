@@ -574,6 +574,8 @@ export function Fish3DPreview({
 
         painting = true;
 
+        fish.paintLayer.visible = true;
+
         previousPaintPoint = point;
 
         paintPoint(point);
