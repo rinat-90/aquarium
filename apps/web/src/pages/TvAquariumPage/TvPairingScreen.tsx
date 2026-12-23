@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
+import { Loading, Skeleton } from '../../components/ui/Skeleton';
 import '../../components/ui/ui.css';
 import './TvPairingScreen.css';
 import { reportError } from '../../lib/report-error';
@@ -146,7 +147,13 @@ export function TvPairingScreen({
             <QRCodeSVG value={url} size={300} />
           </div>
         ) : (
-          !error && <p>Preparing the code…</p>
+          !error && (
+            <Loading label="Preparing the code…">
+              <div className="tv-pairing__code">
+                <Skeleton shape="paper" width={300} height={300} />
+              </div>
+            </Loading>
+          )
         )}
 
         {error && (

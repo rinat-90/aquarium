@@ -5,6 +5,7 @@ import { toFishSpecies } from '../../config/fishSpecies';
 import type { ApiFish } from '../../lib/aquarium-api';
 import { mapApiFish } from '../../lib/mapApiFish';
 import type { CreatedFish } from '../../types/fish';
+import { Skeleton } from '../../components/ui/Skeleton';
 
 // Only a painted 3D fish needs the 3D code. Most albums open without it.
 const PaintedFish = lazy(() =>
@@ -63,7 +64,7 @@ export function AlbumPicture({ fish }: { fish: ApiFish }) {
       ) : loaded?.type === 'drawn' ? (
         <img src={loaded.image} alt="" />
       ) : loaded ? (
-        <Suspense fallback={null}>
+        <Suspense fallback={<Skeleton shape="paper" className="album-sheet__loading" />}>
           <PaintedFish
             species={toFishSpecies(loaded.model)}
             bodyColor={loaded.bodyColor}
@@ -71,7 +72,9 @@ export function AlbumPicture({ fish }: { fish: ApiFish }) {
             paintImage={loaded.paintImage}
           />
         </Suspense>
-      ) : needsDownload ? null : (
+      ) : needsDownload ? (
+        <Skeleton shape="paper" className="album-sheet__loading" />
+      ) : (
         <span className="album-sheet__model">
           <ModelSprite
             species={toFishSpecies(fish.species)}

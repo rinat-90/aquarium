@@ -387,3 +387,71 @@
     transition: none;
   }
 }
+
+/* Skeletons: the outline of what is loading, with light passing over it. */
+.ui-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.ui-loading {
+  pointer-events: none;
+  /* The delay is set in Skeleton.tsx. */
+  animation: ui-fade-in 200ms ease-out backwards;
+}
+.ui-skeleton {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border-radius: var(--radius-control);
+}
+/* The tag makes these colors win over those of the real thing. */
+span.ui-skeleton {
+  background: var(--raised);
+}
+span.ui-skeleton--tank {
+  background: linear-gradient(#1b4656, #12303d 74%, #2c3f42 75%, #24363a);
+}
+span.ui-skeleton--paper {
+  background: none;
+}
+.ui-skeleton--round {
+  border-radius: 50%;
+}
+/* Sits on the line like letters do, so the line keeps its height. */
+.ui-skeleton--text {
+  display: inline-block;
+  max-width: 100%;
+  height: 0.72em;
+  border-radius: 0.36em;
+}
+.ui-skeleton::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    100deg,
+    transparent 20%,
+    rgba(190, 232, 246, 0.1) 50%,
+    transparent 80%
+  );
+  transform: translateX(-100%);
+  animation: ui-skeleton-sweep 1.8s ease-in-out infinite;
+  content: '';
+}
+.ui-skeleton--paper::after {
+  background: linear-gradient(100deg, transparent 20%, rgba(12, 34, 44, 0.09) 50%, transparent 80%);
+}
+@keyframes ui-skeleton-sweep {
+  to {
+    transform: translateX(100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui-skeleton::after {
+    animation: none;
+  }
+}

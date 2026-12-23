@@ -13,6 +13,7 @@ import { useGuestAquarium } from '../../hooks/useGuestAquarium';
 import { forgetDrawingDraft } from '../../lib/drawing-draft';
 import { guestApi } from '../../lib/guest-api';
 import { reportError } from '../../lib/report-error';
+import { SceneSkeleton } from '../../components/skeletons/PageSkeletons';
 import '../DrawFishPage/DrawFishPage.css';
 import './GuestPage.css';
 
@@ -62,11 +63,7 @@ export function GuestPage() {
   }
 
   if (!aquarium) {
-    return (
-      <main className="guest-page__message" role="status">
-        <p>Loading the aquarium…</p>
-      </main>
-    );
+    return <SceneSkeleton over="guest" />;
   }
 
   if (aquarium.isOwner) return <Navigate to={`/aquariums/${aquarium.id}?watch=1`} replace />;

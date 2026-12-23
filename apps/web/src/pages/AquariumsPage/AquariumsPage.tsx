@@ -18,6 +18,7 @@ import { WaitingFish } from './WaitingFish';
 import { lastUsedFirst } from '../../lib/last-used-first';
 import { useLiveCard } from './useLiveCard';
 
+import { AquariumsSkeleton } from '../../components/skeletons/PageSkeletons';
 import './AquariumsPage.css';
 
 const BROADCAST_REFRESH_INTERVAL = 10_000;
@@ -311,9 +312,7 @@ export function AquariumsPage() {
       )}
 
       {loading ? (
-        <p className="page-note" role="status">
-          Loading your aquariums…
-        </p>
+        <AquariumsSkeleton />
       ) : showGrid ? (
         <div className="aquariums-grid" ref={gridRef}>
           {ordered.map((aquarium, index) => (

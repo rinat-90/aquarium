@@ -71,8 +71,3 @@ a {
   color: var(--selected);
   text-underline-offset: 3px;
 }
-
-.page-loading {
-  padding: 32px;
-  color: var(--muted);
-}

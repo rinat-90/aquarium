@@ -3,6 +3,7 @@ import { Navigate, Outlet, useLocation } from 'react-router';
 import { authClient } from '../lib/auth-client';
 import { loginPath, verifyEmailPath } from '../lib/safe-redirect';
 import { rememberSignedIn } from '../lib/signed-in-hint';
+import { SessionSkeleton } from './RouteSkeleton';
 
 export function ProtectedRoute() {
   const { pathname, search } = useLocation();
@@ -14,7 +15,7 @@ export function ProtectedRoute() {
   }, [isPending, error, signedIn]);
 
   if (isPending) {
-    return <div>Loading aquarium...</div>;
+    return <SessionSkeleton />;
   }
 
   if (error) {

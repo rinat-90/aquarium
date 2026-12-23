@@ -11,6 +11,8 @@ import { AQUARIUM_THEMES } from '../../features/aquarium-customization/themeRegi
 import { authClient } from '../../lib/auth-client';
 import { firstFishName, readFirstFish, saveFirstFish, type FirstFish } from '../../lib/first-fish';
 import { rememberSignedIn, wasSignedIn } from '../../lib/signed-in-hint';
+import { StudioSkeleton } from '../../components/skeletons/PageSkeletons';
+import { DashboardSkeleton } from '../../app/RouteSkeleton';
 import '../../components/ui/ui.css';
 import './LandingPage.css';
 
@@ -42,11 +44,7 @@ export function LandingPage() {
 
   if (session) return <Navigate to="/aquariums" replace />;
   if (isPending && expectSession) {
-    return (
-      <div role="status" className="page-loading">
-        Loading…
-      </div>
-    );
+    return <DashboardSkeleton />;
   }
   return <Landing />;
 }
@@ -63,13 +61,7 @@ function Landing() {
 
   if (searchParams.has('draw')) {
     return (
-      <Suspense
-        fallback={
-          <div role="status" className="page-loading">
-            Loading…
-          </div>
-        }
-      >
+      <Suspense fallback={<StudioSkeleton title="Draw a fish" />}>
         <TryDrawing
           onBack={stopDrawing}
           onDone={(drawn) => {

@@ -10,6 +10,7 @@ import { AquariumWindow } from '../../components/AquariumWindow/AquariumWindow';
 import { Button } from '../../components/ui/Button';
 import { ConfirmModal } from '../../components/ui/ConfirmModal';
 import { Icon } from '../../components/ui/Icon';
+import { TvManagerSkeleton, TvScannerSkeleton } from '../../components/skeletons/PageSkeletons';
 import './TvManagerPage.css';
 
 type TvSession = Awaited<ReturnType<typeof tvPairingApi.sessions>>['sessions'][number];
@@ -123,9 +124,7 @@ export function TvManagerPage() {
       )}
 
       {loading ? (
-        <p className="page-note" role="status">
-          Looking for your TV…
-        </p>
+        <TvManagerSkeleton />
       ) : sessions.length === 0 ? (
         <section className="tv-connect">
           <TvPicture aquarium={lastUsedFirst(aquariums)[0]} />
@@ -228,7 +227,7 @@ export function TvManagerPage() {
       )}
 
       {scannerOpen && (
-        <Suspense fallback={<p role="status">Loading QR scanner…</p>}>
+        <Suspense fallback={<TvScannerSkeleton />}>
           <TvQrScanner
             onClose={() => setScannerOpen(false)}
             onScanned={(path) => {

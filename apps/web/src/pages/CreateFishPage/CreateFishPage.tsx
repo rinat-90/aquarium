@@ -7,6 +7,7 @@ import { chooseAquarium } from '../../lib/choose-aquarium';
 
 import { MakeFishOptions } from '../../components/MakeFish/MakeFishOptions';
 
+import { MakeFishSkeleton } from '../../components/skeletons/PageSkeletons';
 import './CreateFishPage.css';
 
 export function CreateFishPage() {
@@ -96,7 +97,7 @@ export function CreateFishPage() {
         </p>
       )}
 
-      <MakeFishOptions aquariumId={validAquariumId || null} />
+      {loading ? <MakeFishSkeleton /> : <MakeFishOptions aquariumId={validAquariumId || null} />}
     </>
   );
 }

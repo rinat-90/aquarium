@@ -12,6 +12,7 @@ import { useUnsavedChanges } from '../../hooks/useUnsavedChanges';
 import { finishFirstFish } from '../../lib/finish-first-fish';
 
 import { Icon } from '../../components/ui/Icon';
+import { FishEditorSkeleton } from '../../components/skeletons/PageSkeletons';
 import '../../components/ui/ui.css';
 import '../DrawFishPage/DrawFishPage.css';
 
@@ -153,9 +154,7 @@ export function CustomizeFishPage() {
       )}
 
       {loading ? (
-        <div className="fish-studio__empty">
-          <p>Loading…</p>
-        </div>
+        <FishEditorSkeleton mode="color-3d" />
       ) : error && fish.length === 0 ? (
         <div className="fish-studio__empty">
           <p>Couldn't check how much room the aquarium has.</p>

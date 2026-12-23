@@ -7,9 +7,12 @@ import type { CreatedFish } from '../../types/fish';
 import type { AquariumCustomization } from '../../features/aquarium-customization/types';
 
 import { Icon } from '../ui/Icon';
+import { SceneSkeleton } from '../skeletons/PageSkeletons';
 import './MobileAquariumViewer.css';
 
 type Props = {
+  /** The aquarium and its fish are not here yet. */
+  loading: boolean;
   fish: CreatedFish[];
   appearance: AquariumCustomization;
   feedSequence: number;
@@ -26,6 +29,7 @@ type Props = {
 };
 
 export function MobileAquariumViewer({
+  loading,
   fish,
   appearance,
   feedSequence,
@@ -95,6 +99,8 @@ export function MobileAquariumViewer({
           showDebugStats={false}
         />
       </div>
+
+      {loading && <SceneSkeleton inside />}
 
       {!touched && fish.length > 0 && (
         <p className="mobile-aquarium-viewer__hint">

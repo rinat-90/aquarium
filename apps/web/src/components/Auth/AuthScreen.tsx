@@ -4,6 +4,7 @@ import { authClient } from '../../lib/auth-client';
 import { firstFishName, readFirstFish } from '../../lib/first-fish';
 import { safeRedirect, verifyEmailPath } from '../../lib/safe-redirect';
 import { wasSignedIn } from '../../lib/signed-in-hint';
+import { AuthFormSkeleton } from '../skeletons/PageSkeletons';
 
 export function AuthScreen() {
   const location = useLocation();
@@ -25,11 +26,7 @@ export function AuthScreen() {
 
   // Only someone who was signed in here has a reason to wait for the answer.
   if (isPending && expectSession) {
-    return (
-      <p className="auth-lead" role="status">
-        Loading…
-      </p>
-    );
+    return <AuthFormSkeleton pathname={location.pathname} />;
   }
 
   if (session) {

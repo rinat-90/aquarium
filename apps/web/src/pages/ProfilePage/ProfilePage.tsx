@@ -4,6 +4,7 @@ import { authClient } from '../../lib/auth-client';
 import { aquariumApi } from '../../lib/aquarium-api';
 import { Button } from '../../components/ui/Button';
 import { Icon } from '../../components/ui/Icon';
+import { ProfileSkeleton } from '../../components/skeletons/PageSkeletons';
 import './ProfilePage.css';
 
 type ProfileUser = {
@@ -227,11 +228,7 @@ export function ProfilePage() {
   }
 
   if (loading) {
-    return (
-      <p className="page-note" role="status">
-        Loading your profile…
-      </p>
-    );
+    return <ProfileSkeleton />;
   }
 
   const nameChanged = name.trim() !== '' && name.trim() !== user?.name;
