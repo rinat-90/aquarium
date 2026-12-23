@@ -360,6 +360,39 @@ describe('Socket.IO with real PostgreSQL and Better Auth', () => {
     );
   });
 
+  it('shows touches on the TV, but only from the owner', async () => {
+    const parent = await createParent();
+    const stranger = await createParent();
+    const aquarium = await createAquarium(parent.user.id);
+    const { token } = await createDisplay(parent.user.id, aquarium.id);
+    const tv = await connect({ displayToken: token });
+    const phone = await connect({ cookie: parent.cookie });
+    const other = await connect({ cookie: stranger.cookie });
+    expect(await join(tv, 'tv:join')).toEqual({ ok: true });
+    expect(await join(phone, 'aquarium:join', aquarium.id)).toEqual({ ok: true });
+    expect(await join(other, 'aquarium:join', aquarium.id)).toEqual({ ok: false });
+
+    const onTv: unknown[] = [];
+    const onPhone: unknown[] = [];
+    tv.on('aquarium:touch', (event) => onTv.push(event));
+    phone.on('aquarium:touch', (event) => onPhone.push(event));
+
+    const water = { aquariumId: aquarium.id, touch: { kind: 'water', x: 0.2, y: 0.4 } };
+    const fish = { aquariumId: aquarium.id, touch: { kind: 'fish', fishId: 'nemo' } };
+    other.emit('aquarium:touch', water);
+    // A TV only shows touches.
+    tv.emit('aquarium:touch', water);
+    phone.emit('aquarium:touch', { ...water, touch: { ...water.touch, x: 7 } });
+    // Both were handled before the valid touches below arrive.
+    await join(other, 'aquarium:join', aquarium.id);
+    await join(tv, 'tv:join');
+    phone.emit('aquarium:touch', water);
+    phone.emit('aquarium:touch', fish);
+
+    await vi.waitFor(() => expect(onTv).toEqual([water, fish]));
+    expect(onPhone).toEqual([]);
+  });
+
   it('answers but ignores a flood of events from one connection', async () => {
     const { user, cookie } = await createParent();
     const aquarium = await createAquarium(user.id);

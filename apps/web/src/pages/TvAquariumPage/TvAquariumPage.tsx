@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 
 const ThreeAquariumView = lazy(() =>
   import('../../components/Aquarium3D/ThreeAquariumView').then((module) => ({
@@ -11,6 +11,7 @@ import { createTvSocket } from '../../lib/tv-socket';
 import { loadFishTexture } from '../../lib/fishTextures';
 import { reportError } from '../../lib/report-error';
 import { toFishSpecies } from '../../config/fishSpecies';
+import type { AquariumTouch, AquariumViewHandle } from '../../types/aquarium-touch';
 import type { CreatedFish } from '../../types/fish';
 import type { ApiFish } from '../../lib/aquarium-api';
 
@@ -139,6 +140,7 @@ export function TvAquariumPage() {
   const [paused, setPaused] = useState(false);
 
   const [feedSequence, setFeedSequence] = useState(0);
+  const viewRef = useRef<AquariumViewHandle>(null);
 
   const enterFullscreen = async () => {
     try {
@@ -351,6 +353,10 @@ export function TvAquariumPage() {
     });
 
     socket.on('aquarium:feed', handleFeed);
+    socket.on('aquarium:touch', (event: { aquariumId: string; touch: AquariumTouch }) => {
+      if (!active || broadcastPaused || event.aquariumId !== currentAquariumId) return;
+      viewRef.current?.touch(event.touch);
+    });
 
     socket.on('connect', join);
     socket.on('aquarium:changed', changed);
@@ -476,6 +482,7 @@ export function TvAquariumPage() {
           }
         >
           <ThreeAquariumView
+            ref={viewRef}
             createdFish={fish}
             appearance={appearance}
             feedSequence={feedSequence}

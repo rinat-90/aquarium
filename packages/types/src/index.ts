@@ -11,7 +11,8 @@ export type Vector3 = {
 
 export type FishDirection = 'left' | 'right';
 
-export type FishBehavior = 'wandering' | 'seeking-food';
+/** 'startled' and 'greeting' are short answers to a touch. */
+export type FishBehavior = 'wandering' | 'seeking-food' | 'startled' | 'greeting';
 
 export type Fish = {
   id: string;

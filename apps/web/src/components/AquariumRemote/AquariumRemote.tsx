@@ -78,7 +78,7 @@ export function AquariumRemote({
           <span className="aquarium-remote__loading" />
         )}
         <span className="aquarium-remote__watch-label">
-          Watch
+          {isBroadcasting ? 'Play on TV' : 'Play'}
           <Icon name="next" size={18} />
         </span>
       </button>

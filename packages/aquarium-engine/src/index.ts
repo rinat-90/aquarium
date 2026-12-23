@@ -37,6 +37,14 @@ const FISH_BOUNDS = {
   depthPadding: 0.55,
 };
 
+/** Children tap fast. More pellets than this would slow a TV down. */
+export const MAX_FOOD = 40;
+
+const STARTLED_SECONDS = 1.6;
+/** How long a fish stays at the glass, and the most it may take in all. */
+const GREETING_SECONDS = 2.5;
+const LONGEST_GREETING_SECONDS = 9;
+
 export class Aquarium {
   private fish = new Map<string, Fish>();
 
@@ -60,6 +68,12 @@ export class Aquarium {
   >();
 
   private eatingUntil = new Map<string, number>();
+
+  /** When each touched fish goes back to wandering. */
+  private reactingUntil = new Map<string, number>();
+
+  /** Greeting fish that have reached the glass. */
+  private greeted = new Set<string>();
 
   private options: AquariumOptions;
 
@@ -156,6 +170,35 @@ export class Aquarium {
 
     this.foodSeekProgress.delete(id);
     this.eatingUntil.delete(id);
+    this.reactingUntil.delete(id);
+    this.greeted.delete(id);
+  }
+
+  /**
+   * A touch makes a shy fish dart away and a brave one swim up to the glass.
+   * It depends on the fish alone, so the phone and the TV show the same answer.
+   */
+  touchFish(id: string) {
+    const fish = this.fish.get(id);
+    if (!fish) return;
+
+    fish.targetFoodId = undefined;
+    this.foodSeekProgress.delete(id);
+    this.greeted.delete(id);
+
+    if (this.isShy(id)) {
+      fish.behavior = 'startled';
+      fish.target = this.createEscapeTarget(fish);
+      this.reactingUntil.set(id, this.elapsedTime + STARTLED_SECONDS);
+    } else {
+      fish.behavior = 'greeting';
+      fish.target = this.createGreetingTarget(fish);
+      this.reactingUntil.set(id, this.elapsedTime + LONGEST_GREETING_SECONDS);
+    }
+  }
+
+  isShy(id: string): boolean {
+    return this.seededRandom(this.hashString(id) + 83) < 0.5;
   }
 
   getFish(): Fish[] {
@@ -185,6 +228,11 @@ export class Aquarium {
     },
   ) {
     const safePosition = this.getSafeFoodPosition(food.position);
+
+    if (this.food.size >= MAX_FOOD) {
+      const [oldest] = this.food.keys();
+      this.food.delete(oldest);
+    }
 
     this.food.set(food.id, {
       ...food,
@@ -258,7 +306,7 @@ export class Aquarium {
       if (this.elapsedTime < (this.eatingUntil.get(fish.id) ?? 0)) {
         continue;
       }
-      if (fish.targetFoodId) {
+      if (fish.targetFoodId || this.isReacting(fish)) {
         continue;
       }
 
@@ -472,6 +520,10 @@ export class Aquarium {
       }
     }
 
+    if (this.isReacting(fish) && this.elapsedTime >= (this.reactingUntil.get(fish.id) ?? 0)) {
+      this.returnToWandering(fish);
+    }
+
     let distanceToTarget = this.distance(fish.position, fish.target);
 
     /*
@@ -526,6 +578,21 @@ export class Aquarium {
       targetSpeed *= approachFactor;
     }
 
+    if (fish.behavior === 'startled') {
+      targetSpeed = fish.speed * 3.6;
+    } else if (fish.behavior === 'greeting') {
+      targetSpeed = fish.speed * 2.2;
+
+      if (distanceToTarget < 1) {
+        // Arrived: hover at the glass for a moment.
+        targetSpeed *= 0.08;
+        if (!this.greeted.has(fish.id)) {
+          this.greeted.add(fish.id);
+          this.reactingUntil.set(fish.id, this.elapsedTime + GREETING_SECONDS);
+        }
+      }
+    }
+
     const desiredVelocity: Vector3 = {
       x: desiredDirection.x * targetSpeed,
 
@@ -543,8 +610,13 @@ export class Aquarium {
     const isSlowingDown = fish.behavior === 'wandering' && isIdling && currentSpeed > targetSpeed;
 
     const steering =
-      (fish.behavior === 'seeking-food' ? 2.8 : isSlowingDown ? 0.65 : 1.45) *
-      personality.turnResponsiveness;
+      (fish.behavior === 'startled'
+        ? 9
+        : fish.behavior === 'seeking-food' || fish.behavior === 'greeting'
+          ? 2.8
+          : isSlowingDown
+            ? 0.65
+            : 1.45) * personality.turnResponsiveness;
 
     const steeringAmount = 1 - Math.exp(-steering * deltaTime);
 
@@ -628,10 +700,43 @@ export class Aquarium {
     fish.targetFoodId = undefined;
 
     this.foodSeekProgress.delete(fish.id);
+    this.reactingUntil.delete(fish.id);
+    this.greeted.delete(fish.id);
 
     const personality = this.getPersonality(fish);
 
     fish.target = this.createRandomTarget(fish.position, personality, fish.size);
+  }
+
+  private isReacting(fish: Fish): boolean {
+    return fish.behavior === 'startled' || fish.behavior === 'greeting';
+  }
+
+  /** Away to the side with more room, and deeper into the tank. */
+  private createEscapeTarget(fish: Fish): Vector3 {
+    const { depthPadding } = this.getFishBounds(fish.size);
+    const z = Math.max(-this.options.depth / 2 + depthPadding, fish.position.z - 3);
+    const { minX, maxX, minY, maxY } = this.getSwimArea(z, fish.size);
+    const goRight = maxX - fish.position.x > fish.position.x - minX;
+
+    return {
+      x: goRight ? maxX : minX,
+      y: Math.max(minY, Math.min(maxY, fish.position.y + (Math.random() - 0.5) * 2)),
+      z,
+    };
+  }
+
+  /** Close to the front glass, near the middle, where everybody sees the fish. */
+  private createGreetingTarget(fish: Fish): Vector3 {
+    const z = this.options.depth / 2 - 1.5;
+    const { minX, maxX, minY, maxY } = this.getSwimArea(z, fish.size);
+    const middleY = (minY + maxY) / 2;
+
+    return {
+      x: Math.max(minX, Math.min(maxX, fish.position.x * 0.5)),
+      y: middleY + Math.max(-1, Math.min(1, fish.position.y - middleY)),
+      z,
+    };
   }
 
   private getFoodBounds(z: number) {
@@ -808,9 +913,9 @@ export class Aquarium {
     }
 
     /*
-     * Food always wins over idling.
+     * Food and touches always win over idling.
      */
-    if (fish.behavior === 'seeking-food') {
+    if (fish.behavior !== 'wandering') {
       return false;
     }
 

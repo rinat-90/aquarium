@@ -19,6 +19,7 @@ import { FishPanel } from '../../components/FishPanel/FishPanel';
 import { Button } from '../../components/ui/Button';
 import './AquariumPage.css';
 import { AquariumSettingsPanel } from '../../components/FishPanel/AquariumSettingsPanel';
+import { useAquariumTouch } from '../../hooks/useAquariumTouch';
 import { useLiveAquariumFish } from '../../hooks/useLiveAquariumFish';
 import { tvPairingApi } from '../../lib/tv-pairing-api';
 import { saveAquariumAppearance } from '../../lib/save-aquarium-appearance';
@@ -50,6 +51,7 @@ export function AquariumPage() {
 
   // Loads alongside the aquarium list, not after it.
   const { fish, setFish, loading: fishLoading, error: fishError } = useLiveAquariumFish(aquariumId);
+  const { viewRef, sendTouch } = useAquariumTouch(aquariumId);
   const [selectedFishId, setSelectedFishId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [fishCollectionOpen, setFishCollectionOpen] = useState(false);
@@ -544,6 +546,9 @@ export function AquariumPage() {
             fish={fish}
             appearance={appearance}
             feedSequence={feedSequence}
+            onTv={broadcastStatus === 'live'}
+            viewRef={viewRef}
+            onTouch={sendTouch}
             onClose={() => setMobileViewerOpen(false)}
           />
         ) : aquariumId ? (
@@ -595,6 +600,8 @@ export function AquariumPage() {
           />
 
           <ThreeAquariumView
+            ref={viewRef}
+            onTouch={sendTouch}
             createdFish={fish}
             appearance={appearance}
             decorationEditing={appearanceOpen}

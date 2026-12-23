@@ -2,7 +2,7 @@ import {
   loadPublishedScenery,
   subscribeToPublishedScenery,
 } from '../../features/aquarium-customization/publishedScenery';
-import { useEffect, useRef } from 'react';
+import { useEffect, useImperativeHandle, useRef, type Ref } from 'react';
 
 import * as THREE from 'three';
 import { Icon } from '../ui/Icon';
@@ -25,6 +25,7 @@ import { addUnderwaterLightToObject } from './environment/underwaterLight';
 import { reportError } from '../../lib/report-error';
 import { toFishSpecies } from '../../config/fishSpecies';
 import type { CreatedFish } from '../../types/fish.ts';
+import type { AquariumTouch, AquariumViewHandle } from '../../types/aquarium-touch';
 
 import { isNewSinceLastVisit, restoredFishPosition, type SwimmingPosition } from './fishPlacement';
 
@@ -49,9 +50,14 @@ type ThreeAquariumViewProps = {
   onAppearanceChange?: (next: AquariumCustomization) => void;
   /** Increment to drop a handful of pellets from the water surface. */
   feedSequence?: number;
+  /** Shows touches that were made on other screens. */
+  ref?: Ref<AquariumViewHandle>;
+  /** A touch on this screen, already shown here. */
+  onTouch?: (touch: AquariumTouch) => void;
 
+  /** Selects a touched fish. Without it, the fish reacts to the touch instead. */
   onFishSelect?: (fish: CreatedFish) => void;
-  /** Disable fish selection and click-to-feed on display-only screens. */
+  /** Disable touching fish and water on display-only screens. */
   interactive?: boolean;
   /** Show renderer performance statistics. */
   showDebugStats?: boolean;
@@ -68,6 +74,11 @@ type FishWelcome = { startedAt: number };
 
 const WELCOME_DURATION_MS = 4600;
 const WELCOME_FRONT_Z = 4.1;
+
+// Fish are small on a phone and move, so a finger may miss by this much.
+const FINGER_RADIUS_PX = 44;
+const PELLETS_PER_TOUCH = 3;
+const TOUCH_RINGS = 6;
 // One short-lived Points draw call per arriving fish; no persistent particles on TV.
 const SPARKLE_DURATION_MS = 1350;
 const SPARKLE_COUNT = 14;
@@ -147,6 +158,8 @@ export function ThreeAquariumView({
   appearance,
   onAppearanceChange,
   feedSequence = 0,
+  ref,
+  onTouch,
   onFishSelect,
   interactive = true,
   showDebugStats = import.meta.env.DEV,
@@ -205,6 +218,13 @@ export function ThreeAquariumView({
   const welcomeRef = useRef(new Map<string, FishWelcome>());
   const welcomedIdsRef = useRef(new Set<string>());
   const sparklesRef = useRef(new Map<string, WelcomeSparkles>());
+
+  const onFishSelectRef = useRef(onFishSelect);
+  onFishSelectRef.current = onFishSelect;
+  const onTouchRef = useRef(onTouch);
+  onTouchRef.current = onTouch;
+  const showTouchRef = useRef<((touch: AquariumTouch) => void) | null>(null);
+  useImperativeHandle(ref, () => ({ touch: (touch) => showTouchRef.current?.(touch) }), []);
 
   // Stable bridge from the toolbar prop into the existing Three.js scene.
   const feedFromToolbarRef = useRef<(() => void) | null>(null);
@@ -654,6 +674,7 @@ export function ThreeAquariumView({
     const raycaster = new THREE.Raycaster();
 
     const pointer = new THREE.Vector2();
+    const projected = new THREE.Vector3();
 
     let draggedDecorationId: string | null = null;
     let activeDragPointerId: number | null = null;
@@ -759,18 +780,6 @@ export function ThreeAquariumView({
       environmentRef.current?.setAppearance(appearanceRef.current);
     };
 
-    /*
-     * Intersect the pointer ray with
-     * the middle of the tank.
-     *
-     * We then give the food a random Z
-     * position so the fish must move
-     * through real depth to reach it.
-     */
-    const feedingPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
-
-    const intersection = new THREE.Vector3();
-
     // Both toolbar feeding and click-to-feed use the same engine and meshes.
     const spawnFood = (x: number, y: number, z: number) => {
       const id = THREE.MathUtils.generateUUID();
@@ -799,6 +808,72 @@ export function ThreeAquariumView({
       }
     };
 
+    const showSparkles = (key: string, position: THREE.Vector3) => {
+      const previous = sparklesRef.current.get(key);
+      if (previous) disposeWelcomeSparkles(scene, previous);
+      const sparkles = makeWelcomeSparkles(performance.now());
+      sparkles.points.position.copy(position);
+      scene.add(sparkles.points);
+      sparklesRef.current.set(key, sparkles);
+    };
+
+    // The same few rings are used again, however fast somebody taps.
+    let nextTouchRing = 0;
+
+    const showTouch = (touch: AquariumTouch) => {
+      if (touch.kind === 'fish') {
+        const rendered = threeFishRef.current.get(touch.fishId);
+        if (!rendered) return;
+        aquarium.touchFish(touch.fishId);
+        showSparkles(touch.fishId, rendered.view.group.position);
+        return;
+      }
+
+      // Pick the depth first, so the food appears right under the finger.
+      const z = (Math.random() - 0.5) * tankDepth * 0.5;
+      const point = pointAtDepth(touch.x, touch.y, z);
+      for (let i = 0; i < PELLETS_PER_TOUCH; i++) {
+        spawnFood(
+          point.x + (Math.random() - 0.5) * 0.6,
+          point.y + (Math.random() - 0.5) * 0.3,
+          z + (Math.random() - 0.5) * 0.4,
+        );
+      }
+      showSparkles(`touch-${nextTouchRing}`, point);
+      nextTouchRing = (nextTouchRing + 1) % TOUCH_RINGS;
+    };
+    showTouchRef.current = showTouch;
+
+    const pointAtDepth = (x: number, y: number, z: number) => {
+      raycaster.setFromCamera(pointer.set(x * 2 - 1, 1 - y * 2), camera);
+      const { origin, direction } = raycaster.ray;
+      return raycaster.ray.at((z - origin.z) / direction.z, new THREE.Vector3());
+    };
+
+    /** The fish under this point, or the closest one within the radius. */
+    const findFishAt = (x: number, y: number, radius: number): string | undefined => {
+      raycaster.setFromCamera(pointer.set(x * 2 - 1, 1 - y * 2), camera);
+      const groups = [...threeFishRef.current.values()].map(({ view }) => view.group);
+      const [hit] = raycaster.intersectObjects(groups, true);
+      if (hit) return hit.object.userData.fishId as string | undefined;
+
+      const { clientWidth, clientHeight } = renderer.domElement;
+      let closest: string | undefined;
+      let closestDistance = radius;
+      for (const [id, { view }] of threeFishRef.current) {
+        projected.copy(view.group.position).project(camera);
+        const distance = Math.hypot(
+          (projected.x / 2 + 0.5 - x) * clientWidth,
+          (0.5 - projected.y / 2 - y) * clientHeight,
+        );
+        if (distance < closestDistance) {
+          closest = id;
+          closestDistance = distance;
+        }
+      }
+      return closest;
+    };
+
     const handlePointerDown = (event: PointerEvent) => {
       if ((event.target as Element).closest?.('.aquarium-quick-actions')) {
         return;
@@ -808,71 +883,25 @@ export function ThreeAquariumView({
       }
 
       const rect = renderer.domElement.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
 
-      if (rect.width === 0 || rect.height === 0) {
+      const x = THREE.MathUtils.clamp((event.clientX - rect.left) / rect.width, 0, 1);
+      const y = THREE.MathUtils.clamp((event.clientY - rect.top) / rect.height, 0, 1);
+
+      // A touch on a fish never drops food as well.
+      const fishId = findFishAt(x, y, event.pointerType === 'mouse' ? 0 : FINGER_RADIUS_PX);
+      const created = createdFishRef.current.find((fish) => fish.id === fishId);
+
+      if (created && onFishSelectRef.current) {
+        onFishSelectRef.current(created);
         return;
       }
 
-      pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
-
-      pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
-
-      raycaster.setFromCamera(pointer, camera);
-
-      /*
-       * First check whether the user
-       * clicked one of the fish.
-       *
-       * Feeding only happens when no fish
-       * was selected.
-       */
-      const fishObjects = Array.from(threeFishRef.current.values()).map(({ view }) => view.group);
-
-      const fishHits = raycaster.intersectObjects(fishObjects, true);
-
-      if (fishHits.length > 0) {
-        const clickedObject = fishHits[0].object;
-
-        const fishId = clickedObject.userData.fishId as string | undefined;
-
-        if (fishId) {
-          const created = createdFishRef.current.find((fish) => fish.id === fishId);
-
-          if (created) {
-            onFishSelect?.(created);
-
-            /*
-             * Important:
-             *
-             * Clicking a fish should NOT
-             * also drop food.
-             */
-            return;
-          }
-        }
-      }
-
-      /*
-       * No fish was clicked.
-       * Treat the click as feeding.
-       */
-      const hit = raycaster.ray.intersectPlane(feedingPlane, intersection);
-
-      if (!hit) {
-        return;
-      }
-
-      const x = THREE.MathUtils.clamp(intersection.x, -tankWidth / 2 + 0.5, tankWidth / 2 - 0.5);
-
-      const y = THREE.MathUtils.clamp(intersection.y, -tankHeight / 2 + 0.5, tankHeight / 2 - 0.5);
-
-      /*
-       * Random depth gives each pellet
-       * a genuine 3D position.
-       */
-      const z = (Math.random() - 0.5) * (tankDepth - 1);
-
-      spawnFood(x, y, z);
+      const touch: AquariumTouch = created
+        ? { kind: 'fish', fishId: created.id }
+        : { kind: 'water', x, y };
+      showTouch(touch);
+      onTouchRef.current?.(touch);
     };
 
     if (interactive) {
@@ -935,7 +964,6 @@ export function ThreeAquariumView({
     let animationFrame = 0;
     let currentLevel = graphicsQuality.getLevel();
     const sandShadows: SandShadow[] = [];
-    const projected = new THREE.Vector3();
     // Reuse this collection across frames to avoid per-frame allocations.
     const existingFoodIds = new Set<string>();
 
@@ -1063,32 +1091,6 @@ export function ThreeAquariumView({
           view.group.position.set(fish.position.x, fish.position.y, fish.position.z);
         }
 
-        const sparkles = sparklesRef.current.get(fish.id);
-        if (sparkles) {
-          const t = Math.min(1, (performance.now() - sparkles.startedAt) / SPARKLE_DURATION_MS);
-          if (t >= 1) {
-            disposeWelcomeSparkles(scene, sparkles);
-            sparklesRef.current.delete(fish.id);
-          } else {
-            // A brief, subtle ring of light drifting outward around the drawing.
-            const positions = sparkles.points.geometry.getAttribute(
-              'position',
-            ) as THREE.BufferAttribute;
-            const spread = 0.5 + 0.8 * easeInOut(t);
-            for (let i = 0; i < SPARKLE_COUNT; i++) {
-              positions.setXYZ(
-                i,
-                sparkles.offsets[i * 3] * spread,
-                sparkles.offsets[i * 3 + 1] * spread + t * 0.16,
-                sparkles.offsets[i * 3 + 2],
-              );
-            }
-            positions.needsUpdate = true;
-            sparkles.points.position.copy(view.group.position);
-            sparkles.points.material.opacity = Math.sin(Math.PI * t) * 0.8;
-          }
-        }
-
         const velocityMagnitude = Math.sqrt(
           fish.velocity.x * fish.velocity.x +
             fish.velocity.y * fish.velocity.y +
@@ -1125,6 +1127,32 @@ export function ThreeAquariumView({
           // makes its orientation incorrect, often hiding Finny's tail.
           rendered.kind === '3d' ? fish.velocity.x : aquarium.getNibbleProgress(fish.id),
         );
+      }
+
+      for (const [key, sparkles] of sparklesRef.current) {
+        const t = Math.min(1, (performance.now() - sparkles.startedAt) / SPARKLE_DURATION_MS);
+        if (t >= 1) {
+          disposeWelcomeSparkles(scene, sparkles);
+          sparklesRef.current.delete(key);
+          continue;
+        }
+        // A brief, subtle ring of light drifting outward around the fish or the food.
+        const positions = sparkles.points.geometry.getAttribute(
+          'position',
+        ) as THREE.BufferAttribute;
+        const spread = 0.5 + 0.8 * easeInOut(t);
+        for (let i = 0; i < SPARKLE_COUNT; i++) {
+          positions.setXYZ(
+            i,
+            sparkles.offsets[i * 3] * spread,
+            sparkles.offsets[i * 3 + 1] * spread + t * 0.16,
+            sparkles.offsets[i * 3 + 2],
+          );
+        }
+        positions.needsUpdate = true;
+        const followed = threeFishRef.current.get(key);
+        if (followed) sparkles.points.position.copy(followed.view.group.position);
+        sparkles.points.material.opacity = Math.sin(Math.PI * t) * 0.8;
       }
 
       // Soft shadows tie the fish to the floor. They widen and fade with height.
@@ -1181,6 +1209,7 @@ export function ThreeAquariumView({
     return () => {
       cancelled = true;
       feedFromToolbarRef.current = null;
+      showTouchRef.current = null;
 
       cancelAnimationFrame(animationFrame);
 
