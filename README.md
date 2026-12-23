@@ -56,6 +56,12 @@ pnpm dev
 
 The API listens on port 3001.
 
+## Drawings storage
+
+The API keeps every drawing twice: in `STORAGE_DIR` on its disk and in an S3-compatible bucket. If the disk loses a drawing, it is read from the bucket. Drawings the bucket lacks are copied to it when the API starts, and then daily.
+
+The bucket is optional. To use one, set `DRAWINGS_BUCKET_ENDPOINT`, `DRAWINGS_BUCKET_NAME`, `DRAWINGS_BUCKET_ACCESS_KEY_ID` and `DRAWINGS_BUCKET_SECRET_ACCESS_KEY` for the API. `DRAWINGS_BUCKET_REGION` defaults to `auto`. Set `DRAWINGS_BUCKET_URL_STYLE=path` if the server does not support bucket names in the host.
+
 ## Checks
 
 ```bash
