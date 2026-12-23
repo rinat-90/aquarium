@@ -11,11 +11,16 @@ const mocks = vi.hoisted(() => ({
   fishUpdateMany: vi.fn(),
   fishDeleteMany: vi.fn(),
   aquariumFindFirst: vi.fn(),
+  fishCount: vi.fn(),
+  raw: vi.fn(),
 }));
 
-vi.mock('@aquarium/database', () => ({
-  prisma: {
+vi.mock('@aquarium/database', () => {
+  const prisma = {
+    $queryRaw: mocks.raw,
+    $transaction: (run: (tx: unknown) => unknown): unknown => run(prisma),
     fish: {
+      count: mocks.fishCount,
       findMany: mocks.fishFindMany,
       findFirst: mocks.fishFindFirst,
       create: mocks.fishCreate,
@@ -23,8 +28,9 @@ vi.mock('@aquarium/database', () => ({
       deleteMany: mocks.fishDeleteMany,
     },
     aquarium: { findFirst: mocks.aquariumFindFirst },
-  },
-}));
+  };
+  return { prisma };
+});
 vi.mock('../lib/get-authenticated-user.js', () => ({ getAuthenticatedUser: mocks.getUser }));
 vi.mock('../realtime/socket.js', () => ({ notifyAquariumChanged: mocks.notify }));
 
@@ -65,6 +71,8 @@ beforeEach(() => {
   mocks.getUser.mockResolvedValue(owner);
   mocks.aquariumFindFirst.mockResolvedValue({ id: 'tank-1' });
   mocks.fishFindFirst.mockResolvedValue(fish);
+  mocks.fishFindMany.mockResolvedValue([]);
+  mocks.fishCount.mockResolvedValue(0);
   mocks.fishCreate.mockResolvedValue(fish);
   mocks.fishUpdateMany.mockResolvedValue({ count: 1 });
   mocks.fishDeleteMany.mockResolvedValue({ count: 1 });
@@ -171,11 +179,19 @@ describe('fish HTTP routes', () => {
     { name: 'Bubbles', species: 'shark' },
     { name: 'Bubbles', bodyColor: 'red' },
     { name: 'Bubbles', size: 6 },
+    { name: 'Bubbles', size: 0.1 },
     { name: 'Bubbles', headDirection: 'up' },
     { name: 'Bubbles', unknownField: true },
   ])('rejects invalid fish creation payload %j', async (payload) => {
     const response = await request({ method: 'POST', url: '/fish', payload });
     expect(response.statusCode).toBe(400);
+    expect(mocks.fishCreate).not.toHaveBeenCalled();
+  });
+
+  it('stops an account from creating endless fish', async () => {
+    mocks.fishCount.mockResolvedValue(1000);
+    const response = await request({ method: 'POST', url: '/fish', payload: { name: 'One more' } });
+    expect(response.statusCode).toBe(409);
     expect(mocks.fishCreate).not.toHaveBeenCalled();
   });
 
@@ -196,7 +212,7 @@ describe('fish HTTP routes', () => {
   it('notifies both aquariums when moving a fish', async () => {
     mocks.aquariumFindFirst.mockResolvedValue({ id: 'tank-2' });
     mocks.fishFindFirst
-      .mockResolvedValueOnce({ aquariumId: 'tank-1' })
+      .mockResolvedValueOnce({ aquariumId: 'tank-1', size: 1 })
       .mockResolvedValueOnce({ ...fish, aquariumId: 'tank-2' });
     const response = await request({
       method: 'PATCH',
@@ -215,7 +231,7 @@ describe('fish HTTP routes', () => {
 
   it('allows removing a fish from an aquarium with null', async () => {
     mocks.fishFindFirst
-      .mockResolvedValueOnce({ aquariumId: 'tank-1' })
+      .mockResolvedValueOnce({ aquariumId: 'tank-1', size: 1 })
       .mockResolvedValueOnce({ ...fish, aquariumId: null });
     const response = await request({
       method: 'PATCH',

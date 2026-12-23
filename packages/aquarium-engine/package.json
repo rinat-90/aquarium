@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./content": "./src/content.ts",
+    "./capacity": "./src/capacity.ts",
     "./theme-scenery": "./src/themeScenery.ts"
   },
   "dependencies": {

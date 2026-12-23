@@ -3,6 +3,7 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 
 import { prisma } from '@aquarium/database';
 import { getAuthenticatedUser } from '../lib/get-authenticated-user.js';
+import { createLimit } from '../lib/rate-limit.js';
 import { fishIdParamsSchema } from '../schemas/fish.schema.js';
 import { notifyAquariumChanged } from '../realtime/socket.js';
 import {
@@ -85,6 +86,7 @@ export async function fishTextureRoutes(app: FastifyInstance) {
   api.post(
     '/fish/:id/texture',
     {
+      ...createLimit,
       schema: {
         params: fishIdParamsSchema,
       },

@@ -3,9 +3,18 @@ import type { Server as HttpServer } from 'node:http';
 import { Server } from 'socket.io';
 import { prisma } from '@aquarium/database';
 import { auth } from '../lib/auth.js';
+import { clientIp } from '../lib/client-ip.js';
+import { createCounter } from '../lib/rate-limit.js';
+import { aquariumAppearanceSchema } from '../schemas/aquarium.schema.js';
 import { reportServerError } from '../lib/error-alerts.js';
 
 const FEED_COOLDOWN_MS = 3_000;
+
+// The largest valid message, a preview with 30 decorations, is about 6 KB.
+const MAX_MESSAGE_BYTES = 64 * 1024;
+const CONNECTIONS_PER_MINUTE = 120;
+// Moving a slider in the editor sends up to eight previews a second.
+const EVENTS_PER_TEN_SECONDS = 150;
 
 const lastFeedByAquarium = new Map<string, number>();
 
@@ -71,7 +80,10 @@ export function switchTvDisplayAquarium(sessionId: string, aquariumId: string) {
 }
 
 export function initializeSocket(httpServer: HttpServer, webOrigin: string | string[]) {
+  const allowConnection = createCounter(CONNECTIONS_PER_MINUTE, 60_000);
+
   io = new Server(httpServer, {
+    maxHttpBufferSize: MAX_MESSAGE_BYTES,
     cors: {
       origin: webOrigin,
       credentials: true,
@@ -79,6 +91,12 @@ export function initializeSocket(httpServer: HttpServer, webOrigin: string | str
   });
 
   io.use(async (socket, next) => {
+    const { headers, address } = socket.handshake;
+    // Before any database query.
+    if (!allowConnection(clientIp(headers, address))) {
+      return next(new Error('Too many connections'));
+    }
+
     try {
       socket.data.userId = null;
       socket.data.displaySessionId = null;
@@ -126,6 +144,14 @@ export function initializeSocket(httpServer: HttpServer, webOrigin: string | str
   });
 
   io.on('connection', (socket) => {
+    const allowEvent = createCounter(EVENTS_PER_TEN_SECONDS, 10_000);
+    socket.use((packet, next) => {
+      if (allowEvent(socket.id)) return next();
+      // Drop the event, but answer, so that the sender does not wait forever.
+      const acknowledge: unknown = packet[packet.length - 1];
+      if (typeof acknowledge === 'function') acknowledge({ ok: false });
+    });
+
     const expiresAt = socket.data.displayExpiresAt as number | null;
     let expiryTimer: ReturnType<typeof setTimeout> | undefined;
     if (expiresAt !== null && Number.isFinite(expiresAt)) {
@@ -317,9 +343,8 @@ export function initializeSocket(httpServer: HttpServer, webOrigin: string | str
 
         if (
           typeof aquariumId !== 'string' ||
-          !appearance ||
-          typeof appearance !== 'object' ||
-          Array.isArray(appearance)
+          // The same rules as for saving, so a TV never draws something that could not be saved.
+          !aquariumAppearanceSchema.safeParse(appearance).success
         ) {
           acknowledge?.({ ok: false });
           return;

@@ -15,6 +15,9 @@ import {
 import { prisma } from '@aquarium/database';
 
 import { auth } from './lib/auth.js';
+import { clientIp } from './lib/client-ip.js';
+import { registerRateLimit } from './lib/rate-limit.js';
+import { startCleanup } from './services/cleanup.service.js';
 import { flushErrorAlerts, reportServerError, startErrorAlerts } from './lib/error-alerts.js';
 import { sendEmail } from './lib/mailer.js';
 import { startDrawingSync } from './lib/sync-drawings.js';
@@ -38,11 +41,12 @@ startErrorAlerts({
 });
 
 // Allowed frontend origins.
-// WEB_URL can contain comma-separated origins.
+// WEB_URL can contain comma-separated origins, such as your computer's home
+// network address for testing on a TV or phone.
 const allowedOrigins = [
   process.env.WEB_URL ?? 'http://localhost:5173',
   ...(process.env.NODE_ENV !== 'production'
-    ? ['http://localhost:5173', 'http://127.0.0.1:5173', 'http://192.168.86.23:5173']
+    ? ['http://localhost:5173', 'http://127.0.0.1:5173']
     : []),
 ]
   .flatMap((value) => value.split(','))
@@ -102,6 +106,9 @@ async function start() {
       allowedHeaders: ['Content-Type', 'Authorization'],
     });
 
+    // Before the routes, and after CORS so that browsers can read the refusal.
+    await registerRateLimit(app);
+
     // Multipart uploads for fish PNG textures.
     await app.register(multipart, {
       limits: {
@@ -128,6 +135,10 @@ async function start() {
             headers.set(key, Array.isArray(value) ? value.join(', ') : value);
           }
         }
+
+        // Better Auth limits sign-in attempts by this address.
+        headers.set('x-client-ip', clientIp(request.headers, request.socket.remoteAddress));
+        headers.delete('x-proxy-secret');
 
         const hasBody = request.method !== 'GET' && request.method !== 'HEAD';
 
@@ -203,6 +214,11 @@ async function start() {
 
     app.log.info({ allowedOrigins }, 'Aquarium API is running');
 
+    if (process.env.NODE_ENV === 'production' && !process.env.PROXY_SECRET) {
+      app.log.warn('PROXY_SECRET is not set: everyone using the website shares one rate limit');
+    }
+
+    stopCleanup = startCleanup(app.log);
     startDrawingSync(app.log);
   } catch (error) {
     app.log.error(error);
@@ -214,6 +230,7 @@ async function start() {
 }
 
 let shuttingDown = false;
+let stopCleanup: (() => void) | undefined;
 
 async function shutdown() {
   if (shuttingDown) {
@@ -221,6 +238,7 @@ async function shutdown() {
   }
 
   shuttingDown = true;
+  stopCleanup?.();
 
   try {
     await closeSocket();

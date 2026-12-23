@@ -56,6 +56,16 @@ pnpm dev
 
 The API listens on port 3001.
 
+To open the site from a TV or phone on your home network, add your computer's address to `apps/api/.env`:
+
+```
+WEB_URL=http://localhost:5173,http://YOUR-COMPUTER-IP:5173
+```
+
+## Production
+
+`apps/web/server` serves the built site and forwards API requests to `API_PROXY_TARGET`. Set the same long random `PROXY_SECRET` on the web and API services. The web server uses it to tell the API each visitor's address, so that rate limits count visitors separately. Without it, everyone using the website shares one limit.
+
 ## Error alerts
 
 The website, the TV page and the API report unexpected errors to the API at `/api/error-reports`. It removes emails, ids and typed text, groups equal errors, and writes them to the log.

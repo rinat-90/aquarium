@@ -6,8 +6,10 @@ import { z } from 'zod';
 import { prisma } from '@aquarium/database';
 import { getAuthenticatedUser } from '../lib/get-authenticated-user.js';
 import { notifyAquariumChanged } from '../realtime/socket.js';
+import { createLimit } from '../lib/rate-limit.js';
 import { removeTextures } from '../lib/texture-storage.js';
 import { ensureDefaultAquarium } from '../services/aquarium.service.js';
+import { hasRoom, MAX_AQUARIUMS_PER_USER } from '../services/capacity.service.js';
 import {
   aquariumIdParamsSchema,
   createAquariumSchema,
@@ -89,6 +91,7 @@ export async function aquariumRoutes(app: FastifyInstance) {
   api.post(
     '/aquariums',
     {
+      ...createLimit,
       schema: {
         body: createAquariumSchema,
       },
@@ -104,6 +107,14 @@ export async function aquariumRoutes(app: FastifyInstance) {
 
       // Ensure the user's initial default exists first.
       await ensureDefaultAquarium(user.id);
+
+      if (
+        (await prisma.aquarium.count({ where: { ownerId: user.id } })) >= MAX_AQUARIUMS_PER_USER
+      ) {
+        return reply.code(409).send({
+          error: `You can have up to ${MAX_AQUARIUMS_PER_USER} aquariums.`,
+        });
+      }
 
       const aquarium = await prisma.aquarium.create({
         data: {
@@ -229,12 +240,14 @@ export async function aquariumRoutes(app: FastifyInstance) {
           };
         }
 
-        const fishCount = await tx.fish.count({
+        const movingFish = await tx.fish.findMany({
           where: {
             ownerId: user.id,
             aquariumId,
           },
+          select: { size: true },
         });
+        const fishCount = movingFish.length;
 
         if (fishCount > 0 && !destinationId) {
           return {
@@ -252,6 +265,14 @@ export async function aquariumRoutes(app: FastifyInstance) {
 
         // Move all fish before deleting the aquarium.
         if (fishCount > 0 && destinationId) {
+          const sizes = movingFish.map((fish) => fish.size);
+          if (!(await hasRoom(tx, destinationId, sizes))) {
+            return {
+              status: 409 as const,
+              error: 'The other aquarium does not have enough space for these fish.',
+            };
+          }
+
           await tx.fish.updateMany({
             where: {
               ownerId: user.id,

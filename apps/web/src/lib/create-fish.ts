@@ -3,7 +3,7 @@ import { fishName } from './fish-name';
 import { reportError } from './report-error';
 import type { FishCreation } from '../components/FishDrawing/FishDrawingCanvas';
 
-export const AQUARIUM_CAPACITY = 30;
+export { AQUARIUM_CAPACITY } from '@aquarium/aquarium-engine/capacity';
 
 async function imageToBlob(image: string): Promise<Blob> {
   const response = await fetch(image);

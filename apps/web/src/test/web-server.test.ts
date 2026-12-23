@@ -1,0 +1,99 @@
+// @vitest-environment node
+import { once } from 'node:events';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer, request, type IncomingHttpHeaders, type Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createWebServer, isApiRequest } from '../../server/web-server';
+
+let dist: string;
+let api: Server;
+let web: Server;
+let seen: { url?: string; headers: IncomingHttpHeaders };
+const base = (server: Server) => `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+const listen = (server: Server) => once(server.listen(0, '127.0.0.1'), 'listening');
+const html = { accept: 'text/html,*/*' };
+
+beforeAll(async () => {
+  dist = mkdtempSync(join(tmpdir(), 'web-'));
+  mkdirSync(join(dist, 'assets'));
+  writeFileSync(join(dist, 'index.html'), '<title>Drawarium</title>');
+  writeFileSync(join(dist, 'assets/app-abc.js'), 'app()');
+  writeFileSync(join(dist, 'sw.js'), 'worker()');
+  api = createServer((req, res) => {
+    seen = { url: req.url, headers: req.headers };
+    res.end('from api');
+  });
+  api.on('upgrade', (req, socket) => {
+    seen = { url: req.url, headers: req.headers };
+    socket.end(
+      'HTTP/1.1 101 Switching Protocols\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n\r\n',
+    );
+  });
+  await listen(api);
+  web = createWebServer({ dist, apiTarget: base(api), proxySecret: 'secret' });
+  await listen(web);
+});
+
+afterAll(() => {
+  web.close();
+  api.close();
+  rmSync(dist, { recursive: true });
+});
+
+describe('production web server', () => {
+  it('serves the app for pages and the API for data on the same path', async () => {
+    for (const path of ['/', '/aquariums/abc', '/fish/create', '/tv/pair/abc_-1']) {
+      const response = await fetch(base(web) + path, { headers: html });
+      expect(await response.text()).toContain('Drawarium');
+      expect(response.headers.get('cache-control')).toBe('no-cache');
+    }
+    for (const path of ['/aquariums', '/fish/1/texture', '/content?type=THEME', '/api/x']) {
+      expect(await (await fetch(base(web) + path)).text()).toBe('from api');
+      expect(seen.url).toBe(path);
+    }
+    // Email links open an API address in the browser.
+    expect(isApiRequest('/api/auth/verify-email?token=1', 'text/html')).toBe(true);
+    expect(isApiRequest('/fish-templates/guppy.png')).toBe(false);
+  });
+
+  it('lets browsers keep built files and answers 404 for missing ones', async () => {
+    const built = await fetch(`${base(web)}/assets/app-abc.js`);
+    expect(built.headers.get('cache-control')).toContain('immutable');
+    expect(built.headers.get('content-type')).toContain('javascript');
+    const worker = await fetch(`${base(web)}/sw.js`);
+    expect(worker.headers.get('cache-control')).toBe('no-cache');
+    const missing = await fetch(`${base(web)}/assets/gone.js`);
+    expect(missing.status).toBe(404);
+    expect(missing.headers.get('cache-control')).toBeNull();
+  });
+
+  it('tells the API the address from the edge, not the one a visitor claims', async () => {
+    await fetch(`${base(web)}/api/x`, {
+      headers: { 'x-real-ip': '203.0.113.7', 'x-client-ip': '1.1.1.1', 'x-proxy-secret': 'guess' },
+    });
+    expect(seen.headers['x-client-ip']).toBe('203.0.113.7');
+    expect(seen.headers['x-proxy-secret']).toBe('secret');
+  });
+
+  it('forwards live connections', async () => {
+    const upgrade = request(`${base(web)}/socket.io/?transport=websocket`, {
+      headers: { connection: 'Upgrade', upgrade: 'websocket', 'x-real-ip': '203.0.113.7' },
+    }).end();
+    const [response, socket] = await once(upgrade, 'upgrade');
+    socket.destroy();
+    expect(response.statusCode).toBe(101);
+    expect(seen.headers['x-client-ip']).toBe('203.0.113.7');
+  });
+
+  it('answers with an error while the API is down', async () => {
+    const alone = createWebServer({ dist, apiTarget: 'http://127.0.0.1:1' });
+    await listen(alone);
+    const response = await fetch(`${base(alone)}/api/x`);
+    expect(response.status).toBe(502);
+    expect((await response.json()).error).toContain('not answering');
+    alone.close();
+  });
+});
