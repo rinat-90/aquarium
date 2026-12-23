@@ -13,6 +13,8 @@ import { Icon } from '../../components/ui/Icon';
 import { MakeFishOptions } from '../../components/MakeFish/MakeFishOptions';
 import { Modal } from '../../components/ui/Modal';
 import { AquariumCard } from './AquariumCard';
+import { lastUsedFirst } from './lastUsedFirst';
+import { useLiveCard } from './useLiveCard';
 
 import './AquariumsPage.css';
 
@@ -230,8 +232,10 @@ export function AquariumsPage() {
     onboardingCompleted === false &&
     (aquariums.length === 0 || starterAquarium !== null);
 
-  // The aquarium that new fish go to comes first, in the largest window.
-  const ordered = [...aquariums].sort((a, b) => Number(b.isDefault) - Number(a.isDefault));
+  // The aquarium used last comes first, in the largest window.
+  const ordered = lastUsedFirst(aquariums);
+  const showGrid = !loading && aquariums.length > 0 && !showWelcome;
+  const { gridRef, liveId } = useLiveCard(showGrid && !createOpen);
 
   return (
     <>
@@ -295,13 +299,14 @@ export function AquariumsPage() {
         <p className="page-note" role="status">
           Loading your aquariums…
         </p>
-      ) : aquariums.length > 0 && !showWelcome ? (
-        <div className="aquariums-grid">
+      ) : showGrid ? (
+        <div className="aquariums-grid" ref={gridRef}>
           {ordered.map((aquarium, index) => (
             <AquariumCard
               key={aquarium.id}
               aquarium={aquarium}
               featured={index === 0}
+              live={aquarium.id === liveId}
               isBroadcasting={broadcastAquariumIds.has(aquarium.id)}
             />
           ))}

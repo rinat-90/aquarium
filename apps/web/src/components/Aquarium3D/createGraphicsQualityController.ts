@@ -17,10 +17,36 @@ export const GRAPHICS_LEVELS: readonly GraphicsLevel[] = [
 
 export const DEFAULT_GRAPHICS_LEVEL = 1;
 
+// Remember what this screen can handle, so a slow TV starts at the right level.
+const GRAPHICS_LEVEL_KEY = 'drawarium-graphics-level';
+
+export function readGraphicsLevel(): number {
+  try {
+    const saved = Number(localStorage.getItem(GRAPHICS_LEVEL_KEY) ?? DEFAULT_GRAPHICS_LEVEL);
+    return Number.isFinite(saved) ? saved : DEFAULT_GRAPHICS_LEVEL;
+  } catch {
+    return DEFAULT_GRAPHICS_LEVEL;
+  }
+}
+
+export function writeGraphicsLevel(level: number) {
+  try {
+    localStorage.setItem(GRAPHICS_LEVEL_KEY, String(level));
+  } catch {
+    // Private browsing can block storage. The level is only a hint.
+  }
+}
+
 const SAMPLE_SECONDS = 1.5;
 const SLOW_FPS = 40;
 // Some TVs refresh at 50 Hz, so 48 already means "never misses a frame".
 const FAST_FPS = 48;
+const FULL_SPEED = { slowFps: SLOW_FPS, fastFps: FAST_FPS };
+
+/** A preview draws 30 frames a second, and never gets sharper than it started. */
+export const PREVIEW_FPS = 30;
+export const PREVIEW_SPEED = { slowFps: 22, fastFps: Infinity };
+
 const SLOW_SAMPLES_TO_DROP = 2;
 const FAST_SAMPLES_TO_RAISE = 6;
 
@@ -32,6 +58,7 @@ export type GraphicsQualityController = {
 
 export function createGraphicsQualityController(
   initialLevel: number = DEFAULT_GRAPHICS_LEVEL,
+  { slowFps, fastFps } = FULL_SPEED,
 ): GraphicsQualityController {
   const lastLevel = GRAPHICS_LEVELS.length - 1;
   let level = Math.min(lastLevel, Math.max(0, Math.round(initialLevel)));
@@ -65,8 +92,8 @@ export function createGraphicsQualityController(
     const fps = frames / elapsed;
     resetSample();
 
-    slowSamples = fps < SLOW_FPS ? slowSamples + 1 : 0;
-    fastSamples = fps > FAST_FPS ? fastSamples + 1 : 0;
+    slowSamples = fps < slowFps ? slowSamples + 1 : 0;
+    fastSamples = fps > fastFps ? fastSamples + 1 : 0;
 
     if (slowSamples >= SLOW_SAMPLES_TO_DROP && level < lastLevel) {
       failures[level] += 1;

@@ -25,6 +25,23 @@
   filter: brightness(1.08);
 }
 
+/* Touches belong to the link and to scrolling, never to the 3D canvas. */
+.aquarium-card__live-view,
+.aquarium-card__last-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.aquarium-card__live-view {
+  opacity: 0;
+}
+.aquarium-card__live-view.is-ready {
+  opacity: 1;
+  transition: opacity 600ms ease;
+}
+
 /* Like the sign beside a tank. */
 .aquarium-card__label {
   display: flex;

@@ -184,7 +184,7 @@ describe('aquarium HTTP routes', () => {
       expect(response.statusCode).toBe(200);
       expect(mocks.updateMany).toHaveBeenCalledWith({
         where: { id: aquarium.id, ownerId: user.id },
-        data: { name: 'New Reef' },
+        data: { name: 'New Reef', lastUsedAt: expect.any(Date) },
       });
       expect(mocks.notify).toHaveBeenCalledWith(aquarium.id);
     } finally {

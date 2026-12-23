@@ -86,6 +86,13 @@ export async function fishRoutes(app: FastifyInstance) {
           },
         });
 
+        if (aquariumId) {
+          await tx.aquarium.updateMany({
+            where: { id: aquariumId, ownerId: user.id },
+            data: { lastUsedAt: new Date() },
+          });
+        }
+
         return { status: 201 as const, fish };
       });
 

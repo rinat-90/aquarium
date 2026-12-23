@@ -23,6 +23,7 @@ import {
   signOut,
   listAquariums,
   getAquarium,
+  markAquariumOpened,
   createAquarium,
 } from './src/api';
 import AquariumControls from './src/AquariumControls';
@@ -171,6 +172,8 @@ export default function App() {
       setBusy(true);
       setSelected(await getAquarium(id));
       setScreen(next);
+      // It only decides what the web dashboard shows first.
+      markAquariumOpened(id).catch(() => {});
     } catch (e) {
       Alert.alert('Unable to open aquarium', String(e));
     } finally {

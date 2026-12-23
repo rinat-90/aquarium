@@ -2,7 +2,7 @@ import {
   loadPublishedScenery,
   subscribeToPublishedScenery,
 } from '../../features/aquarium-customization/publishedScenery';
-import { useEffect, useImperativeHandle, useRef, type Ref } from 'react';
+import { useEffect, useImperativeHandle, useLayoutEffect, useRef, type Ref } from 'react';
 
 import * as THREE from 'three';
 import { Icon } from '../ui/Icon';
@@ -33,6 +33,10 @@ import {
   createGraphicsQualityController,
   DEFAULT_GRAPHICS_LEVEL,
   GRAPHICS_LEVELS,
+  PREVIEW_FPS,
+  PREVIEW_SPEED,
+  readGraphicsLevel,
+  writeGraphicsLevel,
 } from './createGraphicsQualityController';
 
 import { getVisibleWater } from './visibleWater';
@@ -64,11 +68,27 @@ type ThreeAquariumViewProps = {
   /** Render inside a parent container instead of covering the viewport. */
   embedded?: boolean;
 
+  /** Set for a small live picture of the aquarium, which must cost little. */
+  preview?: AquariumPreview;
+
   decorationEditing?: boolean;
   onDecorationMove?: (id: string, normalizedX: number) => void;
   selectedDecorationId?: string | null;
   onDecorationSelect?: (id: string | null) => void;
 };
+
+export type AquariumPreview = {
+  /** The first frame with all the fish is drawn. */
+  onReady: () => void;
+  /** The view is about to go away. The canvas holds its last frame, only during this call. */
+  onLastFrame: (canvas: HTMLCanvasElement) => void;
+  /** This screen cannot keep the preview moving. */
+  onGiveUp: () => void;
+};
+
+// Show a preview without the fish that are still loading after this long.
+const PREVIEW_FISH_WAIT_SECONDS = 2;
+const PREVIEW_MAX_PIXELS = 1_000_000;
 
 type FishWelcome = { startedAt: number };
 
@@ -118,26 +138,6 @@ function disposeWelcomeSparkles(scene: THREE.Scene | null, effect: WelcomeSparkl
   effect.points.material.dispose();
 }
 
-// Remember what this screen can handle, so a slow TV starts at the right level.
-const GRAPHICS_LEVEL_KEY = 'drawarium-graphics-level';
-
-function readGraphicsLevel(): number {
-  try {
-    const saved = Number(localStorage.getItem(GRAPHICS_LEVEL_KEY) ?? DEFAULT_GRAPHICS_LEVEL);
-    return Number.isFinite(saved) ? saved : DEFAULT_GRAPHICS_LEVEL;
-  } catch {
-    return DEFAULT_GRAPHICS_LEVEL;
-  }
-}
-
-function writeGraphicsLevel(level: number) {
-  try {
-    localStorage.setItem(GRAPHICS_LEVEL_KEY, String(level));
-  } catch {
-    // Private browsing can block storage. The level is only a hint.
-  }
-}
-
 function easeInOut(t: number): number {
   return t * t * (3 - 2 * t);
 }
@@ -164,6 +164,7 @@ export function ThreeAquariumView({
   interactive = true,
   showDebugStats = import.meta.env.DEV,
   embedded = false,
+  preview,
   decorationEditing = false,
   onDecorationMove,
   selectedDecorationId = null,
@@ -223,6 +224,12 @@ export function ThreeAquariumView({
   onFishSelectRef.current = onFishSelect;
   const onTouchRef = useRef(onTouch);
   onTouchRef.current = onTouch;
+  const isPreview = preview !== undefined;
+  const previewRef = useRef(preview);
+  previewRef.current = preview;
+  const drawLastFrameRef = useRef<(() => void) | null>(null);
+  // A layout cleanup runs before the browser paints the page without this view.
+  useLayoutEffect(() => () => drawLastFrameRef.current?.(), []);
   const showTouchRef = useRef<((touch: AquariumTouch) => void) | null>(null);
   useImperativeHandle(ref, () => ({ touch: (touch) => showTouchRef.current?.(touch) }), []);
 
@@ -521,9 +528,22 @@ export function ThreeAquariumView({
      */
     const underwaterEffects = createUnderwaterEffects(scene, tankWidth, tankHeight, tankDepth);
 
-    const graphicsQuality = createGraphicsQualityController(readGraphicsLevel());
-    const pixelRatioFor = (level: number) =>
-      Math.min(window.devicePixelRatio || 1, GRAPHICS_LEVELS[level].maxPixelRatio);
+    const graphicsQuality = isPreview
+      ? createGraphicsQualityController(
+          Math.max(DEFAULT_GRAPHICS_LEVEL, readGraphicsLevel()),
+          PREVIEW_SPEED,
+        )
+      : createGraphicsQualityController(readGraphicsLevel());
+    const pixelRatioFor = (level: number) => {
+      const screenRatio = window.devicePixelRatio || 1;
+      const { maxPixelRatio } = GRAPHICS_LEVELS[level];
+      if (!isPreview) return Math.min(screenRatio, maxPixelRatio);
+
+      // A small card may be sharp: it has few pixels anyway.
+      const area = Math.max(1, container.clientWidth * container.clientHeight);
+      const sharpest = Math.min(screenRatio, 2, Math.sqrt(PREVIEW_MAX_PIXELS / area));
+      return (sharpest * maxPixelRatio) / GRAPHICS_LEVELS[DEFAULT_GRAPHICS_LEVEL].maxPixelRatio;
+    };
 
     /*
      * Dynamic water lighting.
@@ -565,6 +585,7 @@ export function ThreeAquariumView({
     const renderer = new THREE.WebGLRenderer({
       antialias: true,
       alpha: true,
+      powerPreference: isPreview ? 'low-power' : 'default',
     });
 
     renderer.setClearColor(0x000000, 0);
@@ -589,6 +610,9 @@ export function ThreeAquariumView({
     renderer.domElement.style.touchAction = 'none';
 
     container.appendChild(renderer.domElement);
+
+    const giveUpPreview = () => previewRef.current?.onGiveUp();
+    if (isPreview) renderer.domElement.addEventListener('webglcontextlost', giveUpPreview);
 
     /*
      * Lighting
@@ -967,12 +991,21 @@ export function ThreeAquariumView({
     // Reuse this collection across frames to avoid per-frame allocations.
     const existingFoodIds = new Set<string>();
 
-    const animate = () => {
+    let previewReady = false;
+    let lastFrameAt = -Infinity;
+
+    const animate = (now = performance.now()) => {
       if (cancelled) {
         return;
       }
 
       animationFrame = requestAnimationFrame(animate);
+
+      if (isPreview) {
+        // Screens refresh a little early or late, so allow a few milliseconds.
+        if (now - lastFrameAt < 1000 / PREVIEW_FPS - 4) return;
+        lastFrameAt = now;
+      }
 
       const rawDeltaTime = clock.getDelta();
       const deltaTime = Math.min(rawDeltaTime, 0.05);
@@ -1009,9 +1042,14 @@ export function ThreeAquariumView({
 
       if (level !== currentLevel) {
         currentLevel = level;
+        // A still picture looks better than a preview in the lowest quality.
+        if (isPreview && GRAPHICS_LEVELS[level].quality === 'low') {
+          giveUpPreview();
+          return;
+        }
         environment.setQuality(GRAPHICS_LEVELS[level].quality);
         renderer.setPixelRatio(pixelRatioFor(level));
-        writeGraphicsLevel(level);
+        if (!isPreview) writeGraphicsLevel(level);
       }
 
       environment.update(deltaTime, elapsed);
@@ -1174,13 +1212,32 @@ export function ThreeAquariumView({
       sandCaustics.setShadows(sandShadows);
 
       renderer.render(scene, camera);
+
+      if (
+        !previewReady &&
+        (threeFishRef.current.size >= createdFishRef.current.length ||
+          elapsed > PREVIEW_FISH_WAIT_SECONDS)
+      ) {
+        previewReady = true;
+        previewRef.current?.onReady();
+      }
     };
 
     animate();
 
+    drawLastFrameRef.current = () => {
+      if (!isPreview || !previewReady || renderer.getContext().isContextLost()) return;
+      // The browser clears a WebGL canvas after showing it, so draw it once more.
+      renderer.render(scene, camera);
+      previewRef.current?.onLastFrame(renderer.domElement);
+    };
+
     /*
      * Resize
      */
+    let shownWidth = container.clientWidth;
+    let shownHeight = container.clientHeight;
+
     const handleResize = () => {
       const width = container.clientWidth;
 
@@ -1190,6 +1247,11 @@ export function ThreeAquariumView({
         return;
       }
 
+      // Rebuilding the scenery is slow, and the window can change without this view.
+      if (width === shownWidth && height === shownHeight) return;
+      shownWidth = width;
+      shownHeight = height;
+
       camera.aspect = width / height;
 
       camera.updateProjectionMatrix();
@@ -1198,6 +1260,7 @@ export function ThreeAquariumView({
 
       environment.resize(camera);
 
+      renderer.setPixelRatio(pixelRatioFor(currentLevel));
       renderer.setSize(width, height);
     };
 
@@ -1210,6 +1273,8 @@ export function ThreeAquariumView({
       cancelled = true;
       feedFromToolbarRef.current = null;
       showTouchRef.current = null;
+      drawLastFrameRef.current = null;
+      renderer.domElement.removeEventListener('webglcontextlost', giveUpPreview);
 
       cancelAnimationFrame(animationFrame);
 
@@ -1269,11 +1334,13 @@ export function ThreeAquariumView({
       foodMaterial.dispose();
 
       renderer.dispose();
+      // Browsers keep only a few of these alive. Do not wait for garbage collection.
+      renderer.forceContextLoss();
 
       fpsOverlay?.remove();
       renderer.domElement.remove();
     };
-  }, [interactive, showDebugStats]);
+  }, [interactive, showDebugStats, isPreview]);
 
   const selectedDecoration = (appearance?.decorationInstances ?? []).find(
     (item) => item.id === selectedDecorationId,
