@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 
 import { ThreeAquariumView } from '../Aquarium3D/ThreeAquariumView';
 import type { CreatedFish } from '../../types/fish';
@@ -15,24 +15,6 @@ type Props = {
 
 export function MobileAquariumViewer({ fish, appearance, feedSequence, onClose }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
-
-  const [landscape, setLandscape] = useState(
-    () => window.matchMedia('(orientation: landscape)').matches,
-  );
-
-  useEffect(() => {
-    const media = window.matchMedia('(orientation: landscape)');
-
-    const updateOrientation = () => {
-      setLandscape(media.matches);
-    };
-
-    media.addEventListener('change', updateOrientation);
-
-    return () => {
-      media.removeEventListener('change', updateOrientation);
-    };
-  }, []);
 
   useEffect(() => {
     const element = containerRef.current;
@@ -68,24 +50,15 @@ export function MobileAquariumViewer({ fish, appearance, feedSequence, onClose }
         ✕
       </button>
 
-      {landscape ? (
-        <div className="mobile-aquarium-viewer__scene">
-          <ThreeAquariumView
-            createdFish={fish}
-            appearance={appearance}
-            feedSequence={feedSequence}
-            interactive={false}
-            showDebugStats={false}
-          />
-        </div>
-      ) : (
-        <div className="mobile-aquarium-viewer__rotate">
-          <div className="mobile-aquarium-viewer__rotate-icon">📱</div>
-
-          <h2>Rotate your phone</h2>
-          <p>Turn your phone sideways to view your aquarium.</p>
-        </div>
-      )}
+      <div className="mobile-aquarium-viewer__scene">
+        <ThreeAquariumView
+          createdFish={fish}
+          appearance={appearance}
+          feedSequence={feedSequence}
+          interactive={false}
+          showDebugStats={false}
+        />
+      </div>
     </div>
   );
 }

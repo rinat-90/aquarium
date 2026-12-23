@@ -179,17 +179,18 @@
   color: #95b7cc;
   font-size: 11px;
 }
-.fish-editor__capacity-ok,
 .fish-editor__capacity-full {
   margin: 0;
   font-size: 12px;
   line-height: 1.5;
 }
-.fish-editor__capacity-ok {
-  color: #74e1c2;
-}
 .fish-editor__capacity-full {
   color: #ffb4b4;
+}
+.fish-editor__blank {
+  margin: 0;
+  color: #ffe08a;
+  font-weight: 600;
 }
 .fish-editor__actions {
   display: flex;
@@ -231,6 +232,21 @@
   .fish-editor__sidebar {
     border-left: 0;
     border-top: 1px solid #204b69;
+  }
+}
+/* Keep Save within reach while the tools scroll. */
+@media (max-width: 850px) {
+  .fish-editor__workspace {
+    overflow: clip;
+  }
+  .fish-editor__actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 3;
+    margin: 0 -14px -18px;
+    padding: 12px 14px max(12px, env(safe-area-inset-bottom));
+    border-top: 1px solid #204b69;
+    background: #09243a;
   }
 }
 @media (max-width: 500px) {

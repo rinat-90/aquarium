@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
-import { tvPairingApi } from '../../lib/tv-pairing-api';
+import { TvApiError, tvPairingApi } from '../../lib/tv-pairing-api';
+
+// A TV has no keyboard at hand, so it renews an expired code by itself. The
+// limit stops a TV left on overnight from creating codes forever.
+const MAX_RENEWALS = 24;
 
 export type TvDisplayCredentials = {
   token: string;
@@ -22,6 +26,7 @@ export function TvPairingScreen({
 
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const renewalsRef = useRef(0);
 
   const onPairedRef = useRef(onPaired);
 
@@ -33,6 +38,16 @@ export function TvPairingScreen({
     let cancelled = false;
     let completed = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
+
+    function renew() {
+      if (renewalsRef.current >= MAX_RENEWALS) {
+        setError('This code has expired.');
+        return;
+      }
+
+      renewalsRef.current += 1;
+      setAttempt((value) => value + 1);
+    }
 
     async function start() {
       try {
@@ -48,12 +63,7 @@ export function TvPairingScreen({
         async function poll() {
           if (cancelled || completed) return;
 
-          if (Date.now() >= Date.parse(next.expiresAt)) {
-            console.warn('[TV] Pairing challenge expired');
-            setError('Pairing code expired. Generate a new code.');
-            return;
-          }
-
+          // The server decides when a code expires, because TV clocks are often wrong.
           try {
             const result = await tvPairingApi.poll(next.code);
 
@@ -74,19 +84,20 @@ export function TvPairingScreen({
             }
 
             if (result.status === 'expired') {
-              console.warn('[TV] Server reports expired pairing');
-
-              setError('Pairing code expired. Generate a new code.');
+              renew();
               return;
             }
           } catch (err) {
             if (cancelled) return;
 
-            console.error('[TV] Pairing poll failed:', err);
+            // The server no longer knows this code.
+            if (err instanceof TvApiError && [404, 409, 410].includes(err.status)) {
+              renew();
+              return;
+            }
 
-            setError(err instanceof Error ? err.message : 'Pairing failed');
-
-            return;
+            // A short network or server problem must not end the pairing.
+            console.warn('[TV] Pairing poll failed, trying again:', err);
           }
 
           if (!cancelled && !completed) {
@@ -139,9 +150,9 @@ export function TvPairingScreen({
           maxWidth: 600,
         }}
       >
-        <h1>Pair your aquarium TV</h1>
+        <h1>Watch your aquarium here</h1>
 
-        <p>Scan this QR code with your phone and select an aquarium.</p>
+        <p>Scan this code with your phone, then tap an aquarium.</p>
 
         {challenge && !error ? (
           <div
@@ -164,12 +175,13 @@ export function TvPairingScreen({
 
             <button
               onClick={() => {
+                renewalsRef.current = 0;
                 setChallenge(null);
                 setError(null);
                 setAttempt((value) => value + 1);
               }}
             >
-              Generate new code
+              Show a new code
             </button>
           </>
         )}

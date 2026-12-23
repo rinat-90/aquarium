@@ -958,6 +958,7 @@
 
 /* Aquarium creation: large, child-friendly starting choices. */
 .aquariums-create-choices {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   border: 0;
   margin: 20px 0 0;
   padding: 0;
@@ -989,35 +990,6 @@
   accent-color: #69dafa;
   flex-shrink: 0;
 }
-.aquariums-create-choice__icon {
-  font-size: 24px;
-  color: #8ce6ff;
-}
-.aquariums-create-choice strong,
-.aquariums-create-choice small {
-  display: block;
-}
-.aquariums-create-choice small {
-  color: #b5d2e2;
-  margin-top: 3px;
-  line-height: 1.35;
-}
-.aquariums-create-theme {
-  display: grid;
-  gap: 7px;
-  color: #eaf9ff;
-  font-weight: 600;
-}
-.aquariums-create-theme select {
-  width: 100%;
-  min-height: 42px;
-  padding: 8px 12px;
-  border-radius: 10px;
-  border: 1px solid #5791b0;
-  background: #092b45;
-  color: white;
-}
-
 /* Mobile dashboard: breathing room around cards, without insetting global chrome. */
 @media (max-width: 720px) {
   .aquariums-layout .aquariums-content {
@@ -1121,7 +1093,7 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
   padding: 0;
-  margin: 26px 0;
+  margin: 26px 0 0;
   list-style: none;
 }
 .finny-welcome__steps li {
@@ -1177,7 +1149,14 @@
     gap: 8px;
   }
   .finny-welcome__steps li {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 2px 12px;
     padding: 12px;
+  }
+  .finny-welcome__steps li > span {
+    grid-row: span 2;
+    align-self: center;
   }
   .finny-welcome__start {
     width: 100%;

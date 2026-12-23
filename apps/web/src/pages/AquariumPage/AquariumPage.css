@@ -165,7 +165,8 @@
 .finny-first-fish-celebration {
   position: fixed;
   inset: 0;
-  z-index: 1200;
+  /* Above the phone viewer, which opens together with the first fish. */
+  z-index: 10002;
   display: grid;
   place-items: center;
   padding: 20px;

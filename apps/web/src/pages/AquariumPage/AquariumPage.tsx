@@ -155,7 +155,18 @@ export function AquariumPage() {
 
   const [endingBroadcast, setEndingBroadcast] = useState(false);
 
-  const [mobileViewerOpen, setMobileViewerOpen] = useState(false);
+  // A new fish opens the aquarium itself, so people see it swim right away.
+  const [mobileViewerOpen, setMobileViewerOpen] = useState(
+    () => firstFishCelebration || searchParams.has('watch'),
+  );
+
+  // Use the hint once. Reloading later should not reopen the viewer.
+  useEffect(() => {
+    if (!searchParams.has('watch')) return;
+    const next = new URLSearchParams(searchParams);
+    next.delete('watch');
+    setSearchParams(next, { replace: true });
+  }, [searchParams, setSearchParams]);
 
   const [isMobile, setIsMobile] = useState(() => window.matchMedia('(max-width: 767px)').matches);
 
@@ -452,13 +463,10 @@ export function AquariumPage() {
     }
 
     const available = sessions.filter((session) => session.isOnline);
-    if (available.length === 0) {
-      throw new Error(
-        'No paired TV is connected. Open the TV pairing screen and connect a TV first.',
-      );
-    }
-    if (available.length > 1) {
-      throw new Error('Multiple TVs are connected. Select a TV before starting the broadcast.');
+    if (available.length !== 1) {
+      // Connect a TV, or choose between several, on the TV page.
+      navigate('/tv/manage');
+      return;
     }
 
     await tvPairingApi.switchAquarium(available[0].id, id);
@@ -536,7 +544,6 @@ export function AquariumPage() {
           />
         ) : aquariumId ? (
           <AquariumRemote
-            aquariumId={aquariumId}
             name={aquariumName}
             fish={fish}
             onBack={() => navigate('/aquariums')}
@@ -547,6 +554,7 @@ export function AquariumPage() {
               navigate(`/fish/create?aquariumId=${encodeURIComponent(aquarium.id)}`);
             }}
             onViewFish={handleOpenFishList}
+            onWatch={() => setMobileViewerOpen(true)}
             onSettings={() => setSettingsOpen(true)}
             feedCooldownSeconds={feedCooldownSeconds}
             feedPending={feedPending}
@@ -650,6 +658,7 @@ export function AquariumPage() {
                 type="button"
                 onClick={() => {
                   dismissFirstFishCelebration();
+                  setMobileViewerOpen(false);
                   setAppearanceOpen(true);
                 }}
               >

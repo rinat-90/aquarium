@@ -1,6 +1,9 @@
 import { onboardingApi } from './onboarding-api';
 
-/** Complete onboarding only after a fish has been successfully persisted. */
+/**
+ * Complete onboarding only after a fish has been successfully persisted.
+ * Returns the aquarium address that shows the new fish swimming.
+ */
 export async function finishFirstFish(aquariumId: string): Promise<string> {
   const aquariumPath = `/aquariums/${encodeURIComponent(aquariumId)}`;
   try {
@@ -14,5 +17,5 @@ export async function finishFirstFish(aquariumId: string): Promise<string> {
     // if the optional onboarding status request fails. The dashboard can retry.
     console.warn('Could not finish first-fish onboarding:', error);
   }
-  return aquariumPath;
+  return `${aquariumPath}?watch=1`;
 }

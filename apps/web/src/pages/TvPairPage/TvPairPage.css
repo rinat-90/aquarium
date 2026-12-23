@@ -1,0 +1,37 @@
+.tv-pair {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: 24px;
+  box-sizing: border-box;
+  background: #062945;
+  color: #eaf6ff;
+}
+
+.tv-pair__card {
+  display: grid;
+  gap: 16px;
+  width: 100%;
+  max-width: 420px;
+  box-sizing: border-box;
+}
+
+.tv-pair h1,
+.tv-pair p {
+  margin: 0;
+}
+
+.tv-pair h1 {
+  font-size: 24px;
+}
+
+.tv-pair p a {
+  color: #9de8ff;
+}
+
+.tv-pair__link {
+  display: block;
+  box-sizing: border-box;
+  text-align: center;
+  text-decoration: none;
+}

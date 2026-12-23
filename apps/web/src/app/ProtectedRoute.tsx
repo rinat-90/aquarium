@@ -1,7 +1,9 @@
-import { Navigate, Outlet } from 'react-router';
+import { Navigate, Outlet, useLocation } from 'react-router';
 import { authClient } from '../lib/auth-client';
+import { loginPath } from '../lib/safe-redirect';
 
 export function ProtectedRoute() {
+  const { pathname, search } = useLocation();
   const { data: session, isPending, error } = authClient.useSession();
 
   if (isPending) {
@@ -13,7 +15,7 @@ export function ProtectedRoute() {
   }
 
   if (!session) {
-    return <Navigate to="/login" replace />;
+    return <Navigate to={loginPath(pathname + search)} replace />;
   }
 
   if (!session.user.emailVerified) {

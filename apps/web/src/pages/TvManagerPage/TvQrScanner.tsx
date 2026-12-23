@@ -63,7 +63,7 @@ export function TvQrScanner({ onClose, onScanned }: Props) {
                 /^\/tv\/pair\/[^/]+\/?$/.test(url.pathname);
 
               if (!isValidPairingUrl) {
-                setError('Scan a Finny TV QR code.');
+                setError("This isn't a Drawarium TV code. Scan the code on your TV.");
                 return;
               }
 

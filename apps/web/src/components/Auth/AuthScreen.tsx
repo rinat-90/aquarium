@@ -1,17 +1,13 @@
 import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router';
 import { authClient } from '../../lib/auth-client';
+import { safeRedirect } from '../../lib/safe-redirect';
 import './AuthScreen.css';
 
 export function AuthScreen() {
   const location = useLocation();
   const navigate = useNavigate();
-  const redirectParam = new URLSearchParams(location.search).get('redirect');
-
-  const redirectTo =
-    redirectParam?.startsWith('/tv/pair/') && !redirectParam.includes('\\')
-      ? redirectParam
-      : '/aquariums';
+  const redirectTo = safeRedirect(new URLSearchParams(location.search).get('redirect'));
 
   const { data: session, isPending } = authClient.useSession();
 

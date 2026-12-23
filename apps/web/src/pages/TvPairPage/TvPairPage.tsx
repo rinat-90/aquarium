@@ -1,181 +1,139 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 
 import { aquariumApi, type ApiAquarium } from '../../lib/aquarium-api';
-import { tvPairingApi } from '../../lib/tv-pairing-api';
+import { TvApiError, tvPairingApi } from '../../lib/tv-pairing-api';
 import { authClient } from '../../lib/auth-client';
+import { loginPath } from '../../lib/safe-redirect';
+
+import '../TvManagerPage/TvManagerPage.css';
+import './TvPairPage.css';
 
 export function TvPairPage() {
   const { code = '' } = useParams<{ code: string }>();
 
   const [aquariums, setAquariums] = useState<ApiAquarium[]>([]);
-  const [aquariumId, setAquariumId] = useState('');
-
   const [loading, setLoading] = useState(true);
-  const [submitting, setSubmitting] = useState(false);
-  const [approved, setApproved] = useState(false);
+  const [connectingId, setConnectingId] = useState<string | null>(null);
+  const [connected, setConnected] = useState<ApiAquarium | null>(null);
   const [needsLogin, setNeedsLogin] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    let cancelled = false;
-
-    async function loadAquariums() {
-      setLoading(true);
-      setError(null);
-
-      try {
-        const session = await authClient.getSession({ query: {} });
-
-        if (cancelled) return;
-
-        if (!session.data?.user) {
-          setNeedsLogin(true);
-          return;
-        }
-
-        setNeedsLogin(false);
-
-        const items = await aquariumApi.list();
-
-        if (cancelled) return;
-
-        setAquariums(items);
-        setAquariumId(items[0]?.id ?? '');
-      } catch (err) {
-        if (cancelled) return;
-
-        setError(err instanceof Error ? err.message : 'Could not load aquariums.');
-      } finally {
-        if (!cancelled) {
-          setLoading(false);
-        }
-      }
-    }
-
-    void loadAquariums();
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  async function approve(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-
-    if (!aquariumId || submitting || !code) return;
-
-    setSubmitting(true);
+  const load = useCallback(async () => {
+    setLoading(true);
     setError(null);
 
     try {
-      await tvPairingApi.approve(code, aquariumId);
-      setApproved(true);
+      const session = await authClient.getSession({ query: {} });
+
+      if (!session.data?.user) {
+        setNeedsLogin(true);
+        return;
+      }
+
+      setNeedsLogin(false);
+      setAquariums(await aquariumApi.list());
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not approve TV.');
+      setError(err instanceof Error ? err.message : 'Could not load aquariums.');
     } finally {
-      setSubmitting(false);
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  async function connect(aquarium: ApiAquarium) {
+    if (connectingId || !code) return;
+
+    setConnectingId(aquarium.id);
+    setError(null);
+
+    try {
+      await tvPairingApi.approve(code, aquarium.id);
+      setConnected(aquarium);
+    } catch (err) {
+      if (err instanceof TvApiError && err.status === 409) {
+        setError('This code has expired. Scan the new code on your TV.');
+      } else {
+        setError(err instanceof Error ? err.message : 'Could not connect the TV.');
+      }
+    } finally {
+      setConnectingId(null);
     }
   }
 
-  const returnTo = `/tv/pair/${encodeURIComponent(code)}`;
-  const loginUrl = `/login?redirect=${encodeURIComponent(returnTo)}`;
-
   return (
-    <main
-      style={{
-        minHeight: '100dvh',
-        background: '#092b3a',
-        color: 'white',
-        display: 'grid',
-        placeItems: 'center',
-        padding: 24,
-      }}
-    >
-      <section
-        style={{
-          width: '100%',
-          maxWidth: 420,
-          padding: 28,
-          borderRadius: 20,
-          background: '#12465b',
-        }}
-      >
-        <h1>Connect your TV</h1>
+    <main className="tv-pair">
+      <section className="tv-manager__card tv-pair__card">
+        <h1>{connected ? 'Your TV is connected!' : 'Connect your TV'}</h1>
 
-        {approved ? (
+        {connected ? (
           <>
-            <p>TV approved! Your aquarium should appear on the TV shortly.</p>
+            <p>{connected.name} will appear on the TV in a moment.</p>
 
-            <Link to="/aquariums" style={{ color: '#9de8ff' }}>
-              Back to aquariums
+            <Link
+              className="tv-manager__primary tv-pair__link"
+              to={`/aquariums/${encodeURIComponent(connected.id)}`}
+            >
+              Open {connected.name}
             </Link>
           </>
         ) : loading ? (
-          <p>Checking your account...</p>
+          <p role="status">Checking your account...</p>
         ) : needsLogin ? (
           <>
-            <p>Please sign in to connect your aquarium to this TV.</p>
+            <p>Sign in to show your aquarium on this TV.</p>
 
-            <Link to={loginUrl} style={{ color: '#9de8ff' }}>
+            <Link
+              className="tv-manager__primary tv-pair__link"
+              to={loginPath(`/tv/pair/${encodeURIComponent(code)}`)}
+            >
               Sign in
             </Link>
           </>
         ) : (
-          <form onSubmit={approve}>
-            <p>Select which aquarium this TV can display.</p>
+          <>
+            {aquariums.length > 0 && <p>Tap the aquarium you want to see on the TV.</p>}
 
-            <select
-              aria-label="Aquarium"
-              value={aquariumId}
-              onChange={(event) => setAquariumId(event.target.value)}
-              disabled={aquariums.length === 0}
-              style={{
-                width: '100%',
-                padding: 12,
-                borderRadius: 8,
-                marginBottom: 16,
-              }}
-            >
-              {aquariums.length === 0 && <option value="">No aquariums available</option>}
-
+            <div className="tv-manager__aquarium-list">
               {aquariums.map((aquarium) => (
-                <option key={aquarium.id} value={aquarium.id}>
-                  {aquarium.name}
-                </option>
+                <button
+                  key={aquarium.id}
+                  type="button"
+                  className="tv-manager__aquarium-option"
+                  disabled={connectingId !== null}
+                  onClick={() => void connect(aquarium)}
+                >
+                  <span className="tv-manager__fish-icon" aria-hidden="true">
+                    🐠
+                  </span>
+                  <span className="tv-manager__aquarium-info">
+                    <strong>{aquarium.name}</strong>
+                  </span>
+                  <span aria-hidden="true">{connectingId === aquarium.id ? '…' : '›'}</span>
+                </button>
               ))}
-            </select>
+            </div>
 
             {error && (
-              <p role="alert" style={{ color: '#ffd1d1' }}>
-                {error}
-              </p>
+              <div className="tv-manager__error" role="alert">
+                <p>{error}</p>
+                {aquariums.length === 0 && (
+                  <button type="button" onClick={() => void load()}>
+                    Retry
+                  </button>
+                )}
+              </div>
             )}
 
-            <button
-              type="submit"
-              disabled={!aquariumId || submitting || aquariums.length === 0}
-              style={{
-                width: '100%',
-                padding: 14,
-                borderRadius: 10,
-                border: 0,
-                cursor: 'pointer',
-              }}
-            >
-              {submitting ? 'Connecting...' : 'Connect TV'}
-            </button>
-
-            {aquariums.length === 0 && (
+            {aquariums.length === 0 && !error && (
               <p>
-                No aquariums found.{' '}
-                <Link to="/aquariums" style={{ color: '#9de8ff' }}>
-                  Create one
-                </Link>{' '}
-                first.
+                You don't have an aquarium yet. <Link to="/aquariums">Create one</Link> first.
               </p>
             )}
-          </form>
+          </>
         )}
       </section>
     </main>

@@ -1,5 +1,3 @@
-import { useState } from 'react';
-import { ScanPaperFish } from '../ScanPaperFish/ScanPaperFish';
 import './AquariumRemote.css';
 import './AquariumRemoteOcean.css';
 
@@ -10,13 +8,13 @@ type RemoteFish = {
 };
 
 type AquariumRemoteProps = {
-  aquariumId: string;
   name: string;
   fish: RemoteFish[];
   onBack: () => void;
   onFeed: () => void;
   onAddFish: () => void;
   onViewFish: () => void;
+  onWatch: () => void;
   onSettings: () => void;
   feedCooldownSeconds: number;
   feedPending: boolean;
@@ -27,13 +25,13 @@ type AquariumRemoteProps = {
 };
 
 export function AquariumRemote({
-  aquariumId,
   name,
   fish,
   onBack,
   onFeed,
   onAddFish,
   onViewFish,
+  onWatch,
   onSettings,
   feedCooldownSeconds,
   feedPending,
@@ -42,38 +40,6 @@ export function AquariumRemote({
   isBroadcasting,
   onDecorate,
 }: AquariumRemoteProps) {
-  const [isScanning, setIsScanning] = useState(false);
-
-  if (isScanning) {
-    return (
-      <div className="aquarium-remote">
-        <header className="aquarium-remote__header">
-          <button
-            type="button"
-            className="aquarium-remote__icon-button"
-            onClick={() => setIsScanning(false)}
-            aria-label="Back to aquarium remote"
-          >
-            ←
-          </button>
-
-          <div className="aquarium-remote__heading">
-            <h1>Scan Drawing</h1>
-            <span>📸 Bring your fish to life</span>
-          </div>
-        </header>
-
-        <ScanPaperFish
-          aquariumId={aquariumId}
-          onSaved={() => {
-            setIsScanning(false);
-            window.location.reload();
-          }}
-        />
-      </div>
-    );
-  }
-
   return (
     <div className="aquarium-remote">
       <header className="aquarium-remote__header">
@@ -102,17 +68,12 @@ export function AquariumRemote({
       </header>
 
       <section className="aquarium-remote__hero">
-        <button
-          type="button"
-          className="aquarium-remote__hero-toggle"
-          onClick={onViewFish}
-          aria-label="View your fish collection"
-        >
+        <button type="button" className="aquarium-remote__hero-toggle" onClick={onWatch}>
           <span className="aquarium-remote__hero-icon">🐠</span>
 
           <span className="aquarium-remote__hero-content">
-            <strong>Your fish are swimming!</strong>
-            <small>{fish.length} fish in your aquarium</small>
+            <strong>Watch my aquarium</strong>
+            <small>{fish.length} fish swimming</small>
           </span>
 
           <span className="aquarium-remote__hero-chevron" aria-hidden="true">
@@ -144,17 +105,17 @@ export function AquariumRemote({
         <button type="button" className="aquarium-remote__action" onClick={onAddFish}>
           <span className="aquarium-remote__action-icon">🐟</span>
           <strong>Add Fish</strong>
-          <small>Create a new friend</small>
+          <small>Draw, scan or paint</small>
         </button>
 
         <button
           type="button"
           className="aquarium-remote__action aquarium-remote__action--scan"
-          onClick={() => setIsScanning(true)}
+          onClick={onViewFish}
         >
-          <span className="aquarium-remote__action-icon">📸</span>
-          <strong>Scan Drawing</strong>
-          <small>Bring your drawing to life</small>
+          <span className="aquarium-remote__action-icon">🐠</span>
+          <strong>My Fish</strong>
+          <small>Rename, move or release</small>
         </button>
         <button
           type="button"
