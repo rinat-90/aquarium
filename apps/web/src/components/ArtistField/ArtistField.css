@@ -1,0 +1,34 @@
+.artist-field {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.artist-field label {
+  font-size: 14px;
+  font-weight: 600;
+}
+.artist-field label span {
+  color: var(--muted);
+  font-weight: 450;
+}
+.artist-field__recent {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.artist-field__recent button {
+  max-width: 100%;
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  background: var(--raised-hover);
+  color: var(--text);
+  font: inherit;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.artist-field__recent button[aria-pressed='true'] {
+  border-color: var(--selected);
+  color: var(--selected);
+}

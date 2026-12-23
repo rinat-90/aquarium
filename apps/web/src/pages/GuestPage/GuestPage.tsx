@@ -140,6 +140,7 @@ export function GuestPage() {
       <ThreeAquariumView
         ref={viewRef}
         createdFish={aquarium.fish}
+        aquariumId={aquarium.id}
         appearance={aquarium.appearance}
         feedSequence={feedSequence}
         onTouch={(touch) => {
@@ -153,7 +154,7 @@ export function GuestPage() {
 
       <div className="guest-page__actions">
         {addedName ? (
-          <p role="status">{addedName} is swimming with the others now!</p>
+          <p role="status">{addedName} is on the way. Watch the TV!</p>
         ) : full ? (
           <p>This aquarium is full. Ask its owner to make room for your fish.</p>
         ) : (

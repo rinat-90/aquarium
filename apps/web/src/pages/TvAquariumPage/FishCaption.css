@@ -1,0 +1,38 @@
+/* Read from a sofa, over any theme. In vw, because TVs report anything from
+   960 to 3840 pixels across. The sides stay free for the guest code. */
+.fish-caption {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 80;
+  display: grid;
+  gap: 0.5vw;
+  justify-items: center;
+  padding: 9vw 18vw 3.6vw;
+  background: linear-gradient(transparent, rgba(4, 18, 26, 0.72));
+  color: #fff;
+  text-align: center;
+  opacity: 0;
+  transition: opacity 700ms ease;
+  pointer-events: none;
+}
+.fish-caption.is-visible {
+  opacity: 1;
+}
+.fish-caption strong,
+.fish-caption span {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.fish-caption strong {
+  font-size: max(28px, 5vw);
+  font-weight: 650;
+  line-height: 1.1;
+}
+.fish-caption span {
+  font-size: max(17px, 2.3vw);
+  font-weight: 500;
+  line-height: 1.25;
+}

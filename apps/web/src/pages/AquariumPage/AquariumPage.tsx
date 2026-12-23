@@ -315,17 +315,14 @@ export function AquariumPage() {
     );
   };
 
-  const handleRenameFish = async (fishId: string, name: string) => {
-    const trimmedName = name.trim();
-
-    if (!trimmedName) return;
-
-    await fishApi.update(fishId, {
-      name: trimmedName,
-    });
+  const handleUpdateFish = async (
+    fishId: string,
+    changes: { name: string } | { artist: string | null },
+  ) => {
+    await fishApi.update(fishId, changes);
 
     setFish((previous) =>
-      previous.map((item) => (item.id === fishId ? { ...item, name: trimmedName } : item)),
+      previous.map((item) => (item.id === fishId ? { ...item, ...changes } : item)),
     );
   };
 
@@ -764,7 +761,7 @@ export function AquariumPage() {
 
           navigate(`/fish/create?aquariumId=${encodeURIComponent(aquarium.id)}`);
         }}
-        onRename={handleRenameFish}
+        onUpdate={handleUpdateFish}
         onRelease={handleReleaseFish}
         onMove={handleMoveFish}
         aquariums={aquariums}

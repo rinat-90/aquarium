@@ -3,6 +3,7 @@ import type { FishCreation } from '../components/FishDrawing/FishDrawingCanvas';
 import { apiFetch, ApiError } from './api-client';
 import { imageToBlob } from './create-fish';
 import { fishName } from './fish-name';
+import { rememberArtist } from './recent-artists';
 import type { VisibleFish } from './mapApiFish';
 
 export type GuestAquarium = {
@@ -44,6 +45,9 @@ export const guestApi = {
     const name = fishName(creation.name, existingFishCount);
     const form = new FormData();
     form.append('name', name);
+    const artist = creation.artist?.trim();
+    rememberArtist(artist);
+    if (artist) form.append('artist', artist);
     form.append('size', String(creation.size));
     if (creation.headDirection) form.append('headDirection', creation.headDirection);
     // Last: the server reads the fields that come before the file.

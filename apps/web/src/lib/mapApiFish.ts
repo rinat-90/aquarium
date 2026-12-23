@@ -16,7 +16,7 @@ export type VisibleFish = Pick<
   | 'size'
   | 'headDirection'
   | 'createdAt'
-> & { fromGuest?: boolean };
+> & { fromGuest?: boolean; artist?: string | null };
 
 type GetTexture = (fishId: string) => Promise<Blob>;
 
@@ -40,6 +40,7 @@ export async function mapApiFish(
       createdAt: item.createdAt,
       headDirection: item.headDirection,
       fromGuest: item.fromGuest,
+      artist: item.artist,
     };
   }
 
@@ -53,6 +54,7 @@ export async function mapApiFish(
     size: item.size,
     name: item.name,
     createdAt: item.createdAt,
+    artist: item.artist,
   };
 }
 

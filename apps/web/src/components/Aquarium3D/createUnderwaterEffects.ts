@@ -5,8 +5,13 @@ import { BUBBLE_PRESETS } from './environment/presets';
 export type UnderwaterEffects = {
   update: (deltaTime: number, elapsed: number) => void;
   setBubbles: (preset: AquariumBubbles) => void;
+  /** Air that a fish drags along when it drops in. */
+  releaseBubble: (x: number, y: number, z: number, size: number) => void;
   destroy: () => void;
 };
+
+const SPLASH_BUBBLES = 48;
+const SPLASH_SECONDS = 2.4;
 
 type Bubble = {
   position: THREE.Vector3;
@@ -245,6 +250,53 @@ export function createUnderwaterEffects(
 
   bubbleMesh.instanceMatrix.needsUpdate = true;
 
+  // Air around a fish that drops in. Drawn only while there is some.
+  const splashMesh = new THREE.InstancedMesh(bubbleGeometry, bubbleMaterial, SPLASH_BUBBLES);
+  splashMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  splashMesh.frustumCulled = false;
+  splashMesh.visible = false;
+  scene.add(splashMesh);
+
+  const splash = Array.from({ length: SPLASH_BUBBLES }, () => ({
+    position: new THREE.Vector3(),
+    size: 0,
+    age: Infinity,
+    phase: 0,
+  }));
+  let nextSplash = 0;
+
+  const releaseBubble = (x: number, y: number, z: number, size: number) => {
+    const bubble = splash[nextSplash];
+    nextSplash = (nextSplash + 1) % SPLASH_BUBBLES;
+    bubble.position.set(x, y, z);
+    bubble.size = size;
+    bubble.age = 0;
+    bubble.phase = Math.random() * Math.PI * 2;
+    splashMesh.visible = true;
+  };
+
+  const updateSplash = (dt: number) => {
+    if (!splashMesh.visible) return;
+    let alive = false;
+    splash.forEach((bubble, index) => {
+      bubble.age += dt;
+      const left = 1 - bubble.age / SPLASH_SECONDS;
+      if (left > 0) {
+        alive = true;
+        // Larger bubbles rise faster.
+        bubble.position.y += (0.7 + bubble.size * 5) * dt;
+        bubble.position.x += Math.sin(bubble.age * 5 + bubble.phase) * 0.18 * dt;
+      }
+      dummy.position.copy(bubble.position);
+      // Shrink at the end instead of vanishing.
+      dummy.scale.setScalar(left > 0 ? bubble.size * Math.min(1, left * 4) : 0);
+      dummy.updateMatrix();
+      splashMesh.setMatrixAt(index, dummy.matrix);
+    });
+    splashMesh.instanceMatrix.needsUpdate = true;
+    splashMesh.visible = alive;
+  };
+
   // Tiny suspended underwater particles.
   const particleCount = 150;
 
@@ -320,6 +372,8 @@ export function createUnderwaterEffects(
       writeBubbleMatrix(bubble, index);
     }
 
+    updateSplash(dt);
+
     // Upload all updated transforms once.
     if (activeBubbleCount > 0) {
       bubbleMesh.instanceMatrix.needsUpdate = true;
@@ -332,6 +386,8 @@ export function createUnderwaterEffects(
 
   const destroy = () => {
     scene.remove(bubbleMesh);
+    scene.remove(splashMesh);
+    splashMesh.dispose();
     scene.remove(particles);
 
     bubbleGeometry.dispose();
@@ -344,6 +400,7 @@ export function createUnderwaterEffects(
   return {
     update,
     setBubbles,
+    releaseBubble,
     destroy,
   };
 }
