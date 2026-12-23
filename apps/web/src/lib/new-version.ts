@@ -33,3 +33,18 @@ export function reloadForNewVersion(
   reload();
   return true;
 }
+
+/**
+ * Whether the server has a later release than this page. Built files have a new name
+ * in each release, so the start page of a later one asks for files this page lacks.
+ */
+export async function hasNewRelease(): Promise<boolean> {
+  try {
+    const response = await fetch('/index.html', { cache: 'no-cache' });
+    if (!response.ok) return false;
+    const files = (await response.text()).match(/\/assets\/[^"']+\.(?:js|css)/g) ?? [];
+    return files.some((file) => !document.querySelector(`[src="${file}"], [href="${file}"]`));
+  } catch {
+    return false;
+  }
+}
