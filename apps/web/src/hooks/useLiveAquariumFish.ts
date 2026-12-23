@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { socket } from '../lib/socket';
-import { fishApi } from '../lib/aquarium-api';
+import { aquariumApi } from '../lib/aquarium-api';
 import type { CreatedFish } from '../types/fish';
-import { mapApiFish } from '../lib/mapApiFish';
+import { mapAquariumFish } from '../lib/mapApiFish';
 
 export function useLiveAquariumFish(aquariumId?: string) {
   const [fish, setFish] = useState<CreatedFish[]>([]);
@@ -25,6 +25,7 @@ export function useLiveAquariumFish(aquariumId?: string) {
     }
 
     let cancelled = false;
+    const id = aquariumId;
 
     const aquariumChanged = previousAquariumId.current !== aquariumId;
 
@@ -41,11 +42,9 @@ export function useLiveAquariumFish(aquariumId?: string) {
 
     async function loadFish() {
       try {
-        const items = await fishApi.list();
+        const { fish: items } = await aquariumApi.get(id);
 
-        const matching = items.filter((item) => item.aquariumId === aquariumId);
-
-        const mapped = await Promise.all(matching.map(mapApiFish));
+        const mapped = await mapAquariumFish(items);
 
         if (cancelled || version !== requestVersion.current) {
           return;

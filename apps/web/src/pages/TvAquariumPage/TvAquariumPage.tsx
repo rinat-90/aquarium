@@ -8,6 +8,7 @@ const ThreeAquariumView = lazy(() =>
 import { TvPairingScreen, type TvDisplayCredentials } from './TvPairingScreen';
 import { tvPairingApi, TvApiError } from '../../lib/tv-pairing-api';
 import { createTvSocket } from '../../lib/tv-socket';
+import { loadFishTexture } from '../../lib/fishTextures';
 import { modelForSpecies } from '../../lib/mapApiFish';
 import type { CreatedFish } from '../../types/fish';
 import type { ApiFish } from '../../lib/aquarium-api';
@@ -79,24 +80,12 @@ function restore(): TvDisplayCredentials | null {
   }
 }
 
-async function blobToDataUrl(blob: Blob): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-
-    reader.onload = () => resolve(reader.result as string);
-    reader.onerror = () => reject(new Error('Failed to read fish texture'));
-
-    reader.readAsDataURL(blob);
-  });
-}
-
 async function mapDisplayFish(item: ApiFish, token: string): Promise<CreatedFish | null> {
   let texture: string | undefined;
 
   if (item.paintKey) {
     try {
-      const blob = await tvPairingApi.texture(token, item.id);
-      texture = await blobToDataUrl(blob);
+      texture = await loadFishTexture(item.paintKey, () => tvPairingApi.texture(token, item.id));
     } catch (error) {
       console.error('[TV] Failed to load texture', {
         fishId: item.id,

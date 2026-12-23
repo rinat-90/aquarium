@@ -83,7 +83,7 @@ export function AppLayout() {
         <Link className="aquariums-topbar__brand" to="/aquariums" aria-label="Drawarium home">
           <img
             className="aquariums-topbar__brand-logo"
-            src="/drawarium-header.png"
+            src="/drawarium-header.webp"
             alt="Drawarium"
           />
         </Link>

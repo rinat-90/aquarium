@@ -301,7 +301,7 @@ export function AquariumsPage() {
       {showWelcome && (
         <section className="finny-welcome" aria-labelledby="finny-welcome-title">
           <div className="finny-welcome__intro">
-            <img src="/finny-icon.png" alt="" className="finny-welcome__mascot" />
+            <img src="/finny-icon.webp" alt="" className="finny-welcome__mascot" />
             <div>
               <span className="finny-welcome__eyebrow">YOUR UNDERWATER ADVENTURE STARTS HERE</span>
               <h2 id="finny-welcome-title">Welcome to Drawarium!</h2>
