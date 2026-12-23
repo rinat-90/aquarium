@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 
 import { ThreeAquariumView } from '../Aquarium3D/ThreeAquariumView';
 import type { CreatedFish } from '../../types/fish';
@@ -14,12 +14,10 @@ type Props = {
 };
 
 export function MobileAquariumViewer({ fish, appearance, feedSequence, onClose }: Props) {
-  const containerRef = useRef<HTMLDivElement>(null);
-
   useEffect(() => {
-    const element = containerRef.current;
-
-    if (!element) return;
+    // The whole page goes fullscreen: a single fullscreen element would hide
+    // everything outside it, such as the first-fish celebration.
+    const element = document.documentElement;
 
     // Fullscreen isn't supported in every mobile browser.
     if (element.requestFullscreen) {
@@ -40,7 +38,7 @@ export function MobileAquariumViewer({ fish, appearance, feedSequence, onClose }
   };
 
   return (
-    <div ref={containerRef} className="mobile-aquarium-viewer">
+    <div className="mobile-aquarium-viewer">
       <button
         type="button"
         className="mobile-aquarium-viewer__close"

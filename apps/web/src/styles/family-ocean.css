@@ -24,14 +24,7 @@ body::before {
   isolation: isolate;
 }
 /* Make the shared backdrop visible through full-page surfaces, not cards. */
-:where(
-  .aquariums-layout,
-  .aquarium-remote,
-  .create-fish-page,
-  .profile-page,
-  .tv-manager-page,
-  .edit-aquarium-page
-) {
+:where(.aquariums-layout, .aquarium-remote, .create-fish-page, .profile-page, .tv-manager-page) {
   background-color: transparent !important;
   background-image: none !important;
 }

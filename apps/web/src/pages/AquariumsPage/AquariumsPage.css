@@ -648,9 +648,6 @@
     background: linear-gradient(120deg, #18b7ff, #1779ed);
     border-color: #44bfff;
   }
-  .aquarium-card__action--edit {
-    background: #ffffff12;
-  }
   .aquarium-card__action:hover {
     background-color: #26608c;
   }

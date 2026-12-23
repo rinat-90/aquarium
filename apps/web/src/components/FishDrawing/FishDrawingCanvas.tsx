@@ -1022,12 +1022,12 @@ export function FishDrawingCanvas({
               </p>
             )}
           </div>
-          {blankDrawing && (
-            <p role="alert" className="fish-editor__blank">
-              Your page is still empty. Draw a fish first!
-            </p>
-          )}
           <div className="fish-editor__actions">
+            {blankDrawing && (
+              <p role="alert" className="fish-editor__blank">
+                Your page is still empty. Draw a fish first!
+              </p>
+            )}
             <button type="button" className="fish-editor__cancel" onClick={onCancel}>
               Cancel
             </button>

@@ -30,8 +30,8 @@
 }
 
 .tv-pair__link {
-  display: block;
+  display: grid;
+  place-items: center;
   box-sizing: border-box;
-  text-align: center;
   text-decoration: none;
 }

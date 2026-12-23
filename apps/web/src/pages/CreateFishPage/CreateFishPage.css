@@ -400,6 +400,8 @@
   .create-fish-card__art {
     height: clamp(240px, 25vw, 340px);
     position: relative;
+    /* The crayons stick out below; the title starts there. */
+    overflow: hidden;
     isolation: isolate;
   }
   .create-fish-card__art--draw {

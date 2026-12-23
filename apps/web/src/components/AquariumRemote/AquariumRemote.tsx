@@ -40,6 +40,8 @@ export function AquariumRemote({
   isBroadcasting,
   onDecorate,
 }: AquariumRemoteProps) {
+  const empty = fish.length === 0;
+
   return (
     <div className="aquarium-remote">
       <header className="aquarium-remote__header">
@@ -68,12 +70,18 @@ export function AquariumRemote({
       </header>
 
       <section className="aquarium-remote__hero">
-        <button type="button" className="aquarium-remote__hero-toggle" onClick={onWatch}>
+        <button
+          type="button"
+          className="aquarium-remote__hero-toggle"
+          onClick={empty ? onAddFish : onWatch}
+        >
           <span className="aquarium-remote__hero-icon">🐠</span>
 
           <span className="aquarium-remote__hero-content">
-            <strong>Watch my aquarium</strong>
-            <small>{fish.length} fish swimming</small>
+            <strong>{empty ? 'Make your first fish' : 'Watch my aquarium'}</strong>
+            <small>
+              {empty ? 'Your aquarium is ready for it' : `${fish.length} fish swimming`}
+            </small>
           </span>
 
           <span className="aquarium-remote__hero-chevron" aria-hidden="true">
@@ -87,7 +95,7 @@ export function AquariumRemote({
           type="button"
           className="aquarium-remote__action"
           onClick={onFeed}
-          disabled={feedPending || feedCooldownSeconds > 0}
+          disabled={empty || feedPending || feedCooldownSeconds > 0}
         >
           <span className="aquarium-remote__action-icon">🍽️</span>
 
@@ -102,21 +110,31 @@ export function AquariumRemote({
           <small>{feedCooldownSeconds > 0 ? 'Let your fish eat' : 'Drop some food'}</small>
         </button>
 
-        <button type="button" className="aquarium-remote__action" onClick={onAddFish}>
-          <span className="aquarium-remote__action-icon">🐟</span>
-          <strong>Add Fish</strong>
-          <small>Draw, scan or paint</small>
-        </button>
+        {empty ? (
+          <button type="button" className="aquarium-remote__action" onClick={onWatch}>
+            <span className="aquarium-remote__action-icon">🌊</span>
+            <strong>Watch</strong>
+            <small>See your underwater world</small>
+          </button>
+        ) : (
+          <>
+            <button type="button" className="aquarium-remote__action" onClick={onAddFish}>
+              <span className="aquarium-remote__action-icon">🐟</span>
+              <strong>Add Fish</strong>
+              <small>Draw, scan or paint</small>
+            </button>
 
-        <button
-          type="button"
-          className="aquarium-remote__action aquarium-remote__action--scan"
-          onClick={onViewFish}
-        >
-          <span className="aquarium-remote__action-icon">🐠</span>
-          <strong>My Fish</strong>
-          <small>Rename, move or release</small>
-        </button>
+            <button
+              type="button"
+              className="aquarium-remote__action aquarium-remote__action--scan"
+              onClick={onViewFish}
+            >
+              <span className="aquarium-remote__action-icon">🐠</span>
+              <strong>My Fish</strong>
+              <small>Rename, move or release</small>
+            </button>
+          </>
+        )}
         <button
           type="button"
           className="aquarium-remote__action aquarium-remote__action--scan"

@@ -311,7 +311,7 @@ export function AquariumsPage() {
                 className="finny-welcome__secondary finny-welcome__customize"
                 type="button"
                 onClick={() =>
-                  navigate(`/aquariums/edit/${encodeURIComponent(starterAquarium.id)}`)
+                  navigate(`/aquariums/${encodeURIComponent(starterAquarium.id)}?decorate=1`)
                 }
               >
                 Customize my aquarium

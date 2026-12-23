@@ -11,6 +11,8 @@ import {
   type AquariumCustomization,
 } from '../../features/aquarium-customization/types';
 import { useAquarium } from '../../hooks/useAquarium';
+import { useUnsavedChanges } from '../../hooks/useUnsavedChanges';
+import { ErrorPage } from '../ErrorPage/ErrorPage';
 import { AquariumHUD } from '../../components/AquariumHUD/AquariumHUD';
 import { FishPanel } from '../../components/FishPanel/FishPanel';
 
@@ -43,6 +45,7 @@ export function AquariumPage() {
     aquariums,
     loading: aquariumLoading,
     error: aquariumError,
+    notFound,
   } = useAquarium(aquariumId);
 
   const {
@@ -56,14 +59,9 @@ export function AquariumPage() {
   const [error, setError] = useState<string | null>(null);
   const [fishCollectionOpen, setFishCollectionOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [appearanceOpen, setAppearanceOpen] = useState(false);
+  // The dashboard can link straight to decorating.
+  const [appearanceOpen, setAppearanceOpen] = useState(() => searchParams.get('decorate') === '1');
 
-  // Allow the dashboard's Edit button to open the appearance editor directly.
-  useEffect(() => {
-    if (new URLSearchParams(window.location.search).get('decorate') === '1') {
-      setAppearanceOpen(true);
-    }
-  }, []);
   const [availableThemes, setAvailableThemes] = useState<readonly AquariumTheme[]>(FALLBACK_THEMES);
 
   useEffect(() => {
@@ -116,6 +114,7 @@ export function AquariumPage() {
   // unsaved edits while the local appearance drawer is open.
   useEffect(() => {
     if (!aquarium) return;
+    const firstLoad = hydratedAppearanceId.current === null;
     const switched = hydratedAppearanceId.current !== aquarium.id;
     if (!switched && appearanceOpen) return;
     hydratedAppearanceId.current = aquarium.id;
@@ -127,9 +126,18 @@ export function AquariumPage() {
     setAppearance(hydrated);
     if (switched) {
       setAppearanceSaveError(null);
-      setAppearanceOpen(false);
+      if (!firstLoad) setAppearanceOpen(false);
     }
   }, [aquarium, appearanceOpen]);
+
+  useUnsavedChanges(
+    appearanceOpen &&
+      JSON.stringify(appearance) !==
+        JSON.stringify({
+          ...DEFAULT_AQUARIUM_CUSTOMIZATION,
+          ...(aquarium?.appearance ?? {}),
+        }),
+  );
 
   const handleSaveAppearance = async () => {
     if (!aquarium?.id || appearanceSaving) return;
@@ -387,6 +395,20 @@ export function AquariumPage() {
     });
   };
 
+  const [defaultAquariumId, setDefaultAquariumId] = useState<string | null>(null);
+  const isDefault = defaultAquariumId
+    ? defaultAquariumId === aquarium?.id
+    : (aquarium?.isDefault ?? false);
+
+  const handleMakeDefault = async () => {
+    if (!aquarium) {
+      throw new Error('No aquarium selected.');
+    }
+
+    await aquariumApi.setDefault(aquarium.id);
+    setDefaultAquariumId(aquarium.id);
+  };
+
   useEffect(() => {
     if (!aquarium?.id) return;
 
@@ -532,6 +554,8 @@ export function AquariumPage() {
     navigate('/aquariums', { replace: true });
   };
 
+  if (notFound) return <ErrorPage notFound />;
+
   return (
     <div className="aquarium-page">
       {isMobile ? (
@@ -613,6 +637,7 @@ export function AquariumPage() {
         !fishLoading &&
         aquarium &&
         fish.length === 0 &&
+        !isMobile &&
         !appearanceOpen &&
         !settingsOpen &&
         !mobileViewerOpen && (
@@ -737,6 +762,8 @@ export function AquariumPage() {
         name={aquariumName}
         fishCount={fish.length}
         onRename={handleRenameAquarium}
+        isDefault={isDefault}
+        onMakeDefault={handleMakeDefault}
         broadcastStatus={broadcastStatus}
         onReleaseAll={handleReleaseAllFish}
         onDelete={handleDeleteAquarium}

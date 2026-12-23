@@ -188,12 +188,14 @@
   color: #ffb4b4;
 }
 .fish-editor__blank {
+  flex-basis: 100%;
   margin: 0;
   color: #ffe08a;
   font-weight: 600;
 }
 .fish-editor__actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 .fish-editor__actions button {

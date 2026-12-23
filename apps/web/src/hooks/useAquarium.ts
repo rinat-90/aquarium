@@ -80,7 +80,9 @@ export function useAquarium(aquariumId?: string) {
     aquarium,
     aquariums,
     loading,
-    error: error ?? (!loading && aquariumId && !aquarium ? 'Aquarium not found' : null),
+    error,
+    /** The list loaded, and this aquarium is not in it. */
+    notFound: !loading && !error && !aquarium,
     refreshAquariums,
   };
 }

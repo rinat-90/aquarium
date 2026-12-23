@@ -99,7 +99,8 @@
   position: fixed;
   z-index: 35;
   left: 50%;
-  bottom: 28px;
+  /* Clear of the action bar at the bottom. */
+  bottom: 132px;
   transform: translateX(-50%);
   width: min(640px, calc(100vw - 32px));
   box-sizing: border-box;
@@ -147,20 +148,6 @@
   outline: 3px solid white;
   outline-offset: 3px;
 }
-@media (max-width: 640px) {
-  .finny-first-fish {
-    bottom: 88px;
-    flex-wrap: wrap;
-    gap: 10px;
-  }
-  .finny-first-fish__copy {
-    flex-basis: calc(100% - 50px);
-  }
-  .finny-first-fish button {
-    width: 100%;
-  }
-}
-
 /* First fish: lightweight celebration over the live aquarium. */
 .finny-first-fish-celebration {
   position: fixed;
