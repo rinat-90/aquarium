@@ -1,78 +1,84 @@
 export type GraphicsQuality = 'low' | 'high';
 
+export type GraphicsLevel = {
+  quality: GraphicsQuality;
+  /** Upper limit for the canvas pixel ratio. */
+  maxPixelRatio: number;
+};
+
+/** From sharpest to cheapest. Start sharp and step down only when needed. */
+export const GRAPHICS_LEVELS: readonly GraphicsLevel[] = [
+  { quality: 'high', maxPixelRatio: 2 },
+  { quality: 'high', maxPixelRatio: 1.25 },
+  { quality: 'high', maxPixelRatio: 0.85 },
+  { quality: 'low', maxPixelRatio: 0.65 },
+  { quality: 'low', maxPixelRatio: 0.45 },
+];
+
+export const DEFAULT_GRAPHICS_LEVEL = 1;
+
+const SAMPLE_SECONDS = 1.5;
+const SLOW_FPS = 40;
+// Some TVs refresh at 50 Hz, so 48 already means "never misses a frame".
+const FAST_FPS = 48;
+const SLOW_SAMPLES_TO_DROP = 2;
+const FAST_SAMPLES_TO_RAISE = 6;
+
 export type GraphicsQualityController = {
-  update: (deltaTime: number) => GraphicsQuality;
-  getQuality: () => GraphicsQuality;
+  /** Returns the current level index after counting this frame. */
+  update: (deltaTime: number) => number;
+  getLevel: () => number;
 };
 
 export function createGraphicsQualityController(
-  initialQuality: GraphicsQuality = 'high',
+  initialLevel: number = DEFAULT_GRAPHICS_LEVEL,
 ): GraphicsQualityController {
-  let quality = initialQuality;
+  const lastLevel = GRAPHICS_LEVELS.length - 1;
+  let level = Math.min(lastLevel, Math.max(0, Math.round(initialLevel)));
 
+  // One slow start is forgiven. A level that is too slow twice is not tried
+  // again, so quality does not keep flickering between two levels.
+  const failures = GRAPHICS_LEVELS.map(() => 0);
   let elapsed = 0;
-  let frameCount = 0;
+  let frames = 0;
+  let slowSamples = 0;
+  let fastSamples = 0;
 
-  let lowFpsWindows = 0;
-  let highFpsWindows = 0;
+  const resetSample = () => {
+    elapsed = 0;
+    frames = 0;
+  };
 
-  const sampleDuration = 3;
-
-  const update = (deltaTime: number): GraphicsQuality => {
-    if (!Number.isFinite(deltaTime) || deltaTime <= 0) {
-      return quality;
-    }
+  const update = (deltaTime: number): number => {
+    if (!Number.isFinite(deltaTime) || deltaTime <= 0) return level;
 
     // Ignore long pauses, such as background tabs.
     if (deltaTime > 2) {
-      elapsed = 0;
-      frameCount = 0;
-      return quality;
+      resetSample();
+      return level;
     }
 
     elapsed += deltaTime;
-    frameCount++;
+    frames += 1;
+    if (elapsed < SAMPLE_SECONDS) return level;
 
-    if (elapsed < sampleDuration) {
-      return quality;
+    const fps = frames / elapsed;
+    resetSample();
+
+    slowSamples = fps < SLOW_FPS ? slowSamples + 1 : 0;
+    fastSamples = fps > FAST_FPS ? fastSamples + 1 : 0;
+
+    if (slowSamples >= SLOW_SAMPLES_TO_DROP && level < lastLevel) {
+      failures[level] += 1;
+      level += 1;
+      slowSamples = 0;
+    } else if (fastSamples >= FAST_SAMPLES_TO_RAISE && level > 0 && failures[level - 1] < 2) {
+      level -= 1;
+      fastSamples = 0;
     }
 
-    const fps = frameCount / elapsed;
-
-    elapsed = 0;
-    frameCount = 0;
-
-    if (fps < 40) {
-      lowFpsWindows++;
-      highFpsWindows = 0;
-    } else if (fps > 55) {
-      highFpsWindows++;
-      lowFpsWindows = 0;
-    } else {
-      lowFpsWindows = 0;
-      highFpsWindows = 0;
-    }
-
-    // Drop quality after 6 seconds of low FPS.
-    if (quality === 'high' && lowFpsWindows >= 2) {
-      quality = 'low';
-      lowFpsWindows = 0;
-      highFpsWindows = 0;
-    }
-
-    // Restore quality only after 15 seconds
-    // of consistently high FPS.
-    if (quality === 'low' && highFpsWindows >= 5) {
-      quality = 'high';
-      lowFpsWindows = 0;
-      highFpsWindows = 0;
-    }
-
-    return quality;
+    return level;
   };
 
-  return {
-    update,
-    getQuality: () => quality,
-  };
+  return { update, getLevel: () => level };
 }

@@ -1,11 +1,26 @@
 import * as THREE from 'three';
 import type { AquariumSubstrate } from '../../features/aquarium-customization/types';
+import type { GraphicsQuality } from './createGraphicsQualityController';
+import { CAUSTICS_GLSL } from './environment/causticsGlsl';
+import { getSeabedHeight } from './environment/seabedGeometry';
+
+const MAX_SHADOWS = 40;
+
+export type SandShadow = {
+  /** Horizontal screen position, 0 to 1. */
+  x: number;
+  /** 0 at the far edge of the sand, 1 at the front glass. */
+  depth: number;
+  /** Half width as a share of the screen width. */
+  size: number;
+  strength: number;
+};
 
 /**
- * Cartoon 2D seabed.
+ * The seabed, drawn in screen space behind the fish.
  *
- * Drawn in the main scene after the background and
- * before fish. No additional WebGL canvas or 3D floor.
+ * Texture coordinates are projected so grain, ripples and stones shrink towards
+ * the crest. The outline must match getSeabedHeight(), which places decorations.
  */
 export function createSandCaustics(scene: THREE.Scene, camera: THREE.PerspectiveCamera) {
   const substrateIds: Record<AquariumSubstrate, number> = {
@@ -19,6 +34,10 @@ export function createSandCaustics(scene: THREE.Scene, camera: THREE.Perspective
     uTime: { value: 0 },
     uAspect: { value: camera.aspect },
     uSubstrate: { value: substrateIds.sand },
+    uHaze: { value: new THREE.Color(0x0a3050) },
+    uBrightness: { value: 1 },
+    uCaustics: { value: 0.5 },
+    uFine: { value: 1 },
   };
 
   const material = new THREE.ShaderMaterial({
@@ -41,33 +60,32 @@ export function createSandCaustics(scene: THREE.Scene, camera: THREE.Perspective
       uniform float uTime;
       uniform float uAspect;
       uniform float uSubstrate;
+      uniform vec3 uHaze;
+      uniform float uBrightness;
+      uniform float uCaustics;
+      uniform float uFine;
+
+      ${CAUSTICS_GLSL}
 
       float hash21(vec2 p) {
-        return fract(
-          sin(dot(p, vec2(127.1, 311.7))) *
-          43758.5453
-        );
+        p = fract(p * vec2(123.34, 456.21));
+        p += dot(p, p + 45.32);
+        return fract(p.x * p.y);
       }
 
       float noise2(vec2 p) {
         vec2 i = floor(p);
         vec2 f = fract(p);
-
         f = f * f * (3.0 - 2.0 * f);
 
-        float a = hash21(i);
-        float b = hash21(i + vec2(1.0, 0.0));
-        float c = hash21(i + vec2(0.0, 1.0));
-        float d = hash21(i + vec2(1.0, 1.0));
-
         return mix(
-          mix(a, b, f.x),
-          mix(c, d, f.x),
+          mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
+          mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x),
           f.y
         );
       }
 
-      // Smooth, gently rolling cartoon dunes.
+      // Keep in step with getSeabedHeight().
       float duneHeight(float x) {
         return 0.155
           + 0.018 * sin(x * 8.0 + 0.3)
@@ -75,271 +93,89 @@ export function createSandCaustics(scene: THREE.Scene, camera: THREE.Perspective
           + 0.009 * sin(x * 24.0 + 1.4);
       }
 
-      // Smaller rolling ridge in front of the main dune.
-      float foregroundHeight(float x) {
-        return 0.060
-          + 0.014 * sin(x * 12.0 + 1.8)
-          + 0.009 * sin(x * 21.0 - 0.5);
-      }
-
       vec3 substrateBase() {
-        if (uSubstrate < 0.5) {
-          return vec3(0.96, 0.75, 0.43);
-        }
-
-        if (uSubstrate < 1.5) {
-          return vec3(0.97, 0.92, 0.75);
-        }
-
-        if (uSubstrate < 2.5) {
-          return vec3(0.57, 0.59, 0.56);
-        }
-
-        return vec3(0.25, 0.29, 0.39);
+        if (uSubstrate < 0.5) return vec3(0.86, 0.70, 0.47);
+        if (uSubstrate < 1.5) return vec3(0.90, 0.88, 0.79);
+        if (uSubstrate < 2.5) return vec3(0.55, 0.54, 0.50);
+        return vec3(0.23, 0.26, 0.33);
       }
 
-      vec3 substrateLight() {
-        if (uSubstrate < 0.5) {
-          return vec3(1.0, 0.89, 0.60);
-        }
-
+      vec3 stoneColor(float variation) {
         if (uSubstrate < 1.5) {
-          return vec3(1.0, 0.98, 0.88);
+          return variation < 0.5
+            ? mix(vec3(0.90, 0.80, 0.68), vec3(0.80, 0.58, 0.48), variation * 2.0)
+            : mix(vec3(0.62, 0.58, 0.55), vec3(0.95, 0.92, 0.86), variation * 2.0 - 1.0);
         }
-
-        if (uSubstrate < 2.5) {
-          return vec3(0.76, 0.74, 0.67);
-        }
-
-        return vec3(0.42, 0.47, 0.60);
+        if (uSubstrate < 2.5) return mix(vec3(0.40, 0.41, 0.42), vec3(0.80, 0.74, 0.64), variation);
+        return mix(vec3(0.17, 0.20, 0.28), vec3(0.44, 0.45, 0.55), variation);
       }
 
-      vec3 substrateShadow() {
-        if (uSubstrate < 0.5) {
-          return vec3(0.72, 0.47, 0.27);
-        }
+      // Rounded stones, lit from above, with a contact shadow. One per cell at most.
+      vec3 addStones(vec2 ground, vec3 color, float chance, float visibility) {
+        vec2 cell = floor(ground);
+        if (hash21(cell + 4.0) > chance) return color;
 
-        if (uSubstrate < 1.5) {
-          return vec3(0.73, 0.69, 0.59);
-        }
+        vec2 offset = (vec2(hash21(cell + 12.0), hash21(cell + 31.0)) - 0.5) * 0.4;
+        float size = mix(0.16, 0.36, hash21(cell + 19.0));
+        vec2 delta = (fract(ground) - 0.5 - offset) / vec2(1.0, 0.8);
+        float distanceToStone = length(delta);
+        float blur = clamp(fwidth(ground.y) * 1.2, 0.02, 0.3);
 
-        if (uSubstrate < 2.5) {
-          return vec3(0.32, 0.38, 0.40);
-        }
+        float contact = 1.0 - smoothstep(size * 0.7, size * 1.5, length(delta + vec2(0.02, 0.10)));
+        color *= 1.0 - 0.30 * contact * visibility;
 
-        return vec3(0.13, 0.16, 0.24);
-      }
-
-      // Scattered little cartoon stones.
-      // No repeating uniform grid of dots.
-      vec3 addStones(vec2 uv, vec3 color) {
-        vec2 p = vec2(
-          uv.x * uAspect * 28.0,
-          uv.y * 28.0
-        );
-
-        vec2 cell = floor(p);
-        vec2 local = fract(p) - 0.5;
-
-        float randomValue = hash21(cell + 4.0);
-
-        // Only some cells contain stones.
-        if (randomValue < 0.83) {
-          return color;
-        }
-
-        vec2 offset = vec2(
-          hash21(cell + 12.0),
-          hash21(cell + 31.0)
-        ) * 0.55 - 0.275;
-
-        float size = mix(
-          0.08,
-          0.20,
-          hash21(cell + 19.0)
-        );
-
-        vec2 delta = local - offset;
-
-        // Slightly flattened, rounded pebble.
-        float shape = length(
-          delta / vec2(1.0, 0.65)
-        );
-
-        float stone = 1.0 - smoothstep(
-          size - 0.025,
-          size + 0.025,
-          shape
-        );
-
-        float variation = hash21(cell + 48.0);
-
-        vec3 stoneColor = mix(
-          vec3(0.98, 0.58, 0.48),
-          vec3(0.48, 0.68, 0.83),
-          variation
-        );
-
-        if (uSubstrate > 1.5 && uSubstrate < 2.5) {
-          stoneColor = mix(
-            vec3(0.43, 0.46, 0.48),
-            vec3(0.82, 0.75, 0.62),
-            variation
-          );
-        }
-
-        if (uSubstrate > 2.5) {
-          stoneColor = mix(
-            vec3(0.31, 0.36, 0.51),
-            vec3(0.53, 0.47, 0.66),
-            variation
-          );
-        }
-
-        // Small highlight on the top-left of each stone.
-        float highlight = 1.0 - smoothstep(
-          0.0,
-          size,
-          length(
-            (delta + vec2(0.035, 0.035)) /
-            vec2(1.0, 0.65)
-          )
-        );
-
-        stoneColor += highlight * 0.10;
-
-        return mix(color, stoneColor, stone * 0.9);
+        float stone = 1.0 - smoothstep(size - blur, size + blur, distanceToStone);
+        float light = 0.84 + delta.y / size * 0.24 - pow(distanceToStone / size, 3.0) * 0.12;
+        return mix(color, stoneColor(hash21(cell + 48.0)) * light, stone * visibility);
       }
 
       void main() {
-        vec2 uv = vUv;
+        float crest = duneHeight(vUv.x);
+        float edge = max(fwidth(vUv.y) * 1.5, 0.0015);
+        float mask = 1.0 - smoothstep(crest - edge, crest + edge, vUv.y);
+        if (mask <= 0.0) discard;
 
-        float x = uv.x;
-
-        float backDune = duneHeight(x);
-        float frontDune = foregroundHeight(x);
-
-        // Anti-aliased upper edge.
-        float edgeSoftness = max(
-          fwidth(uv.y) * 1.5,
-          0.002
-        );
-
-        float sandMask =
-          1.0 - smoothstep(
-            backDune - edgeSoftness,
-            backDune + edgeSoftness,
-            uv.y
-          );
-
-        float frontMask =
-          1.0 - smoothstep(
-            frontDune - edgeSoftness,
-            frontDune + edgeSoftness,
-            uv.y
-          );
+        // 0 at the far crest, 1 at the front glass.
+        float near = clamp((crest - vUv.y) / crest, 0.0, 1.0);
+        float away = 1.0 / (near + 0.22);
+        vec2 ground = vec2((vUv.x - 0.5) * uAspect * away, away) * vec2(8.0, 3.0);
+        float detail = smoothstep(0.02, 0.45, near);
 
         vec3 base = substrateBase();
-        vec3 lightColor = substrateLight();
-        vec3 shadowColor = substrateShadow();
+        vec3 color = base;
 
-        // Broad, smooth shading across the dunes.
-        float slope = smoothstep(
-          -0.025,
-          0.025,
-          sin(x * 11.0 + 0.7)
-        );
+        // Soft hollows and rises.
+        float rolling = noise2(ground * vec2(0.14, 0.9) + 3.0);
+        color *= 0.86 + 0.26 * rolling;
 
-        vec3 color = mix(
-          base,
-          lightColor,
-          slope * 0.34
-        );
+        // Wind-like ripples shaped by the current.
+        float bend = noise2(ground * vec2(0.34, 0.6)) * 5.0;
+        float ripple = sin(ground.y * 6.8 + bend + ground.x * 0.22);
+        float rippleStrength = uSubstrate < 1.5 ? 0.075 : 0.03;
+        color *= 1.0 + ripple * rippleStrength * detail;
 
-        // Very subtle sand texture.
-        float fineGrain = hash21(
-          floor(
-            vec2(uv.x * uAspect, uv.y) * 420.0
-          )
-        );
+        // Grain, stronger close to the glass.
+        float grain = noise2(ground * 18.0) - 0.5;
+        if (uFine > 0.5) grain += (noise2(ground * 41.0) - 0.5) * 0.7;
+        color *= 1.0 + grain * (uSubstrate < 1.5 ? 0.16 : 0.30) * detail;
 
-        float softGrain = noise2(
-          vec2(uv.x * uAspect, uv.y) * 65.0
-        );
+        if (uSubstrate > 1.5) {
+          color = addStones(ground * 2.4, color, 0.92, 0.85 * detail);
+          color = addStones(ground * 1.5 + 7.3, color, 0.45, detail);
+        } else {
+          color = addStones(ground * 2.6, color, 0.05, 0.8 * detail);
+          color = addStones(ground * 1.5 + 5.1, color, 0.035, 0.9 * detail);
+        }
 
-        color += (fineGrain - 0.5) * 0.025;
-        color += (softGrain - 0.5) * 0.045;
+        // Sunlight net moving over the floor.
+        float net = causticNet(ground * vec2(0.42, 1.1), uTime * 0.8);
+        color += base * vec3(0.92, 1.05, 1.02) * net * uCaustics * (0.25 + 0.75 * detail);
 
-        // Darker contour just below the dune crest.
-        float crestShadow = 1.0 - smoothstep(
-          0.0,
-          0.035,
-          backDune - uv.y
-        );
+        // Water takes the warm tones first, then hides the far edge.
+        color *= mix(vec3(0.62, 0.84, 0.95), vec3(0.93, 0.98, 0.97), near) * uBrightness;
+        color = mix(uHaze, color, smoothstep(-0.12, 0.55, near));
 
-        color = mix(
-          color,
-          shadowColor,
-          crestShadow * 0.22
-        );
-
-        // Soft foreground dune adds cartoon layering.
-        vec3 frontColor = mix(
-          base,
-          lightColor,
-          0.38
-        );
-
-        float frontShade = smoothstep(
-          0.0,
-          0.065,
-          frontDune - uv.y
-        );
-
-        frontColor = mix(
-          frontColor,
-          shadowColor,
-          frontShade * 0.12
-        );
-
-        color = mix(
-          color,
-          frontColor,
-          frontMask * 0.68
-        );
-
-        // Tiny scattered colorful stones.
-        color = addStones(uv, color);
-
-        // Gentle animated light moving over the sand.
-        float caustic = sin(
-          uv.x * 23.0 +
-          sin(uv.y * 17.0 + uTime * 0.24)
-        );
-
-        caustic *= sin(
-          uv.y * 21.0 -
-          uTime * 0.18
-        );
-
-        float shimmer = smoothstep(
-          0.48,
-          0.95,
-          caustic
-        );
-
-        color = mix(
-          color,
-          lightColor,
-          shimmer * 0.075
-        );
-
-        // Keep the seabed at the bottom of the screen.
-        // No oval or spotlight-shaped mask.
-        gl_FragColor = vec4(
-          color,
-          sandMask
-        );
+        gl_FragColor = vec4(color, mask);
       }
     `,
 
@@ -366,9 +202,79 @@ export function createSandCaustics(scene: THREE.Scene, camera: THREE.Perspective
 
   scene.add(mesh);
 
+  /*
+   * Fish shadows: one instanced draw call of soft ellipses lying on the sand.
+   */
+  const shadowGeometry = new THREE.InstancedBufferGeometry();
+  shadowGeometry.index = geometry.index;
+  shadowGeometry.setAttribute('position', geometry.getAttribute('position'));
+  const shadowData = new THREE.InstancedBufferAttribute(new Float32Array(MAX_SHADOWS * 4), 4);
+  shadowData.setUsage(THREE.DynamicDrawUsage);
+  shadowGeometry.setAttribute('aShadow', shadowData);
+  shadowGeometry.instanceCount = 0;
+
+  const shadowMaterial = new THREE.ShaderMaterial({
+    uniforms: { uAspect: uniforms.uAspect },
+    vertexShader: `
+      attribute vec4 aShadow;
+      uniform float uAspect;
+      varying vec2 vPoint;
+      varying float vStrength;
+
+      void main() {
+        vPoint = position.xy;
+        vStrength = aShadow.w;
+        vec2 center = aShadow.xy * 2.0 - 1.0;
+        vec2 extent = vec2(aShadow.z, aShadow.z * uAspect * 0.26) * 2.0;
+        gl_Position = vec4(center + position.xy * extent, 0.5, 1.0);
+      }
+    `,
+    fragmentShader: `
+      varying vec2 vPoint;
+      varying float vStrength;
+
+      void main() {
+        float falloff = 1.0 - smoothstep(0.0, 1.0, length(vPoint));
+        gl_FragColor = vec4(0.02, 0.06, 0.12, falloff * falloff * vStrength);
+      }
+    `,
+    transparent: false,
+    blending: THREE.CustomBlending,
+    blendSrc: THREE.SrcAlphaFactor,
+    blendDst: THREE.OneMinusSrcAlphaFactor,
+    depthTest: false,
+    depthWrite: false,
+    toneMapped: false,
+  });
+  const shadowMesh = new THREE.Mesh(shadowGeometry, shadowMaterial);
+  shadowMesh.renderOrder = -9998;
+  shadowMesh.frustumCulled = false;
+  scene.add(shadowMesh);
+
   return {
     setSubstrate(substrate: AquariumSubstrate) {
       uniforms.uSubstrate.value = substrateIds[substrate];
+    },
+
+    setQuality(quality: GraphicsQuality) {
+      // Fine grain is invisible at the low resolution, so do not pay for it.
+      uniforms.uFine.value = quality === 'high' ? 1 : 0;
+    },
+
+    setLight(options: { haze: THREE.Color; brightness: number; caustics: number }) {
+      uniforms.uHaze.value.copy(options.haze);
+      uniforms.uBrightness.value = options.brightness;
+      uniforms.uCaustics.value = options.caustics;
+    },
+
+    setShadows(shadows: readonly SandShadow[]) {
+      const count = Math.min(shadows.length, MAX_SHADOWS);
+      for (let index = 0; index < count; index += 1) {
+        const { x, depth, size, strength } = shadows[index];
+        shadowData.setXYZW(index, x, getSeabedHeight(x) * (1 - depth), size, strength);
+      }
+      shadowGeometry.instanceCount = count;
+      shadowData.needsUpdate = true;
     },
 
     update(elapsed: number) {
@@ -381,8 +287,11 @@ export function createSandCaustics(scene: THREE.Scene, camera: THREE.Perspective
 
     destroy() {
       scene.remove(mesh);
+      scene.remove(shadowMesh);
       geometry.dispose();
       material.dispose();
+      shadowGeometry.dispose();
+      shadowMaterial.dispose();
     },
   };
 }

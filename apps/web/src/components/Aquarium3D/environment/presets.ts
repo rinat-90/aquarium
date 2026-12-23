@@ -25,7 +25,7 @@ export const ENVIRONMENT_PRESETS: Record<AquariumBackground, AquariumEnvironment
     },
     fog: {
       color: '#082c50',
-      density: 0.018,
+      density: 0.03,
     },
   },
   coral: {
@@ -36,7 +36,7 @@ export const ENVIRONMENT_PRESETS: Record<AquariumBackground, AquariumEnvironment
     },
     fog: {
       color: '#138e9a',
-      density: 0.022,
+      density: 0.032,
     },
   },
   'deep-sea': {
@@ -47,7 +47,7 @@ export const ENVIRONMENT_PRESETS: Record<AquariumBackground, AquariumEnvironment
     },
     fog: {
       color: '#08112e',
-      density: 0.028,
+      density: 0.036,
     },
   },
   fantasy: {
@@ -58,7 +58,7 @@ export const ENVIRONMENT_PRESETS: Record<AquariumBackground, AquariumEnvironment
     },
     fog: {
       color: '#30245c',
-      density: 0.018,
+      density: 0.03,
     },
   },
 };
