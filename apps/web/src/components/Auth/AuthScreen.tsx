@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router';
 import { authClient } from '../../lib/auth-client';
 import { firstFishName, readFirstFish } from '../../lib/first-fish';
-import { safeRedirect } from '../../lib/safe-redirect';
+import { safeRedirect, verifyEmailPath } from '../../lib/safe-redirect';
 import { wasSignedIn } from '../../lib/signed-in-hint';
 
 export function AuthScreen() {
@@ -36,9 +36,7 @@ export function AuthScreen() {
     return (
       <Navigate
         to={
-          session.user.emailVerified
-            ? redirectTo
-            : `/verify-email?email=${encodeURIComponent(session.user.email)}`
+          session.user.emailVerified ? redirectTo : verifyEmailPath(session.user.email, redirectTo)
         }
         replace
       />
@@ -56,6 +54,8 @@ export function AuthScreen() {
             name,
             email,
             password,
+            // The link in the email opens the page they came for.
+            callbackURL: `${window.location.origin}${redirectTo}`,
           })
         : await authClient.signIn.email({
             email,
@@ -68,7 +68,7 @@ export function AuthScreen() {
       }
 
       if (isSignUp) {
-        navigate(`/verify-email?email=${encodeURIComponent(email.trim())}`, { replace: true });
+        navigate(verifyEmailPath(email.trim(), redirectTo), { replace: true });
       } else {
         navigate(redirectTo, { replace: true });
       }

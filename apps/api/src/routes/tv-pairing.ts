@@ -13,6 +13,9 @@ import {
 import { readTexture, TEXTURE_KEY_PATTERN } from '../lib/texture-storage.js';
 
 const PAIRING_TTL_MS = 5 * 60 * 1000;
+// Creating an account and opening the email takes longer than five minutes.
+const SIGN_IN_TTL_MS = 30 * 60 * 1000;
+const PAIRING_MAX_AGE_MS = 60 * 60 * 1000;
 const DISPLAY_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
 const generateSecret = () => randomBytes(32).toString('base64url');
@@ -100,6 +103,32 @@ export async function tvPairingRoutes(app: FastifyInstance) {
       expiresAt: expiresAt.toISOString(),
     };
   });
+
+  // Phone: someone scanned the code but has to sign in first. The TV keeps
+  // showing the same code meanwhile. The age limit stops endless renewals.
+  app.post<{ Params: { code: string } }>(
+    '/api/tv/pairing/:code/hold',
+    pairingLimit,
+    async (request, reply) => {
+      const { code } = request.params;
+      if (code.length < 32 || code.length > 512) {
+        return reply.code(404).send({ error: 'Pairing not found' });
+      }
+      const now = Date.now();
+      const held = await prisma.tvPairingSession.updateMany({
+        where: {
+          codeHash: hashSecret(code),
+          status: 'pending',
+          expiresAt: { gt: new Date(now) },
+          createdAt: { gt: new Date(now - PAIRING_MAX_AGE_MS) },
+        },
+        data: { expiresAt: new Date(now + SIGN_IN_TTL_MS) },
+      });
+      if (held.count !== 1)
+        return reply.code(409).send({ error: 'Pairing expired or already used' });
+      return { ok: true };
+    },
+  );
 
   // Phone: owner approves the challenge after scanning the QR URL.
   app.post<{

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { chooseAquarium } from '../lib/choose-aquarium';
 import { fishName } from '../lib/fish-name';
-import { loginPath, safeRedirect } from '../lib/safe-redirect';
+import { loginPath, safeRedirect, verifyEmailPath } from '../lib/safe-redirect';
 
 describe('safeRedirect', () => {
   it.each(['/tv/manage', '/tv/pair/abc', '/fish/create?aquariumId=1'])('keeps %s', (path) => {
@@ -33,6 +33,15 @@ describe('loginPath', () => {
 
   it('stays short for the dashboard', () => {
     expect(loginPath('/aquariums')).toBe('/login');
+  });
+});
+
+describe('verifyEmailPath', () => {
+  it('remembers the TV code while the email is on its way', () => {
+    const path = verifyEmailPath('a+b@example.com', '/tv/pair/abc');
+    const params = new URL(path, 'https://site.example').searchParams;
+    expect(params.get('email')).toBe('a+b@example.com');
+    expect(params.get('redirect')).toBe('/tv/pair/abc');
   });
 });
 

@@ -4,7 +4,7 @@ import { Link, useParams } from 'react-router';
 import { aquariumApi, type ApiAquarium } from '../../lib/aquarium-api';
 import { TvApiError, tvPairingApi } from '../../lib/tv-pairing-api';
 import { authClient } from '../../lib/auth-client';
-import { loginPath } from '../../lib/safe-redirect';
+import { loginPath, signupPath } from '../../lib/safe-redirect';
 
 import { AquariumWindow } from '../../components/AquariumWindow/AquariumWindow';
 import '../../components/ui/ui.css';
@@ -30,6 +30,8 @@ export function TvPairPage() {
 
       if (!session.data?.user) {
         setNeedsLogin(true);
+        // Without this the code still works, only for less time.
+        void tvPairingApi.hold(code).catch(() => undefined);
         return;
       }
 
@@ -40,7 +42,7 @@ export function TvPairPage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [code]);
 
   useEffect(() => {
     void load();
@@ -86,13 +88,19 @@ export function TvPairPage() {
           <p role="status">Checking your account…</p>
         ) : needsLogin ? (
           <>
-            <p>Sign in to show your aquarium on this TV.</p>
+            <p>Sign in to show your aquarium on this TV, or create one for free.</p>
 
             <Link
               className="ui-button ui-button--primary"
               to={loginPath(`/tv/pair/${encodeURIComponent(code)}`)}
             >
               Sign in
+            </Link>
+            <Link
+              className="ui-button ui-button--secondary"
+              to={signupPath(`/tv/pair/${encodeURIComponent(code)}`)}
+            >
+              Create an account
             </Link>
           </>
         ) : (

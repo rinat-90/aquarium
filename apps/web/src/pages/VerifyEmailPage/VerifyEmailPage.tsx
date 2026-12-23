@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { authClient } from '../../lib/auth-client';
+import { loginPath, safeRedirect } from '../../lib/safe-redirect';
 
 export function VerifyEmailPage() {
   const [params] = useSearchParams();
   const email = params.get('email')?.trim() ?? '';
+  const redirectTo = safeRedirect(params.get('redirect'));
   const [sending, setSending] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
@@ -17,7 +19,7 @@ export function VerifyEmailPage() {
     try {
       const result = await authClient.sendVerificationEmail({
         email,
-        callbackURL: `${window.location.origin}/aquariums`,
+        callbackURL: `${window.location.origin}${redirectTo}`,
       });
       if (result.error) throw new Error(result.error.message ?? 'Unable to send email');
       setMessage('If the account exists and is unverified, a new email will arrive shortly.');
@@ -58,10 +60,10 @@ export function VerifyEmailPage() {
         {sending ? 'Sending…' : 'Resend verification email'}
       </button>
       <p className="auth-switch">
-        <Link to="/login">Back to sign in</Link>
+        <Link to={loginPath(redirectTo)}>Back to sign in</Link>
       </p>
       <p className="auth-switch">
-        <Link to="/aquariums">I've verified my email</Link>
+        <Link to={redirectTo}>I've verified my email</Link>
       </p>
     </>
   );
