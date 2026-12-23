@@ -57,6 +57,12 @@ const CustomizeFishPage = lazy(() =>
     default: module.CustomizeFishPage,
   })),
 );
+const PrivacyPage = lazy(() =>
+  import('../pages/LegalPage/PrivacyPage').then((module) => ({ default: module.PrivacyPage })),
+);
+const TermsPage = lazy(() =>
+  import('../pages/LegalPage/TermsPage').then((module) => ({ default: module.TermsPage })),
+);
 const ProfilePage = lazy(() =>
   import('../pages/ProfilePage/ProfilePage').then((module) => ({ default: module.ProfilePage })),
 );
@@ -139,6 +145,10 @@ const routes: RouteObject[] = [
     path: '/verify-email',
     element: lazyPage(<VerifyEmailPage />),
   },
+
+  // Open to everyone.
+  { path: '/privacy', element: lazyPage(<PrivacyPage />) },
+  { path: '/terms', element: lazyPage(<TermsPage />) },
 
   // Isolated renderer: receives aquarium data only from the native app, never fetches private API data.
   { path: '/native-preview', element: lazyPage(<NativeAquariumPreview />) },

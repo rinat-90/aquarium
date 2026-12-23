@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -6,6 +6,7 @@ const useSession = vi.hoisted(() => vi.fn());
 vi.mock('../lib/auth-client', () => ({ authClient: { useSession } }));
 vi.mock('../pages/LandingPage/HeroTank', () => ({ HeroTank: () => null }));
 
+import { CONTACT_EMAIL } from '../config/contact';
 import {
   firstFishName,
   forgetFirstFish,
@@ -40,7 +41,16 @@ describe('landing page', () => {
     open();
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Draw a fish.');
     expect(screen.getAllByRole('button', { name: 'Draw a fish' }).length).toBeGreaterThan(0);
-    expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/login');
+    expect(screen.getAllByRole('link', { name: 'Sign in' })[0]).toHaveAttribute('href', '/login');
+    const footer = screen.getByRole('contentinfo');
+    expect(within(footer).getByRole('link', { name: 'Contact' })).toHaveAttribute(
+      'href',
+      `mailto:${CONTACT_EMAIL}`,
+    );
+    expect(within(footer).getByRole('link', { name: 'Privacy' })).toHaveAttribute(
+      'href',
+      '/privacy',
+    );
   });
 
   it('sends a signed-in person to their aquariums', () => {

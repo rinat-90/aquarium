@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router';
 
 import { ModelSprite } from '../../components/AquariumWindow/FishSprite';
+import { SiteFooter } from '../../components/SiteFooter/SiteFooter';
 import { Button } from '../../components/ui/Button';
 import { Icon } from '../../components/ui/Icon';
 import { AQUARIUM_THEMES } from '../../features/aquarium-customization/themeRegistry';
@@ -215,12 +216,14 @@ function Landing() {
             ))}
           </ul>
         </section>
+
+        <section className="landing-end">
+          <h2>{myFish ? 'Give your fish a home' : 'What will your fish look like?'}</h2>
+          {mainAction}
+        </section>
       </main>
 
-      <footer className="landing-end">
-        <h2>{myFish ? 'Give your fish a home' : 'What will your fish look like?'}</h2>
-        {mainAction}
-      </footer>
+      <SiteFooter />
     </div>
   );
 }

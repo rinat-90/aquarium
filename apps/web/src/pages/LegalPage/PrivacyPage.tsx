@@ -1,0 +1,104 @@
+import { ContactLink, LegalPage } from './LegalPage';
+
+// A draft until a lawyer has read it. Every statement describes what the code does,
+// so change this page together with what is stored, sent or shown to others.
+export function PrivacyPage() {
+  return (
+    <LegalPage title="Privacy" updated="December 23, 2026">
+      <p>
+        Drawarium is a family aquarium, and many of the fish in it are drawn by children. We keep
+        only what the aquarium needs to work. There are no ads and no visitor tracking, and we do
+        not sell anyone&apos;s data.
+      </p>
+
+      <h2>What we keep</h2>
+      <ul>
+        <li>
+          <strong>Your account:</strong> your name, email address and password. The password is
+          stored scrambled, so we cannot read it.
+        </li>
+        <li>
+          <strong>Your aquariums:</strong> their names and decorations, and when you last used them.
+        </li>
+        <li>
+          <strong>Your fish:</strong> the drawings, their names, colors and sizes. A name can be
+          anything, so it does not have to be a child&apos;s real name.
+        </li>
+        <li>
+          <strong>Your sign-ins and TVs:</strong> the internet address and browser of each device
+          you sign in on, and which TVs show your aquarium.
+        </li>
+      </ul>
+
+      <h2>Photos of paper drawings</h2>
+      <p>
+        The photo is processed on your own device. Only the fish cut out of it is sent to us. The
+        photo itself is not.
+      </p>
+
+      <h2>Drawing without an account</h2>
+      <p>
+        A fish drawn on our home page stays in your browser. It is sent to us only if you create an
+        account and choose to put it in your aquarium.
+      </p>
+
+      <h2>Guests</h2>
+      <p>
+        When you let guests in, anyone with the code on your TV can see that aquarium with its fish
+        and their names, feed the fish and add their own. You can turn guests off at any time, and
+        the code stops working.
+      </p>
+      <p>
+        Guests don&apos;t give us a name or email address. We keep the fish they draw and the name
+        they give it, as part of your aquarium. You can delete it like any other fish.
+      </p>
+
+      <h2>Children</h2>
+      <p>
+        Accounts are for adults. Children can draw and play on a parent&apos;s or guardian&apos;s
+        account. If you think a child has created an account, write to us and we will delete it.
+      </p>
+
+      <h2>In your browser</h2>
+      <p>
+        We use a cookie to keep you signed in. The browser also remembers a few settings, such as
+        the picture quality your screen can handle and the connection of a paired TV. None of this
+        follows you to other sites.
+      </p>
+
+      <h2>When something breaks</h2>
+      <p>
+        The app sends us a short error report with the kind of browser and the page it happened on.
+        Names, emails and drawings are removed from it. Our servers also log requests with internet
+        addresses, to find faults and stop abuse. Those logs are kept for a limited time and then
+        deleted.
+      </p>
+
+      <h2>Who helps us run Drawarium</h2>
+      <ul>
+        <li>
+          <strong>Railway</strong> hosts the site, the database and the drawings, on servers in the
+          Netherlands.
+        </li>
+        <li>
+          <strong>Resend</strong> delivers our emails, such as the one that confirms your address.
+          It receives your name and email address.
+        </li>
+      </ul>
+      <p>Both are US companies. We share data with no one else, unless the law requires us to.</p>
+
+      <h2>Deleting your data</h2>
+      <p>
+        You can delete a fish or an aquarium in the app at any time. Its drawings are deleted with
+        it. To delete your whole account, or to get a copy of your data, write to <ContactLink />{' '}
+        from the address you signed up with. Backups keep deleted data for up to four more weeks.
+      </p>
+
+      <h2>Changes and questions</h2>
+      <p>
+        If we change how we handle your data, we will update this page first. Questions are welcome
+        at <ContactLink />.
+      </p>
+    </LegalPage>
+  );
+}
