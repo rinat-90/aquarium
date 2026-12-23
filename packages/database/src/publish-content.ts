@@ -63,6 +63,34 @@ const themes = [
     emoji: '🏛️',
     appearance: { background: 'coral', substrate: 'sand', lighting: 'soft', bubbles: 'some' },
   },
+  {
+    id: 'sunken-ship',
+    name: 'Sunken Ship',
+    emoji: '⚓',
+    appearance: { background: 'ocean', substrate: 'sand', lighting: 'sunny', bubbles: 'some' },
+  },
+  {
+    id: 'planted-garden',
+    name: 'Planted Garden',
+    emoji: '🌱',
+    appearance: {
+      background: 'freshwater',
+      substrate: 'pebbles',
+      lighting: 'sunny',
+      bubbles: 'some',
+    },
+  },
+  {
+    id: 'coral-canyon',
+    name: 'Coral Canyon',
+    emoji: '🌈',
+    appearance: {
+      background: 'coral',
+      substrate: 'white-sand',
+      lighting: 'sunny',
+      bubbles: 'lots',
+    },
+  },
 ] as const;
 
 function canonical(value: unknown): string {

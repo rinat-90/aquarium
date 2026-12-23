@@ -6,7 +6,7 @@ const WHITE = new THREE.Color('#fff4e6');
 
 /** Darker near the floor and between branches, where less light arrives. */
 export const shade = (color: THREE.Color, amount: number) => color.clone().multiplyScalar(amount);
-const lighten = (color: THREE.Color, amount: number) => color.clone().lerp(WHITE, amount);
+export const lighten = (color: THREE.Color, amount: number) => color.clone().lerp(WHITE, amount);
 
 /** Turn a direction by a random amount without letting it point down. */
 function bend(direction: THREE.Vector3, amount: number, random: Random, flat = 1) {

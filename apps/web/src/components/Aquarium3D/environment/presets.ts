@@ -61,6 +61,17 @@ export const ENVIRONMENT_PRESETS: Record<AquariumBackground, AquariumEnvironment
       density: 0.03,
     },
   },
+  freshwater: {
+    id: 'freshwater',
+    background: {
+      top: '#6fae7c',
+      bottom: '#123c30',
+    },
+    fog: {
+      color: '#3a7458',
+      density: 0.028,
+    },
+  },
 };
 
 export const LIGHTING_PRESETS: Record<

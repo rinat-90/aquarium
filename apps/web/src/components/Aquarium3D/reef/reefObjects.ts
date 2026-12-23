@@ -14,7 +14,9 @@ import type { ReefAssetId } from '../../../features/aquarium-customization/reefA
 import { MeshBuilder } from './meshBuilder';
 import { buildKelp, buildSeagrass, buildSeaPen, buildSeaweed } from './plants';
 import { createReefMaterial } from './reefMaterial';
-import { buildLivingReef } from './livingReef';
+import { buildBroadPlant, buildDriftwood, buildMossCarpet, buildStemPlant } from './freshwater';
+import { buildCoralTower, buildLivingReef } from './livingReef';
+import { buildShipwreck, buildTreasureChest } from './shipwreck';
 import { buildReefArch, buildRocks, buildRuinArch, buildRuinColumn } from './stone';
 
 type Builder = (mesh: MeshBuilder, color: THREE.Color, seed: number, detail: number) => void;
@@ -35,6 +37,13 @@ const BUILDERS: Record<ReefAssetId, Builder> = {
   'reef-fan': buildSeaFan,
   'reef-arch': buildReefArch,
   'living-reef': buildLivingReef,
+  'coral-tower': buildCoralTower,
+  shipwreck: buildShipwreck,
+  'treasure-chest': buildTreasureChest,
+  'broad-plant': buildBroadPlant,
+  'stem-plant': buildStemPlant,
+  'moss-carpet': buildMossCarpet,
+  driftwood: buildDriftwood,
   kelp: buildKelp,
   seagrass: buildSeagrass,
   'glow-plant': buildSeaPen,
@@ -42,7 +51,17 @@ const BUILDERS: Record<ReefAssetId, Builder> = {
 };
 
 /** Leaves and plates without a back side of their own. */
-const THIN = new Set<ReefAssetId>(['kelp', 'seagrass', 'seaweed', 'plate-coral']);
+const THIN = new Set<ReefAssetId>([
+  'kelp',
+  'seagrass',
+  'seaweed',
+  'plate-coral',
+  'shipwreck',
+  'treasure-chest',
+  'broad-plant',
+  'stem-plant',
+  'moss-carpet',
+]);
 
 function hash(text: string): number {
   let value = 2166136261;

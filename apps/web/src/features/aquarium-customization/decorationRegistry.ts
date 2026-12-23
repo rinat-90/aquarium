@@ -12,6 +12,69 @@ export type DecorationAssetDefinition = {
 
 const DECORATIONS: DecorationAssetDefinition[] = [
   {
+    id: 'shipwreck',
+    name: 'Sunken Ship',
+    category: 'rocks',
+    defaultColor: '#7a5c3e',
+    defaultScale: 1,
+    minScale: 0.5,
+    maxScale: 1.6,
+  },
+  {
+    id: 'treasure-chest',
+    name: 'Treasure Chest',
+    category: 'rocks',
+    defaultColor: '#7d5230',
+    defaultScale: 0.9,
+    minScale: 0.5,
+    maxScale: 1.8,
+  },
+  {
+    id: 'coral-tower',
+    name: 'Coral Tower',
+    category: 'coral',
+    defaultColor: '#92867a',
+    defaultScale: 1,
+    minScale: 0.5,
+    maxScale: 1.6,
+  },
+  {
+    id: 'broad-plant',
+    name: 'Broad-leaf Plant',
+    category: 'plants',
+    defaultColor: '#3f8a3c',
+    defaultScale: 1,
+    minScale: 0.5,
+    maxScale: 1.8,
+  },
+  {
+    id: 'stem-plant',
+    name: 'Bushy Plant',
+    category: 'plants',
+    defaultColor: '#6fa83e',
+    defaultScale: 1,
+    minScale: 0.5,
+    maxScale: 1.8,
+  },
+  {
+    id: 'moss-carpet',
+    name: 'Moss Carpet',
+    category: 'plants',
+    defaultColor: '#6fae3a',
+    defaultScale: 1,
+    minScale: 0.5,
+    maxScale: 1.8,
+  },
+  {
+    id: 'driftwood',
+    name: 'Driftwood',
+    category: 'rocks',
+    defaultColor: '#6e4f37',
+    defaultScale: 1,
+    minScale: 0.5,
+    maxScale: 1.8,
+  },
+  {
     id: 'living-reef',
     name: 'Coral Rock',
     category: 'coral',
@@ -194,7 +257,7 @@ export const DECORATION_CATALOG = DECORATIONS.filter(({ id }) => id !== 'reef-fa
 export const DECORATION_CATEGORIES = [
   { id: 'coral', label: '🪸 Corals' },
   { id: 'plants', label: '🌿 Plants' },
-  { id: 'rocks', label: '🪨 Rocks & ruins' },
+  { id: 'rocks', label: '🪨 Rocks & wrecks' },
 ] as const;
 
 /** A small picture of the real 3D object, made by the same code that draws it. */

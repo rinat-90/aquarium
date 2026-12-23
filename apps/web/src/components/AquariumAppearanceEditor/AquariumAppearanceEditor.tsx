@@ -47,6 +47,12 @@ const backgrounds: { id: AquariumBackground; label: string; emoji: string; gradi
   { id: 'coral', label: 'Coral', emoji: '🪸', gradient: 'linear-gradient(#26b9c5, #07586e)' },
   { id: 'deep-sea', label: 'Deep Sea', emoji: '🐙', gradient: 'linear-gradient(#182b61, #020818)' },
   { id: 'fantasy', label: 'Fantasy', emoji: '✨', gradient: 'linear-gradient(#6951bd, #15113d)' },
+  {
+    id: 'freshwater',
+    label: 'Freshwater',
+    emoji: '🌱',
+    gradient: 'linear-gradient(#6fae7c, #123c30)',
+  },
 ];
 
 const substrates: {

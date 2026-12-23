@@ -19,7 +19,7 @@ export type Fish = {
 };
 export type AquariumAppearance = {
   themeId?: string | null;
-  background: 'ocean' | 'coral' | 'deep-sea' | 'fantasy';
+  background: 'ocean' | 'coral' | 'deep-sea' | 'fantasy' | 'freshwater';
   substrate: 'sand' | 'pebbles' | 'dark-gravel' | 'white-sand';
   decorations: string[];
   decorationInstances: {

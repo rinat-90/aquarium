@@ -78,6 +78,8 @@ export class MeshBuilder {
     fullColumns: number,
     pointAt: (row: number, column: number) => { point: THREE.Vector3; finish: Finish },
     shape: 'sheet' | 'down' | 'up' = 'sheet',
+    /** Leaves holes: called with the middle of every triangle. */
+    keep?: (row: number, column: number) => boolean,
   ) {
     const rows = this.reduce(fullRows, 9);
     const columns = this.reduce(fullColumns, 8);
@@ -95,8 +97,15 @@ export class MeshBuilder {
       for (let column = 0; column < columns; column++) {
         const a = first + row * width + column;
         const b = first + row * width + ((column + 1) % width);
-        if (shape === 'up') this.indices.push(a, a + width, b, b, a + width, b + width);
-        else this.indices.push(a, b, a + width, b, b + width, a + width);
+        const near = !keep || keep((row + 1 / 3) / rows, (column + 1 / 3) / columns);
+        const far = !keep || keep((row + 2 / 3) / rows, (column + 2 / 3) / columns);
+        if (shape === 'up') {
+          if (near) this.indices.push(a, a + width, b);
+          if (far) this.indices.push(b, a + width, b + width);
+        } else {
+          if (near) this.indices.push(a, b, a + width);
+          if (far) this.indices.push(b, b + width, a + width);
+        }
       }
     }
   }
