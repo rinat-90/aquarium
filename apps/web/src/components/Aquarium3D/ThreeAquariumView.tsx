@@ -1120,7 +1120,7 @@ export function ThreeAquariumView({
          */
         // Add up the clock frame by frame. Multiplying the total time by the
         // current speed makes the tail jump, more so the longer the tank is open.
-        rendered.swimClock += deltaTime * (3.5 + speedRatio * 2);
+        rendered.swimClock += deltaTime * (2.2 + speedRatio * 3.6);
         view.update(
           rendered.swimClock,
 

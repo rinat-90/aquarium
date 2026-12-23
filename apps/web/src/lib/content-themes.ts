@@ -15,7 +15,8 @@ type PublishedTheme = {
 };
 
 // Only built-in theme IDs have an established appearance and supported renderer.
-// The API remains the source of truth for which themes are published.
+// The API decides which of them are published. Themes marked alwaysAvailable
+// ship with the app and are offered either way.
 const supportedThemes = AQUARIUM_THEMES;
 
 export const FALLBACK_THEMES: readonly AquariumTheme[] = supportedThemes;
@@ -45,5 +46,8 @@ export async function fetchPublishedThemes(): Promise<readonly AquariumTheme[]> 
       appearance,
     });
   }
-  return themes;
+  const missing = supportedThemes.filter(
+    (theme) => theme.alwaysAvailable && !themes.some(({ id }) => id === theme.id),
+  );
+  return [...themes, ...missing];
 }

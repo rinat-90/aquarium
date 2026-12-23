@@ -1,9 +1,10 @@
 import { apiFetch } from '../../lib/api-client';
+import { isReefAssetId, type ReefAssetId } from './reefAssets';
 import type { AquariumTheme } from './themeRegistry';
 
 export type PublishedSceneryInstance = {
   id: string;
-  assetId: 'reef-fan' | 'reef-arch' | 'kelp' | 'seagrass' | 'glow-plant' | 'glow-mushroom';
+  assetId: ReefAssetId;
   x: number;
   depth: number;
   scale: number;
@@ -18,14 +19,6 @@ type CatalogItem = {
   definition?: unknown;
 };
 
-const supportedAssets = new Set([
-  'reef-fan',
-  'reef-arch',
-  'kelp',
-  'seagrass',
-  'glow-plant',
-  'glow-mushroom',
-]);
 const listeners = new Set<() => void>();
 const scenery = new Map<string, PublishedSceneryInstance[]>();
 let pending: Promise<void> | null = null;
@@ -37,8 +30,7 @@ function validInstance(value: unknown): value is PublishedSceneryInstance {
   return (
     typeof v.id === 'string' &&
     v.id.length > 0 &&
-    typeof v.assetId === 'string' &&
-    supportedAssets.has(v.assetId) &&
+    isReefAssetId(v.assetId) &&
     typeof v.x === 'number' &&
     Number.isFinite(v.x) &&
     v.x >= 0 &&

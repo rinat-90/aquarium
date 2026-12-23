@@ -1,0 +1,67 @@
+import * as THREE from 'three';
+import {
+  buildAnemone,
+  buildBrainCoral,
+  buildFingerCoral,
+  buildMushroomCoral,
+  buildPlateCoral,
+  buildSeaFan,
+  buildStaghornCoral,
+  buildStarfish,
+  buildTubeSponge,
+} from './corals';
+import type { ReefAssetId } from '../../../features/aquarium-customization/reefAssets';
+import { MeshBuilder } from './meshBuilder';
+import { buildKelp, buildSeagrass, buildSeaPen, buildSeaweed } from './plants';
+import { createReefMaterial } from './reefMaterial';
+import { buildLivingReef } from './livingReef';
+import { buildReefArch, buildRocks, buildRuinArch, buildRuinColumn } from './stone';
+
+type Builder = (mesh: MeshBuilder, color: THREE.Color, seed: number, detail: number) => void;
+
+const BUILDERS: Record<ReefAssetId, Builder> = {
+  rocks: buildRocks,
+  seaweed: buildSeaweed,
+  coral: buildStaghornCoral,
+  'brain-coral': buildBrainCoral,
+  'tube-sponge': buildTubeSponge,
+  'sea-fan': buildSeaFan,
+  anemone: buildAnemone,
+  'plate-coral': buildPlateCoral,
+  'finger-coral': buildFingerCoral,
+  starfish: buildStarfish,
+  'ruin-column': buildRuinColumn,
+  'ruin-arch': buildRuinArch,
+  'reef-fan': buildSeaFan,
+  'reef-arch': buildReefArch,
+  'living-reef': buildLivingReef,
+  kelp: buildKelp,
+  seagrass: buildSeagrass,
+  'glow-plant': buildSeaPen,
+  'glow-mushroom': buildMushroomCoral,
+};
+
+/** Leaves and plates without a back side of their own. */
+const THIN = new Set<ReefAssetId>(['kelp', 'seagrass', 'seaweed', 'plate-coral']);
+
+function hash(text: string): number {
+  let value = 2166136261;
+  for (let index = 0; index < text.length; index++) {
+    value = Math.imul(value ^ text.charCodeAt(index), 16777619);
+  }
+  return value >>> 0;
+}
+
+/** The id makes every object grow a little differently, the same way each time. */
+export function createReefGeometry(type: ReefAssetId, color: string, id: string, detail = 1) {
+  const mesh = new MeshBuilder(detail);
+  BUILDERS[type](mesh, new THREE.Color(color), hash(id) % 997, detail);
+  return mesh.build();
+}
+
+export function createReefObject(type: ReefAssetId, color: string, id: string, detail = 1) {
+  return new THREE.Mesh(
+    createReefGeometry(type, color, id, detail),
+    createReefMaterial({ thin: THIN.has(type) }),
+  );
+}

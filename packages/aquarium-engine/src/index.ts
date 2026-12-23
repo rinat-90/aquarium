@@ -513,6 +513,8 @@ export class Aquarium {
      */
     if (fish.behavior === 'wandering' && isIdling) {
       targetSpeed *= 0.18;
+    } else if (fish.behavior === 'wandering') {
+      targetSpeed *= this.getSwimPulse(fish.id);
     }
 
     /*
@@ -770,6 +772,22 @@ export class Aquarium {
 
       z,
     };
+  }
+
+  /**
+   * Real fish do not cruise evenly: a few strong tail beats, then a glide.
+   * Averages about 1, and every fish has its own rhythm.
+   */
+  private getSwimPulse(fishId: string): number {
+    let seed = 0;
+    for (let index = 0; index < fishId.length; index++) {
+      seed = (seed * 31 + fishId.charCodeAt(index)) % 997;
+    }
+    const period = 2.6 + (seed % 7) * 0.3;
+    const progress = (this.elapsedTime / period + seed / 997) % 1;
+    const kick = 0.35;
+
+    return progress < kick ? 1.75 : 0.3 + 0.6 * ((1 - progress) / (1 - kick));
   }
 
   private updateActivity(fish: Fish): boolean {

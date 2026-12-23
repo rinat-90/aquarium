@@ -56,18 +56,11 @@ export function AquariumCard({ aquarium, isBroadcasting = false }: AquariumCardP
         aria-label={`Open ${aquarium.name}`}
       >
         <div className="aquarium-card__water">
-          <span className="aquarium-card__light" aria-hidden="true" />
-          <span className="aquarium-card__preview-scenery" aria-hidden="true">
-            {themeId === 'none'
-              ? null
-              : themeId === 'sunny-reef'
-                ? '🪸 🪨 🪸'
-                : themeId === 'ocean-garden'
-                  ? '🌿 🌱 🌿'
-                  : themeId === 'midnight-sea'
-                    ? '🌿 ✨ 🌱'
-                    : '🍄 ✨ 🍄'}
-          </span>
+          {theme?.preview ? (
+            <img className="aquarium-card__scene" src={theme.preview} alt="" loading="lazy" />
+          ) : (
+            <span className="aquarium-card__light" aria-hidden="true" />
+          )}
           {aquarium.fish.slice(0, 5).map((fish, index) => (
             <span
               key={fish.id}
@@ -81,7 +74,7 @@ export function AquariumCard({ aquarium, isBroadcasting = false }: AquariumCardP
               Your underwater world is waiting for fish!
             </span>
           )}
-          <span className="aquarium-card__sand" aria-hidden="true" />
+          {!theme?.preview && <span className="aquarium-card__sand" aria-hidden="true" />}
         </div>
       </Link>
       {isBroadcasting && (

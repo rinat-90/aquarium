@@ -661,21 +661,6 @@
     border-radius: 18px;
   }
 }
-.aquarium-card--ocean-garden .aquarium-card__water {
-  background:
-    radial-gradient(ellipse at 48% -20%, #b8fff5, transparent 45%),
-    linear-gradient(180deg, #158ca6, #063952);
-}
-.aquarium-card--midnight-sea .aquarium-card__water {
-  background:
-    radial-gradient(ellipse at 50% -30%, #6579c6, transparent 55%),
-    linear-gradient(180deg, #233c80, #050c27);
-}
-.aquarium-card--magic-lagoon .aquarium-card__water {
-  background:
-    radial-gradient(ellipse at 50% -20%, #e7b4ff, transparent 50%),
-    linear-gradient(180deg, #8756c7, #241557);
-}
 .aquarium-card__preview:focus-visible,
 .aquarium-card__action:focus-visible {
   outline: 3px solid #a8f4ff;
@@ -696,21 +681,6 @@
     gap: 5px;
     font-size: 13px;
   }
-}
-
-/* Theme-aware, inexpensive card previews (no extra WebGL canvases). */
-.aquarium-card__preview-scenery {
-  position: absolute;
-  z-index: 2;
-  bottom: 7px;
-  left: 4%;
-  right: 4%;
-  display: flex;
-  justify-content: space-around;
-  font-size: 34px;
-  letter-spacing: 8px;
-  pointer-events: none;
-  text-shadow: 0 5px 7px #00192c99;
 }
 .aquarium-card__preview-fish {
   position: absolute;
@@ -769,15 +739,6 @@
   color: #f2faffd9;
   text-shadow: 0 2px 5px #001d35;
 }
-.aquarium-card--midnight-sea .aquarium-card__sand {
-  background: linear-gradient(#626781, #323850);
-}
-.aquarium-card--magic-lagoon .aquarium-card__sand {
-  background: linear-gradient(#c2a9da, #7e6d9b);
-}
-.aquarium-card--ocean-garden .aquarium-card__sand {
-  background: linear-gradient(#e6d3a3, #b8a073);
-}
 @media (min-width: 721px) {
   .aquarium-card {
     min-height: 0;
@@ -830,8 +791,9 @@
 .aquariums-create-choice {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 14px;
+  gap: 9px;
+  min-width: 0;
+  padding: 11px;
   border: 1px solid rgba(138, 207, 239, 0.26);
   border-radius: 14px;
   background: rgba(5, 36, 64, 0.48);
@@ -1086,4 +1048,27 @@
 /* An aquarium without a theme is plain open water, like its 3D scene. */
 .aquarium-card--none .aquarium-card__water {
   background: linear-gradient(180deg, #0f7fb5, #07395f 70%, #052a49);
+}
+
+/* A picture of the real 3D scene. */
+.aquarium-card__scene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 100%;
+}
+.aquariums-create-choice img {
+  width: 44px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: 7px;
+  object-fit: cover;
+  object-position: 0 100%;
+}
+@media (max-width: 480px) {
+  .aquariums-create-choice img {
+    display: none;
+  }
 }
