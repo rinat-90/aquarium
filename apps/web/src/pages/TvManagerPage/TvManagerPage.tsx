@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
+import { lastUsedFirst } from '../../lib/last-used-first';
 import { tvPairingApi } from '../../lib/tv-pairing-api';
 import { aquariumApi } from '../../lib/aquarium-api';
 const TvQrScanner = lazy(() =>
@@ -127,7 +128,7 @@ export function TvManagerPage() {
         </p>
       ) : sessions.length === 0 ? (
         <section className="tv-connect">
-          <TvPicture aquarium={aquariums.find((item) => item.isDefault) ?? aquariums[0]} />
+          <TvPicture aquarium={lastUsedFirst(aquariums)[0]} />
           <div>
             <ol>
               <li>

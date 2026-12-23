@@ -58,6 +58,15 @@
   overflow-y: auto;
   padding: 2px 4px 0;
 }
+/* Two steps on a phone, one list on wider screens. */
+.fish-editor__make,
+.fish-editor__details {
+  display: contents;
+}
+.fish-editor__next,
+.fish-editor__keep {
+  display: none;
+}
 .fish-editor__section {
   display: grid;
   gap: 10px;
@@ -232,21 +241,78 @@
   margin: -6px 0 -10px;
 }
 
-/* The page stays in view above the tools, and saving stays within reach. */
+/*
+ * On a phone the page and every drawing tool fit on one screen. The rest, such as
+ * the name, comes after Next.
+ */
 @media (max-width: 850px) {
   .fish-editor__workspace {
-    display: block;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
     height: auto;
+    min-height: calc(100dvh - 110px);
   }
   .fish-editor__canvas-wrap {
     width: 100%;
   }
   .fish-editor__sidebar {
+    flex: 1;
     overflow: visible;
-    padding: 20px 0 0;
+    padding: 14px 0 0;
+  }
+  .fish-editor__make,
+  .fish-editor__details {
+    display: grid;
+    gap: 14px;
+  }
+  .fish-editor__details {
+    gap: 20px;
+  }
+  .fish-editor[data-step='make'] :is(.fish-editor__details, .fish-editor__add),
+  .fish-editor[data-step='details'] .fish-editor__make {
+    display: none;
+  }
+  .fish-editor[data-step='make'] .fish-editor__next,
+  .fish-editor[data-step='details'] .fish-editor__keep {
+    display: inline-flex;
+  }
+  /* The drawing is only shown while it gets its name. */
+  .fish-editor[data-mode='draw'][data-step='details'] .fish-editor__canvas {
+    pointer-events: none;
+  }
+  .fish-editor[data-step='details'] .fish-editor__guide {
+    display: none;
+  }
+  /* What people reach for most is closest to the drawing. */
+  .fish-editor[data-mode='draw'] .fish-editor__make h2 {
+    display: none;
+  }
+  .fish-editor__section--tools {
+    order: -2;
+  }
+  .fish-editor__section--colors {
+    order: -1;
+  }
+  .fish-editor__section--page {
+    order: 1;
+  }
+  .fish-editor__palette {
+    gap: 8px;
+  }
+  .fish-editor__swatch,
+  .fish-editor__color-input {
+    width: 42px;
+    height: 42px;
   }
   .fish-editor__actions {
-    margin: 0 -14px -28px;
+    margin: auto -14px -28px;
     padding: 12px 14px max(14px, env(safe-area-inset-bottom));
+  }
+  .fish-editor[data-step='details'] .fish-editor__actions {
+    grid-template-columns: auto 1fr;
+  }
+  .fish-editor__actions p {
+    grid-column: 1 / -1;
   }
 }

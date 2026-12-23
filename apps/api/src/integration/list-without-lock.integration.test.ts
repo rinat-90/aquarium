@@ -8,6 +8,7 @@ if (!databaseUrl || new URL(databaseUrl).pathname !== '/aquarium_test') {
 
 const { prisma } = await import('@aquarium/database');
 const { ensureDefaultAquarium } = await import('../services/aquarium.service.js');
+const { aquariumAppearanceSchema } = await import('../schemas/aquarium.schema.js');
 
 let ownerId: string;
 
@@ -22,6 +23,12 @@ afterAll(async () => {
 });
 
 describe('ensureDefaultAquarium', () => {
+  it('gives a new account an aquarium that is already decorated', async () => {
+    const { appearance } = await ensureDefaultAquarium(ownerId);
+
+    expect(aquariumAppearanceSchema.parse(appearance).themeId).toBe('sunken-ship');
+  });
+
   it('does not wait for the user lock once the default exists', async () => {
     const created = await ensureDefaultAquarium(ownerId);
 

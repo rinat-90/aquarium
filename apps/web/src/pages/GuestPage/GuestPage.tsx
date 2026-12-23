@@ -10,6 +10,7 @@ import {
 import { Button } from '../../components/ui/Button';
 import { Icon } from '../../components/ui/Icon';
 import { useGuestAquarium } from '../../hooks/useGuestAquarium';
+import { forgetDrawingDraft } from '../../lib/drawing-draft';
 import { guestApi } from '../../lib/guest-api';
 import { reportError } from '../../lib/report-error';
 import '../DrawFishPage/DrawFishPage.css';
@@ -86,6 +87,7 @@ export function GuestPage() {
     setSaveError(null);
     try {
       setAddedName(await guestApi.addFish(code, creation, aquarium.fish.length));
+      forgetDrawingDraft();
       closeDrawing();
     } catch (error) {
       reportError(error);
@@ -123,6 +125,7 @@ export function GuestPage() {
             mode="draw"
             remainingCapacity={remainingCapacity}
             askName
+            keepDraft
             onDone={(creation) => void handleDone(creation)}
           />
           {saving && (

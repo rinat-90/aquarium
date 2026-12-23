@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { AQUARIUM_CAPACITY } from '@aquarium/aquarium-engine/capacity';
 import { FishDrawingCanvas } from '../../components/FishDrawing/FishDrawingCanvas';
 import { Icon } from '../../components/ui/Icon';
+import { forgetDrawingDraft } from '../../lib/drawing-draft';
 import type { FirstFish } from '../../lib/first-fish';
 import '../DrawFishPage/DrawFishPage.css';
 
@@ -28,8 +29,11 @@ export function TryDrawing({ onBack, onDone }: Props) {
           mode="draw"
           remainingCapacity={AQUARIUM_CAPACITY}
           askName
+          keepDraft
           onDone={(creation) => {
-            if (creation.type === 'drawn') onDone(creation);
+            if (creation.type !== 'drawn') return;
+            forgetDrawingDraft();
+            onDone(creation);
           }}
         />
       </div>

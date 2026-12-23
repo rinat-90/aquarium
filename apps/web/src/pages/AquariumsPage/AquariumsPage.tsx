@@ -15,7 +15,7 @@ import { MakeFishOptions } from '../../components/MakeFish/MakeFishOptions';
 import { Modal } from '../../components/ui/Modal';
 import { AquariumCard } from './AquariumCard';
 import { WaitingFish } from './WaitingFish';
-import { lastUsedFirst } from './lastUsedFirst';
+import { lastUsedFirst } from '../../lib/last-used-first';
 import { useLiveCard } from './useLiveCard';
 
 import './AquariumsPage.css';
@@ -219,15 +219,11 @@ export function AquariumsPage() {
     }
   }
 
-  // The API provisions a blank default aquarium for every new account.
+  // The API provisions a decorated default aquarium for every new account.
   // Treat it as the first aquarium instead of asking the user to create a duplicate.
   // Only show the introduction while the server says onboarding is incomplete.
   const starterAquarium =
-    aquariums.length === 1 &&
-    aquariums[0].isDefault &&
-    aquariums[0].themeId === null &&
-    Object.keys(aquariums[0].appearance ?? {}).length === 0 &&
-    aquariums[0].fish.length === 0
+    aquariums.length === 1 && aquariums[0].isDefault && aquariums[0].fish.length === 0
       ? aquariums[0]
       : null;
   const showWelcome =

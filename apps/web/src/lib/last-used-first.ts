@@ -1,9 +1,9 @@
-import type { ApiAquarium } from '../../lib/aquarium-api';
+import type { ApiAquarium } from './aquarium-api';
 
 /**
  * Put the aquarium the owner used last in front. The others keep their places,
- * so people find them where they were. Before anything was used, the aquarium
- * that new fish go to comes first.
+ * so people find them where they were. Before anything was used, the default
+ * aquarium comes first.
  */
 export function lastUsedFirst<T extends Pick<ApiAquarium, 'lastUsedAt' | 'isDefault'>>(
   aquariums: readonly T[],

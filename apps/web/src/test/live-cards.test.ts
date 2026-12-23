@@ -6,7 +6,7 @@ import {
   PREVIEW_SPEED,
   writeGraphicsLevel,
 } from '../components/Aquarium3D/createGraphicsQualityController';
-import { lastUsedFirst } from '../pages/AquariumsPage/lastUsedFirst';
+import { lastUsedFirst } from '../lib/last-used-first';
 import { canShowLiveCards, giveUpLiveCards } from '../pages/AquariumsPage/liveSupport';
 import { pickLiveCard } from '../pages/AquariumsPage/pickLiveCard';
 

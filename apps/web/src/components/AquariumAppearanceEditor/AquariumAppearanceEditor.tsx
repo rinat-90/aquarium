@@ -38,6 +38,8 @@ type Props = {
   saving: boolean;
   saveError: string | null;
   themes: readonly AquariumTheme[];
+  /** On a phone: half the screen, with Save at the top. */
+  compact?: boolean;
   selectedDecorationId?: string | null;
   onDecorationSelect?: (id: string | null) => void;
 };
@@ -188,6 +190,7 @@ export function AquariumAppearanceEditor({
   saving,
   saveError,
   themes,
+  compact = false,
   selectedDecorationId = null,
   onDecorationSelect,
 }: Props) {
@@ -298,10 +301,20 @@ export function AquariumAppearanceEditor({
 
   const full = decorationInstances.length >= MAX_DECORATIONS;
 
+  const saveButton = (
+    <Button onClick={onSave} disabled={saving}>
+      {saving ? 'Saving…' : 'Save'}
+    </Button>
+  );
+
   return (
-    <aside className="look-editor" aria-label="Decorate your aquarium">
+    <aside
+      className={`look-editor${compact ? ' look-editor--compact' : ''}`}
+      aria-label="Decorate your aquarium"
+    >
       <header className="look-editor__header">
         <h2>Decorate</h2>
+        {compact && !askingToLeave && saveButton}
         <button
           type="button"
           className="ui-icon-button"
@@ -585,31 +598,31 @@ export function AquariumAppearanceEditor({
         )}
       </div>
 
-      <footer className="look-editor__footer">
-        {saveError && (
-          <p className="ui-error" role="alert">
-            {saveError}
-          </p>
-        )}
-        {askingToLeave ? (
-          <div role="alertdialog" aria-label="Unsaved changes" className="look-editor__leave">
-            <strong>Save your changes?</strong>
-            <Button onClick={onSave} disabled={saving} autoFocus>
-              {saving ? 'Saving…' : 'Save'}
-            </Button>
-            <Button variant="secondary" onClick={onClose} disabled={saving}>
-              Don't save
-            </Button>
-            <Button variant="ghost" onClick={() => setAskingToLeave(false)} disabled={saving}>
-              Keep decorating
-            </Button>
-          </div>
-        ) : (
-          <Button onClick={onSave} disabled={saving}>
-            {saving ? 'Saving…' : 'Save'}
-          </Button>
-        )}
-      </footer>
+      {(!compact || saveError || askingToLeave) && (
+        <footer className="look-editor__footer">
+          {saveError && (
+            <p className="ui-error" role="alert">
+              {saveError}
+            </p>
+          )}
+          {askingToLeave ? (
+            <div role="alertdialog" aria-label="Unsaved changes" className="look-editor__leave">
+              <strong>Save your changes?</strong>
+              <Button onClick={onSave} disabled={saving} autoFocus>
+                {saving ? 'Saving…' : 'Save'}
+              </Button>
+              <Button variant="secondary" onClick={onClose} disabled={saving}>
+                Don't save
+              </Button>
+              <Button variant="ghost" onClick={() => setAskingToLeave(false)} disabled={saving}>
+                Keep decorating
+              </Button>
+            </div>
+          ) : (
+            !compact && saveButton
+          )}
+        </footer>
+      )}
     </aside>
   );
 }

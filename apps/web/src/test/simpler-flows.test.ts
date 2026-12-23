@@ -47,15 +47,20 @@ describe('verifyEmailPath', () => {
 
 describe('chooseAquarium', () => {
   const aquariums = [
-    { id: 'a', isDefault: false },
-    { id: 'b', isDefault: true },
+    { id: 'a', isDefault: false, lastUsedAt: null },
+    { id: 'b', isDefault: true, lastUsedAt: null },
   ];
 
   it('uses the requested aquarium', () => {
     expect(chooseAquarium(aquariums, 'a')).toBe('a');
   });
 
-  it('falls back to the default, then the first, then nothing', () => {
+  it('falls back to the one used last', () => {
+    const used = { id: 'c', isDefault: false, lastUsedAt: '2026-12-23T10:00:00Z' };
+    expect(chooseAquarium([...aquariums, used], null)).toBe('c');
+  });
+
+  it('then to the default, then the first, then nothing', () => {
     expect(chooseAquarium(aquariums, 'gone')).toBe('b');
     expect(chooseAquarium([aquariums[0]], null)).toBe('a');
     expect(chooseAquarium([], null)).toBe('');

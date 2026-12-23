@@ -26,8 +26,6 @@ type AquariumSettingsPanelProps = {
   name: string;
   fishCount: number;
   onRename: (name: string) => Promise<void>;
-  isDefault: boolean;
-  onMakeDefault: () => Promise<void>;
   broadcastStatus: BroadcastStatus;
   onReleaseAll: () => Promise<void>;
   onDelete: () => Promise<void>;
@@ -44,8 +42,6 @@ export function AquariumSettingsPanel({
   name,
   fishCount,
   onRename,
-  isDefault,
-  onMakeDefault,
   broadcastStatus,
   onReleaseAll,
   onDelete,
@@ -129,22 +125,6 @@ export function AquariumSettingsPanel({
   async function handleDone() {
     if (await handleSaveName()) onClose();
     else if (!trimmedName) setError('Please enter an aquarium name.');
-  }
-
-  const [defaultBusy, setDefaultBusy] = useState(false);
-  const [defaultError, setDefaultError] = useState<string | null>(null);
-
-  async function handleMakeDefault() {
-    setDefaultBusy(true);
-    setDefaultError(null);
-
-    try {
-      await onMakeDefault();
-    } catch (err) {
-      setDefaultError(err instanceof Error ? err.message : 'Could not set the default aquarium.');
-    } finally {
-      setDefaultBusy(false);
-    }
   }
 
   const [guestsBusy, setGuestsBusy] = useState(false);
@@ -296,29 +276,6 @@ export function AquariumSettingsPanel({
             {guestsError && (
               <p className="ui-error" role="alert">
                 {guestsError}
-              </p>
-            )}
-          </section>
-
-          <section className="fish-panel__section">
-            <h3>New fish</h3>
-            {isDefault ? (
-              <p>New fish come here unless you choose another aquarium.</p>
-            ) : (
-              <>
-                <p>New fish go to another aquarium unless you choose this one.</p>
-                <Button
-                  variant="secondary"
-                  disabled={defaultBusy}
-                  onClick={() => void handleMakeDefault()}
-                >
-                  Send new fish here
-                </Button>
-              </>
-            )}
-            {defaultError && (
-              <p className="ui-error" role="alert">
-                {defaultError}
               </p>
             )}
           </section>

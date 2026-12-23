@@ -66,7 +66,8 @@ export function PrivacyPage() {
       <p>
         We use a cookie to keep you signed in. The browser also remembers a few settings, such as
         the picture quality your screen can handle, the connection of a paired TV and the names of
-        the last people who drew a fish on this device. None of this follows you to other sites.
+        the last people who drew a fish on this device. An unfinished drawing waits there too, so
+        you can finish it later. None of this follows you to other sites.
       </p>
 
       <h2>When something breaks</h2>

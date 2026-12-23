@@ -8,6 +8,7 @@ import {
 
 import { fishApi, type ApiFish } from '../../lib/aquarium-api';
 import { AQUARIUM_CAPACITY, createFish } from '../../lib/create-fish';
+import { forgetDrawingDraft } from '../../lib/drawing-draft';
 import { finishFirstFish } from '../../lib/finish-first-fish';
 
 import { Icon } from '../../components/ui/Icon';
@@ -102,6 +103,7 @@ export function DrawFishPage() {
 
     try {
       await createFish(aquariumId, creation, fish.length);
+      forgetDrawingDraft();
 
       navigate(await finishFirstFish(aquariumId), { replace: true });
     } catch (err) {
@@ -178,6 +180,7 @@ export function DrawFishPage() {
             mode="draw"
             remainingCapacity={remainingCapacity}
             askName
+            keepDraft
             onDone={handleDone}
           />
 

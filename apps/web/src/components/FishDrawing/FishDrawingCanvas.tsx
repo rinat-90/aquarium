@@ -7,10 +7,18 @@ import {
   type FishTemplateId,
 } from '../../lib/image-processing/fishTemplateRegistry';
 import { FISH_NAME_MAX_LENGTH } from '../../lib/fish-name';
+import {
+  forgetDrawingDraft,
+  readDrawingDraft,
+  saveDrawingDraft,
+  type DrawingDraft,
+} from '../../lib/drawing-draft';
 import './FishDrawingCanvas.css';
 
 import { FISH_SPECIES, FISH_SPECIES_LIST, type FishSpeciesId } from '../../config/fishSpecies';
 import { ArtistField } from '../ArtistField/ArtistField';
+import { Button } from '../ui/Button';
+import { ConfirmModal } from '../ui/ConfirmModal';
 import { ModelSprite } from '../AquariumWindow/FishSprite';
 import { Fish3DPreview } from '../Fish3D/Fish3DPreview';
 
@@ -40,6 +48,13 @@ type FishDrawingCanvasProps = {
   remainingCapacity: number;
   /** Shows optional fields for the fish's name and its artist. Off in the native app, which names fish itself. */
   askName?: boolean;
+  /**
+   * Brings an unfinished drawing back after leaving the page. Whoever saves the
+   * fish calls forgetDrawingDraft.
+   */
+  keepDraft?: boolean;
+  /** The person started to paint or color a 3D fish, which is not kept as a draft. */
+  onStarted3D?: () => void;
 };
 
 // Explicit template orientation avoids mistaking large decorative tails for heads.
@@ -82,21 +97,34 @@ const BRUSH_SIZES = [
   },
 ];
 
+const isBlank = (canvas: HTMLCanvasElement) => cropDrawing(canvas) === null;
+
 export function FishDrawingCanvas({
   mode = 'draw',
   onDone,
   remainingCapacity,
   askName = false,
+  keepDraft = false,
+  onStarted3D,
 }: FishDrawingCanvasProps) {
+  // A drawing to put back on the page. It waits here until its page has loaded.
+  const [draft] = useState(() => (keepDraft && mode === 'draw' ? readDrawingDraft() : null));
+  const draftToRestoreRef = useRef<DrawingDraft | null>(draft);
+  // Counts finished changes, so that each one is kept.
+  const [changes, setChanges] = useState(0);
+  // Phones show the tools first and the rest after. Wider screens show both.
+  const [step, setStep] = useState<'make' | 'details'>('make');
+  const [pageToOpen, setPageToOpen] = useState<{ id: FishTemplateId | null } | null>(null);
+
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   const historyRef = useRef<ImageData[]>([]);
   const maskRef = useRef<HTMLCanvasElement | null>(null);
   const outlineRef = useRef<HTMLCanvasElement | null>(null);
-  const [templateId, setTemplateId] = useState<FishTemplateId | null>(null);
+  const [templateId, setTemplateId] = useState<FishTemplateId | null>(draft?.templateId ?? null);
   const [templateLoading, setTemplateLoading] = useState(false);
   const [templateError, setTemplateError] = useState<string | null>(null);
-  const [, setFillNotice] = useState<string | null>(null);
+  const [fillNotice, setFillNotice] = useState<string | null>(null);
   const [blankDrawing, setBlankDrawing] = useState(false);
 
   const [isDrawing, setIsDrawing] = useState(false);
@@ -121,12 +149,14 @@ export function FishDrawingCanvas({
   const bodyColor = chosenBodyColor ?? FISH_SPECIES[fishSpecies].bodyColor;
   const finColor = chosenFinColor ?? FISH_SPECIES[fishSpecies].finColor;
 
-  const [fishName, setFishName] = useState('');
-  const [artist, setArtist] = useState('');
+  const [fishName, setFishName] = useState(draft?.name ?? '');
+  const [artist, setArtist] = useState(draft?.artist ?? '');
 
-  const [fishSize, setFishSize] = useState(1);
+  const [fishSize, setFishSize] = useState(draft?.size ?? 1);
 
-  const [headDirection, setHeadDirection] = useState<'left' | 'right'>('right');
+  const [headDirection, setHeadDirection] = useState<'left' | 'right'>(
+    draft?.headDirection ?? 'right',
+  );
 
   const fishSizeLabel =
     fishSize < 0.75
@@ -176,13 +206,33 @@ export function FishDrawingCanvas({
     outlineRef.current = null;
     setTemplateError(null);
     setFillNotice(null);
+
+    let cancelled = false;
+    const restoreDraft = () => {
+      const waiting = draftToRestoreRef.current;
+      if (!waiting) return;
+      const paint = new Image();
+      paint.onload = () => {
+        if (cancelled) return;
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.drawImage(paint, 0, 0);
+        draftToRestoreRef.current = null;
+      };
+      paint.onerror = () => {
+        draftToRestoreRef.current = null;
+      };
+      paint.src = waiting.paint;
+    };
+
     if (!templateId) {
       setTemplateLoading(false);
       setTool((current) => (current === 'bucket' ? 'brush' : current));
-      return;
+      restoreDraft();
+      return () => {
+        cancelled = true;
+      };
     }
 
-    let cancelled = false;
     setTemplateLoading(true);
     const { mask, reference } = getFishTemplateAssets(templateId);
     const load = (src: string) =>
@@ -241,6 +291,7 @@ export function FishDrawingCanvas({
         maskRef.current = maskCanvas;
         outlineRef.current = outlineCanvas;
         setTemplateLoading(false);
+        restoreDraft();
         // Paint layer is kept independent; the reference is displayed as a CSS
         // overlay and only merged when exporting.
         const preview = outlineCanvas.toDataURL('image/png');
@@ -258,6 +309,40 @@ export function FishDrawingCanvas({
   }, [mode, templateId]);
 
   const [outlinePreview, setOutlinePreview] = useState<string | null>(null);
+
+  // Keep the drawing as it is after every change, with what was typed about it.
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    // Until the kept drawing is back on the page, the page looks empty.
+    if (!keepDraft || mode !== 'draw' || !canvas || draftToRestoreRef.current) return;
+    if (isBlank(canvas)) forgetDrawingDraft();
+    else {
+      saveDrawingDraft({
+        paint: canvas.toDataURL('image/png'),
+        templateId,
+        headDirection,
+        size: fishSize,
+        name: fishName,
+        artist,
+      });
+    }
+  }, [keepDraft, mode, changes, templateId, headDirection, fishSize, fishName, artist]);
+
+  const openPage = (id: FishTemplateId | null) => {
+    draftToRestoreRef.current = null;
+    setTemplateId(id);
+    // The free-draw guide looks right.
+    setHeadDirection(id ? TEMPLATE_HEAD_DIRECTION[id] : 'right');
+    setBlankDrawing(false);
+    setOutlinePreview(null);
+  };
+
+  /** Another page starts a new drawing, so ask when there is one already. */
+  const requestPage = (id: FishTemplateId | null) => {
+    if (id === templateId) return;
+    if (canvasRef.current && !isBlank(canvasRef.current)) setPageToOpen({ id });
+    else openPage(id);
+  };
 
   const constrainPaint = () => {
     const canvas = canvasRef.current;
@@ -424,7 +509,7 @@ export function FishDrawingCanvas({
         }
       }
       if (found < 0) {
-        setFillNotice('Tap inside a fish section, away from its outline.');
+        setFillNotice('Tap inside the fish, away from the lines.');
         return false;
       }
       start = found;
@@ -474,7 +559,7 @@ export function FishDrawingCanvas({
       if (maskData[i * 4 + 3] >= 128) fishPixels++;
     }
     if (region.length > fishPixels * 0.48) {
-      setFillNotice('This template section is not closed. Try another section or use Brush.');
+      setFillNotice('This part is too open to fill. Color it with the brush.');
       return false;
     }
     setFillNotice(null);
@@ -490,6 +575,7 @@ export function FishDrawingCanvas({
     }
     ctx.putImageData(paint, 0, 0);
     constrainPaint();
+    setChanges((count) => count + 1);
     return true;
   };
 
@@ -507,6 +593,7 @@ export function FishDrawingCanvas({
     }
 
     setBlankDrawing(false);
+    setFillNotice(null);
 
     const position = getPosition(event);
     if (tool === 'bucket') {
@@ -589,6 +676,7 @@ export function FishDrawingCanvas({
     }
 
     constrainPaint();
+    if (isDrawing) setChanges((count) => count + 1);
     setIsDrawing(false);
   };
 
@@ -625,6 +713,7 @@ export function FishDrawingCanvas({
     context.putImageData(previous, 0, 0);
 
     setCanUndo(historyRef.current.length > 0);
+    setChanges((count) => count + 1);
   };
 
   const clear = () => {
@@ -646,6 +735,16 @@ export function FishDrawingCanvas({
     saveHistory();
 
     context.clearRect(0, 0, canvas.width, canvas.height);
+    setChanges((count) => count + 1);
+  };
+
+  const showDetails = () => {
+    if (mode === 'draw' && canvasRef.current && isBlank(canvasRef.current)) {
+      setBlankDrawing(true);
+      return;
+    }
+    setStep('details');
+    window.scrollTo(0, 0);
   };
 
   const finish = () => {
@@ -748,7 +847,7 @@ export function FishDrawingCanvas({
   );
 
   return (
-    <div className="fish-editor">
+    <div className="fish-editor" data-mode={mode} data-step={step}>
       <div className="fish-editor__workspace">
         <section
           className="fish-editor__stage"
@@ -823,233 +922,251 @@ export function FishDrawingCanvas({
                 finColor={finColor}
                 size={fishSize}
                 height={540}
-                onPaintChange={setPaintImage}
+                onPaintChange={(image) => {
+                  setPaintImage(image);
+                  if (image) onStarted3D?.();
+                }}
               />
             </div>
           )}
         </section>
 
         <aside className="fish-editor__sidebar" aria-label="Fish editing tools">
-          {mode === 'color-3d' ? (
-            <>
-              <div className="fish-editor__section">
-                <h2>Fish</h2>
-                <div className="fish-editor__species" role="group" aria-label="Kind of fish">
-                  {FISH_SPECIES_LIST.map(({ id, name, bodyColor: body, finColor: fins }) => (
-                    <button
-                      type="button"
-                      key={id}
-                      onClick={() => {
-                        setFishSpecies(id);
-                        setPaintImage(null);
-                      }}
-                      aria-pressed={fishSpecies === id}
-                    >
-                      <ModelSprite species={id} bodyColor={body} finColor={fins} />
-                      {name}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div className="fish-editor__section">
-                <h2>Body</h2>
-                {palette(bodyColor, setBodyColor)}
-              </div>
-              <div className="fish-editor__section">
-                <h2>Fins and tail</h2>
-                {palette(finColor, setFinColor)}
-              </div>
-            </>
-          ) : (
-            <>
-              <div className="fish-editor__section">
-                <h2>Page</h2>
-                <div className="ui-segments">
-                  <button
-                    type="button"
-                    aria-pressed={!templateId}
-                    onClick={() => {
-                      setTemplateId(null);
-                      // The free-draw guide looks right.
-                      setHeadDirection('right');
-                      setBlankDrawing(false);
-                      setOutlinePreview(null);
-                    }}
-                  >
-                    Blank
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={!!templateId}
-                    onClick={() => {
-                      setTemplateId('goldfish');
-                      setBlankDrawing(false);
-                      setHeadDirection(TEMPLATE_HEAD_DIRECTION.goldfish);
-                      setOutlinePreview(null);
-                    }}
-                  >
-                    Coloring page
-                  </button>
-                </div>
-                {templateId && (
-                  <div
-                    className="fish-editor__template-grid"
-                    role="group"
-                    aria-label="Choose fish template"
-                  >
-                    {FISH_TEMPLATES.map((fish) => (
+          <div className="fish-editor__make">
+            {mode === 'color-3d' ? (
+              <>
+                <div className="fish-editor__section">
+                  <h2>Fish</h2>
+                  <div className="fish-editor__species" role="group" aria-label="Kind of fish">
+                    {FISH_SPECIES_LIST.map(({ id, name, bodyColor: body, finColor: fins }) => (
                       <button
                         type="button"
-                        key={fish.id}
-                        aria-pressed={templateId === fish.id}
+                        key={id}
                         onClick={() => {
-                          setTemplateId(fish.id);
-                          setHeadDirection(TEMPLATE_HEAD_DIRECTION[fish.id]);
-                          setOutlinePreview(null);
+                          setFishSpecies(id);
+                          setPaintImage(null);
                         }}
+                        aria-pressed={fishSpecies === id}
                       >
-                        <img src={getFishTemplateAssets(fish.id).reference} alt="" />
-                        <span>{fish.name}</span>
+                        <ModelSprite species={id} bodyColor={body} finColor={fins} />
+                        {name}
                       </button>
                     ))}
                   </div>
-                )}
-                {templateLoading && <p className="fish-editor__hint">Loading template…</p>}
-                {templateError && (
-                  <p role="alert" className="fish-editor__hint">
-                    {templateError}
-                  </p>
-                )}
-                {templateId && (
-                  <p className="fish-editor__hint">
-                    Pick Fill and tap a part of the fish to color it. Another page starts a new
-                    drawing.
-                  </p>
-                )}
-              </div>
-              <div className="fish-editor__section">
-                <h2>Color</h2>
-                {palette(color, selectColor)}
-              </div>
-              <div className="fish-editor__section">
-                <h2>Brush</h2>
-                <div className="ui-segments">
-                  {BRUSH_SIZES.map((brush) => (
+                </div>
+                <div className="fish-editor__section">
+                  <h2>Body</h2>
+                  {palette(bodyColor, (next) => {
+                    setBodyColor(next);
+                    onStarted3D?.();
+                  })}
+                </div>
+                <div className="fish-editor__section">
+                  <h2>Fins and tail</h2>
+                  {palette(finColor, (next) => {
+                    setFinColor(next);
+                    onStarted3D?.();
+                  })}
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="fish-editor__section fish-editor__section--page">
+                  <h2>Page</h2>
+                  <div className="ui-segments">
                     <button
                       type="button"
-                      key={brush.size}
-                      aria-pressed={tool === 'brush' && brushSize === brush.size}
+                      aria-pressed={!templateId}
+                      onClick={() => requestPage(null)}
+                    >
+                      Blank
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={!!templateId}
                       onClick={() => {
-                        setBrushSize(brush.size);
-                        setTool('brush');
+                        if (!templateId) requestPage('goldfish');
                       }}
                     >
-                      {brush.label}
+                      Coloring page
                     </button>
-                  ))}
-                </div>
-              </div>
-              <div className="fish-editor__section">
-                <h2>Tools</h2>
-                <div className="fish-editor__tool-grid">
+                  </div>
                   {templateId && (
+                    <div
+                      className="fish-editor__template-grid"
+                      role="group"
+                      aria-label="Choose fish template"
+                    >
+                      {FISH_TEMPLATES.map((fish) => (
+                        <button
+                          type="button"
+                          key={fish.id}
+                          aria-pressed={templateId === fish.id}
+                          onClick={() => requestPage(fish.id)}
+                        >
+                          <img src={getFishTemplateAssets(fish.id).reference} alt="" />
+                          <span>{fish.name}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  {templateLoading && <p className="fish-editor__hint">Loading template…</p>}
+                  {templateError && (
+                    <p role="alert" className="fish-editor__hint">
+                      {templateError}
+                    </p>
+                  )}
+                  {templateId && (
+                    <p className="fish-editor__hint">
+                      Pick Fill and tap a part of the fish to color it.
+                    </p>
+                  )}
+                </div>
+                <div className="fish-editor__section fish-editor__section--colors">
+                  <h2>Color</h2>
+                  {palette(color, selectColor)}
+                </div>
+                <div className="fish-editor__section">
+                  <h2>Brush</h2>
+                  <div className="ui-segments">
+                    {BRUSH_SIZES.map((brush) => (
+                      <button
+                        type="button"
+                        key={brush.size}
+                        aria-pressed={tool === 'brush' && brushSize === brush.size}
+                        onClick={() => {
+                          setBrushSize(brush.size);
+                          setTool('brush');
+                        }}
+                      >
+                        {brush.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="fish-editor__section fish-editor__section--tools">
+                  <h2>Tools</h2>
+                  <div className="fish-editor__tool-grid">
+                    {templateId && (
+                      <button
+                        type="button"
+                        aria-pressed={tool === 'bucket'}
+                        onClick={() => setTool('bucket')}
+                        disabled={templateLoading || !!templateError}
+                        title="Tap an enclosed section to fill it"
+                      >
+                        Fill
+                      </button>
+                    )}
                     <button
                       type="button"
-                      aria-pressed={tool === 'bucket'}
-                      onClick={() => setTool('bucket')}
-                      disabled={templateLoading || !!templateError}
-                      title="Tap an enclosed section to fill it"
+                      aria-pressed={tool === 'eraser'}
+                      onClick={() => setTool('eraser')}
                     >
-                      Fill
+                      Eraser
                     </button>
-                  )}
+                    <button type="button" onClick={undo} disabled={!canUndo}>
+                      Undo
+                    </button>
+                    <button type="button" onClick={clear}>
+                      Clear
+                    </button>
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
+
+          <div className="fish-editor__details">
+            {/* Templates already know which way they look. */}
+            {mode === 'draw' && !templateId && (
+              <div className="fish-editor__section">
+                <h2>It looks to the</h2>
+                <div className="ui-segments" role="group" aria-label="Fish head direction">
                   <button
                     type="button"
-                    aria-pressed={tool === 'eraser'}
-                    onClick={() => setTool('eraser')}
+                    aria-pressed={headDirection === 'left'}
+                    onClick={() => setHeadDirection('left')}
                   >
-                    Eraser
+                    Left
                   </button>
-                  <button type="button" onClick={undo} disabled={!canUndo}>
-                    Undo
-                  </button>
-                  <button type="button" onClick={clear}>
-                    Clear
+                  <button
+                    type="button"
+                    aria-pressed={headDirection === 'right'}
+                    onClick={() => setHeadDirection('right')}
+                  >
+                    Right
                   </button>
                 </div>
               </div>
-            </>
-          )}
+            )}
 
-          {/* Templates already know which way they look. */}
-          {mode === 'draw' && !templateId && (
-            <div className="fish-editor__section">
-              <h2>It looks to the</h2>
-              <div className="ui-segments" role="group" aria-label="Fish head direction">
-                <button
-                  type="button"
-                  aria-pressed={headDirection === 'left'}
-                  onClick={() => setHeadDirection('left')}
-                >
-                  Left
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={headDirection === 'right'}
-                  onClick={() => setHeadDirection('right')}
-                >
-                  Right
-                </button>
+            <div className="fish-editor__section fish-editor__capacity">
+              <div className="fish-editor__size-header">
+                <h2>Size</h2>
+                <span>{fishSizeLabel}</span>
               </div>
+              <input
+                type="range"
+                min={0.6}
+                max={1.4}
+                step={0.05}
+                value={fishSize}
+                onChange={(event) => setFishSize(Number(event.target.value))}
+                aria-label="Fish size"
+              />
+              {!hasCapacity && (
+                <p className="fish-editor__capacity-full">
+                  This aquarium is almost full. Make the fish smaller.
+                </p>
+              )}
             </div>
-          )}
-
-          <div className="fish-editor__section fish-editor__capacity">
-            <div className="fish-editor__size-header">
-              <h2>Size</h2>
-              <span>{fishSizeLabel}</span>
-            </div>
-            <input
-              type="range"
-              min={0.6}
-              max={1.4}
-              step={0.05}
-              value={fishSize}
-              onChange={(event) => setFishSize(Number(event.target.value))}
-              aria-label="Fish size"
-            />
-            {!hasCapacity && (
-              <p className="fish-editor__capacity-full">
-                This aquarium is almost full. Make the fish smaller.
+            {askName && (
+              <div className="fish-editor__section">
+                <label className="fish-editor__name-label" htmlFor="fish-editor-name">
+                  Name <span>(optional)</span>
+                </label>
+                <input
+                  id="fish-editor-name"
+                  className="ui-input"
+                  value={fishName}
+                  maxLength={FISH_NAME_MAX_LENGTH}
+                  autoComplete="off"
+                  placeholder="Bubbles"
+                  onChange={(event) => setFishName(event.target.value)}
+                />
+              </div>
+            )}
+            {askName && <ArtistField value={artist} onChange={setArtist} />}
+          </div>
+          <div className="fish-editor__actions">
+            {fillNotice && (
+              <p role="status" className="fish-editor__blank">
+                {fillNotice}
               </p>
             )}
-          </div>
-          {askName && (
-            <div className="fish-editor__section">
-              <label className="fish-editor__name-label" htmlFor="fish-editor-name">
-                Name <span>(optional)</span>
-              </label>
-              <input
-                id="fish-editor-name"
-                className="ui-input"
-                value={fishName}
-                maxLength={FISH_NAME_MAX_LENGTH}
-                autoComplete="off"
-                placeholder="Bubbles"
-                onChange={(event) => setFishName(event.target.value)}
-              />
-            </div>
-          )}
-          {askName && <ArtistField value={artist} onChange={setArtist} />}
-          <div className="fish-editor__actions">
             {blankDrawing && (
               <p role="alert" className="fish-editor__blank">
                 The page is empty. Draw a fish first.
               </p>
             )}
+            <Button
+              className="fish-editor__next"
+              disabled={!!templateId && (templateLoading || !!templateError)}
+              onClick={showDetails}
+            >
+              Next
+            </Button>
+            <Button
+              variant="secondary"
+              className="fish-editor__keep"
+              onClick={() => setStep('make')}
+            >
+              {mode === 'draw' ? 'Keep drawing' : 'Keep painting'}
+            </Button>
             <button
               type="button"
-              className="ui-button ui-button--primary"
+              className="ui-button ui-button--primary fish-editor__add"
               onClick={mode === 'draw' ? finish : finish3D}
               disabled={
                 !hasCapacity ||
@@ -1061,6 +1178,15 @@ export function FishDrawingCanvas({
           </div>
         </aside>
       </div>
+      {pageToOpen && (
+        <ConfirmModal
+          title="Start a new drawing?"
+          message="The new page is empty. What you drew will be gone."
+          confirmLabel="Start a new drawing"
+          onConfirm={async () => openPage(pageToOpen.id)}
+          onClose={() => setPageToOpen(null)}
+        />
+      )}
     </div>
   );
 }

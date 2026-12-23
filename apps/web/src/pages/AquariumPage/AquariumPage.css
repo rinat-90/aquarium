@@ -33,6 +33,14 @@
   }
 }
 
+/* Above the decorating panel, which takes the rest of the phone's screen. */
+.aquarium-page__decorating {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 100;
+  height: 40dvh;
+}
+
 /* The next step for an aquarium with no fish. */
 .finny-first-fish {
   position: fixed;

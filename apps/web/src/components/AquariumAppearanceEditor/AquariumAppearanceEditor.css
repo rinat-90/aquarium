@@ -235,9 +235,37 @@
   outline-offset: 2px;
 }
 
-@media (max-width: 767px) {
-  .look-editor {
-    width: 100%;
+/* On a phone the aquarium fills the top of the screen. */
+.look-editor--compact {
+  inset: calc(40dvh - 18px) 0 0;
+  width: 100%;
+  border-radius: var(--radius-window) var(--radius-window) 0 0;
+}
+.look-editor--compact .look-editor__header {
+  gap: 10px;
+  padding: 12px 16px 2px 20px;
+}
+.look-editor--compact .look-editor__header h2 {
+  flex: 1;
+  font-size: 20px;
+}
+.look-editor--compact .look-tabs {
+  padding: 0 20px;
+}
+.look-editor--compact .look-editor__scroll {
+  padding: 16px 20px max(24px, env(safe-area-inset-bottom));
+}
+.look-editor--compact .look-controls {
+  gap: 10px;
+  padding: 14px;
+}
+.look-editor--compact.look-editor {
+  animation-name: look-editor-up;
+}
+@keyframes look-editor-up {
+  from {
+    transform: translateY(60px);
+    opacity: 0;
   }
 }
 @media (prefers-reduced-motion: reduce) {
