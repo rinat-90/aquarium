@@ -1,4 +1,15 @@
-import { sendEmail } from './mailer.js';
+import { reportServerError } from './error-alerts.js';
+import { sendEmail as deliver } from './mailer.js';
+
+/** Better Auth hides a failed email from the page, so it is reported here. */
+async function sendEmail(options: Parameters<typeof deliver>[0]) {
+  try {
+    await deliver(options);
+  } catch (error) {
+    reportServerError(error, `email: ${options.subject}`);
+    throw error;
+  }
+}
 
 function escapeHtml(value: string) {
   return value.replace(/[&<>"']/g, (char) => {

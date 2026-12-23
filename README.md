@@ -56,6 +56,12 @@ pnpm dev
 
 The API listens on port 3001.
 
+## Error alerts
+
+The website, the TV page and the API report unexpected errors to the API at `/api/error-reports`. It removes emails, ids and typed text, groups equal errors, and writes them to the log.
+
+To get them by email, set `ERROR_ALERT_EMAIL` for the API. It uses the same mail settings as the sign-up emails. The same problem is emailed at most once a day.
+
 ## Checks
 
 ```bash

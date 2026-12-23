@@ -15,6 +15,40 @@
       content="Finny — draw your own fish and watch them swim in your family aquarium."
     />
     <title>Finny — Draw it. Watch it swim.</title>
+    <script>
+      // An old TV browser can fail before the app starts, so this is plain old JavaScript.
+      // The app's own reports take over in src/lib/report-error.ts.
+      (function () {
+        var told = false;
+        function tell(message) {
+          if (told || window.appStarted || navigator.onLine === false) return;
+          told = true;
+          var request = new XMLHttpRequest();
+          request.open('POST', '/api/error-reports');
+          request.setRequestHeader('Content-Type', 'application/json');
+          request.send(
+            JSON.stringify({
+              source: /^\/tv\/?$/.test(location.pathname) ? 'tv' : 'web',
+              name: 'AppDidNotStart',
+              message: String(message).slice(0, 1000),
+              page: location.pathname.slice(0, 300),
+            }),
+          );
+        }
+        window.addEventListener(
+          'error',
+          function (event) {
+            var target = event.target;
+            if (event.message) tell(event.message);
+            else if (target && target.tagName === 'SCRIPT') tell('Could not load ' + target.src);
+          },
+          true,
+        );
+        if (!('noModule' in document.createElement('script'))) {
+          tell('This browser is too old to run the app');
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

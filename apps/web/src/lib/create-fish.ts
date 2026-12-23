@@ -1,5 +1,6 @@
 import { fishApi } from './aquarium-api';
 import { fishName } from './fish-name';
+import { reportError } from './report-error';
 import type { FishCreation } from '../components/FishDrawing/FishDrawingCanvas';
 
 export const AQUARIUM_CAPACITY = 30;
@@ -60,6 +61,8 @@ export async function createFish(
 
     return await fishApi.uploadTexture(created.id, await imageToBlob(image));
   } catch (error) {
+    reportError(error);
+
     if (createdId) {
       try {
         await fishApi.remove(createdId);
