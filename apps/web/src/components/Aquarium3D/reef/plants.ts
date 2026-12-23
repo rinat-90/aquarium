@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { shade } from './corals';
 import { createRandom, type MeshBuilder, type Random } from './meshBuilder';
 
-type Blade = {
+export type Blade = {
   start: THREE.Vector3;
   lean: THREE.Vector3;
   length: number;
@@ -18,7 +18,7 @@ type Blade = {
 };
 
 /** A thin leaf with a raised middle, so light slides over it as it bends. */
-function addBlade(mesh: MeshBuilder, color: THREE.Color, blade: Blade, rows = 7) {
+export function addBlade(mesh: MeshBuilder, color: THREE.Color, blade: Blade, rows = 7) {
   const { start, lean, length, width, phase, sway, startSway = 0, ruffle = 0, facing } = blade;
   const side = new THREE.Vector3(lean.y, -lean.x, 0).normalize().applyAxisAngle(lean, facing);
   const front = side.clone().cross(lean).normalize();

@@ -70,3 +70,79 @@ export function buildLivingReef(
     mesh.addObject(growth, transform);
   }
 }
+
+const TOWER_COLORS = [
+  '#e0708f',
+  '#7fa64a',
+  '#8f7fd6',
+  '#e58a45',
+  '#e9e2d2',
+  '#4f9a86',
+  '#c95a9c',
+  '#d9b04a',
+];
+
+const TOWER_CORALS = [
+  buildStaghornCoral,
+  buildBrainCoral,
+  buildFingerCoral,
+  buildTubeSponge,
+  buildAnemone,
+  buildBrainCoral,
+  buildTubeSponge,
+];
+const TOWER_CORAL_DETAIL = 0.28;
+
+/** A tall wall of coral: hardly any rock can be seen between the colonies. */
+export function buildCoralTower(
+  mesh: MeshBuilder,
+  color: THREE.Color,
+  seed: number,
+  detail: number,
+) {
+  const random = createRandom(seed);
+  const stones: [x: number, y: number, z: number, width: number, height: number][] = [
+    [0, 0.35, 0, 0.72, 0.55],
+    [0.06, 1.0, -0.08, 0.52, 0.55],
+    [0.12, 1.6, -0.12, 0.34, 0.46],
+  ];
+  for (const [x, y, z, width, height] of stones) {
+    addBoulder(mesh, color, {
+      center: new THREE.Vector3(x, y, z),
+      size: new THREE.Vector3(width, height, width * 0.7),
+      seed: random.between(0, 50),
+      growth: 1,
+    });
+  }
+
+  const transform = new THREE.Matrix4();
+  const colonies = 15;
+  for (let index = 0; index < colonies; index++) {
+    // Wind upward around the side that faces the viewer.
+    const up = index / (colonies - 1);
+    const around = Math.sin(index * 2.399963) * 1.25;
+    const width = 0.78 * (1 - up * 0.68);
+    const growth = new MeshBuilder(detail * TOWER_CORAL_DETAIL);
+    TOWER_CORALS[index % TOWER_CORALS.length](
+      growth,
+      new THREE.Color(TOWER_COLORS[(index * 3 + seed) % TOWER_COLORS.length]),
+      Math.floor(random.between(0, 900)),
+    );
+    transform.compose(
+      new THREE.Vector3(
+        0.12 * up + Math.sin(around) * width,
+        0.05 + up * 1.86,
+        Math.cos(around) * width * 0.62 - up * 0.1,
+      ),
+      new THREE.Quaternion().setFromEuler(
+        new THREE.Euler(
+          0.75 * (1 - up),
+          random.between(-0.6, 0.6),
+          -around * 0.62 * (1 - up * 0.5),
+        ),
+      ),
+      new THREE.Vector3().setScalar(random.between(0.5, 0.64)),
+    );
+    mesh.addObject(growth, transform);
+  }
+}
