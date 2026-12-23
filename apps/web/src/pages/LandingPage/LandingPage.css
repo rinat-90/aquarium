@@ -231,7 +231,7 @@
   display: grid;
   justify-items: center;
   gap: 32px;
-  padding: clamp(80px, 12vw, 170px) 24px max(clamp(80px, 11vw, 150px), env(safe-area-inset-bottom));
+  padding: clamp(80px, 12vw, 170px) 24px clamp(80px, 11vw, 150px);
   text-align: center;
 }
 

@@ -11,7 +11,7 @@ const layoutsAround = (path: string) =>
   (matchRoutes(router.routes, path) ?? []).filter((match) => !match.route.path).length;
 
 describe('routes', () => {
-  it.each(['/native-preview', '/native/draw-fish', '/tv', '/join/abc'])(
+  it.each(['/native-preview', '/native/draw-fish', '/tv', '/join/abc', '/privacy', '/terms'])(
     '%s needs no web login',
     (path) => {
       expect(matchRoutes(router.routes, path)).toHaveLength(1);
