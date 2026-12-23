@@ -2,20 +2,23 @@ import * as THREE from 'three';
 import { CAUSTICS_GLSL } from './causticsGlsl';
 
 /** One clock and strength for every material lit by the water surface. */
-const uniforms = {
+export const underwaterUniforms = {
   uCausticTime: { value: 0 },
   uCausticStrength: { value: 0.5 },
+  /** 1 draws the fine texture of corals and stone, 0 skips it. */
+  uSurfaceDetail: { value: 1 },
 };
 
 export function updateUnderwaterLight(elapsed: number) {
-  uniforms.uCausticTime.value = elapsed;
+  underwaterUniforms.uCausticTime.value = elapsed;
 }
 
-let strength = uniforms.uCausticStrength.value;
+let strength = underwaterUniforms.uCausticStrength.value;
 let enabled = true;
 
 function apply() {
-  uniforms.uCausticStrength.value = enabled ? strength : 0;
+  underwaterUniforms.uCausticStrength.value = enabled ? strength : 0;
+  underwaterUniforms.uSurfaceDetail.value = enabled ? 1 : 0;
 }
 
 export function setUnderwaterLightStrength(value: number) {
@@ -35,7 +38,8 @@ export function addUnderwaterLight(material: THREE.Material) {
   material.userData.underwaterLight = true;
 
   material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, uniforms);
+    shader.uniforms.uCausticTime = underwaterUniforms.uCausticTime;
+    shader.uniforms.uCausticStrength = underwaterUniforms.uCausticStrength;
 
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vWaterPosition;')

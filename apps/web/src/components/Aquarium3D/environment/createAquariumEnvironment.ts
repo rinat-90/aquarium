@@ -1,9 +1,6 @@
 import * as THREE from 'three';
 
-import type {
-  AquariumCustomization,
-  AquariumDecorationInstance,
-} from '../../../features/aquarium-customization/types';
+import type { AquariumCustomization } from '../../../features/aquarium-customization/types';
 
 import type { GraphicsQuality } from '../createGraphicsQualityController';
 import type { UnderwaterEffects } from '../createUnderwaterEffects';
@@ -17,12 +14,13 @@ import {
   updateUnderwaterLight,
 } from './underwaterLight';
 import { ENVIRONMENT_PRESETS, LIGHTING_PRESETS } from './presets';
-import { getAquariumThemeScenery } from '../../../features/aquarium-customization/themeRegistry';
-import { createThemeScenery, type ThemeSceneryInstance } from './createThemeScenery.ts';
 import {
-  createAquariumDecorations,
-  type DecorationInstance,
-} from '../decorations/createAquariumDecorations';
+  getAquariumThemeScenery,
+  type ThemeSceneryInstance,
+} from '../../../features/aquarium-customization/themeRegistry';
+import { DECORATION_REGISTRY } from '../../../features/aquarium-customization/decorationRegistry';
+import { createAquariumDecorations } from '../decorations/createAquariumDecorations';
+import { createReefLayer, type ReefInstance } from '../reef/createReefLayer';
 
 import { getSeabedScreenY } from './seabedGeometry';
 
@@ -52,6 +50,10 @@ export type AquariumEnvironmentController = {
 
 const MAX_DECORATIONS = 30;
 
+/** Where the farthest and nearest theme scenery stands. Fish swim between them. */
+const FAR_SCENERY_Z = 2.4;
+const NEAR_SCENERY_Z = 1.8;
+
 /**
  * Coordinates the aquarium environment and its 3D decorations.
  * Uses the existing Three.js scene and render loop.
@@ -71,7 +73,7 @@ export function createAquariumEnvironment(options: {
 
   const decorations = createAquariumDecorations(scene);
   // Non-interactive theme scenery: intentionally separate from kids' decorations.
-  const themeScenery = createThemeScenery(scene);
+  const themeScenery = createReefLayer(scene, 'aquarium-theme-scenery');
   let previousThemeSignature = '';
 
   background.resize(options.camera);
@@ -88,50 +90,54 @@ export function createAquariumEnvironment(options: {
    * world-space positions based on the camera.
    */
 
-  const getDecorationLayout = (instances: AquariumDecorationInstance[]): DecorationInstance[] => {
+  const getDecorationLayout = (instances: ThemeSceneryInstance[]): ReefInstance[] => {
     const camera = activeCamera;
 
     camera.updateMatrixWorld();
 
     const raycaster = new THREE.Raycaster();
-
-    const groundPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
-
-    const intersection = new THREE.Vector3();
-
-    const screenToWorld = (normalizedX: number, normalizedY: number): THREE.Vector3 => {
-      raycaster.setFromCamera(new THREE.Vector2(normalizedX * 2 - 1, 1 - normalizedY * 2), camera);
-
-      const hit = raycaster.ray.intersectPlane(groundPlane, intersection);
-
-      return hit?.clone() ?? new THREE.Vector3();
-    };
+    const plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
+    const ground = new THREE.Vector3();
 
     return instances.slice(0, MAX_DECORATIONS).map((instance) => {
-      const normalizedX = THREE.MathUtils.clamp(instance.x, 0.06, 0.94);
+      const normalizedX = THREE.MathUtils.clamp(instance.x, 0.02, 0.98);
 
-      // Exact dune edge at this horizontal position.
-      const seabedY = getSeabedScreenY(normalizedX);
+      // From the far edge of the sand (depth 0) to the front glass (depth 1).
+      // Depth 0.5 is the middle of the tank, where people place decorations.
+      const nearness = (instance.depth - 0.5) * 2;
+      const z = nearness * (nearness > 0 ? NEAR_SCENERY_Z : FAR_SCENERY_Z);
 
-      // Move the base slightly into the sand so it looks
-      // naturally planted rather than hovering above it.
-      const plantingOffset = 0.012;
+      // The base sits slightly in the sand rather than hovering above it.
+      // Nearer objects stand lower on the screen, on the sand in front.
+      const seabedY =
+        getSeabedScreenY(normalizedX) + 0.012 + Math.max(0, nearness) * 0.085 + nearness * 0.006;
 
-      const normalizedY = THREE.MathUtils.clamp(seabedY + plantingOffset, 0, 1);
-
-      const ground = screenToWorld(normalizedX, normalizedY);
+      raycaster.setFromCamera(new THREE.Vector2(normalizedX * 2 - 1, 1 - seabedY * 2), camera);
+      plane.constant = -z;
+      raycaster.ray.intersectPlane(plane, ground);
 
       return {
         id: instance.id,
         type: instance.assetId,
         x: ground.x,
         y: ground.y,
+        z,
         scale: instance.scale,
         rotation: instance.rotation,
-        color: instance.color,
+        color: instance.color ?? DECORATION_REGISTRY[instance.assetId].defaultColor,
       };
     });
   };
+
+  /** Decorations placed by hand all stand in the middle of the tank. */
+  const getUserDecorationLayout = (instances: ThemeSceneryInstance[]) =>
+    getDecorationLayout(
+      instances.map((instance) => ({
+        ...instance,
+        x: THREE.MathUtils.clamp(instance.x, 0.06, 0.94),
+        depth: 0.5,
+      })),
+    );
 
   const syncDecorations = (force = false) => {
     const instances = currentAppearance.decorationInstances ?? [];
@@ -149,7 +155,7 @@ export function createAquariumEnvironment(options: {
 
     previousDecorationSignature = signature;
 
-    decorations.setDecorations(getDecorationLayout(instances));
+    decorations.setDecorations(getUserDecorationLayout(instances));
   };
 
   const syncThemeScenery = (force = false) => {
@@ -162,11 +168,7 @@ export function createAquariumEnvironment(options: {
     });
     if (!force && signature === previousThemeSignature) return;
     previousThemeSignature = signature;
-    themeScenery.setDecorations(
-      getDecorationLayout(
-        instances as unknown as AquariumDecorationInstance[],
-      ) as unknown as ThemeSceneryInstance[],
-    );
+    themeScenery.setInstances(getDecorationLayout(instances));
   };
 
   const setAppearance = (appearance: AquariumCustomization) => {
@@ -231,7 +233,7 @@ export function createAquariumEnvironment(options: {
       x: THREE.MathUtils.clamp(normalizedX, 0.06, 0.94),
     };
 
-    const layout = getDecorationLayout([updated]);
+    const layout = getUserDecorationLayout([updated]);
 
     const position = layout[0];
 
@@ -251,8 +253,6 @@ export function createAquariumEnvironment(options: {
       waterEffects.update(deltaTime, elapsed);
       underwaterEffects.update(deltaTime, elapsed);
       sandCaustics.update(elapsed);
-      decorations.update(elapsed);
-      themeScenery.update(elapsed);
     },
     setSelectedDecoration(id: string | null) {
       decorations.setSelectedDecoration(id);
@@ -265,6 +265,8 @@ export function createAquariumEnvironment(options: {
     setQuality(quality) {
       waterEffects.setQuality(quality);
       sandCaustics.setQuality(quality);
+      decorations.setQuality(quality);
+      themeScenery.setQuality(quality);
       setUnderwaterLightEnabled(quality === 'high');
     },
 

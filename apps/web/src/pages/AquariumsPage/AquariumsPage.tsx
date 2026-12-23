@@ -427,6 +427,7 @@ export function AquariumsPage() {
                     checked={starterThemeId === themeId}
                     onChange={() => setStarterThemeId(themeId)}
                   />
+                  {theme?.preview && <img src={theme.preview} alt="" loading="lazy" />}
                   <strong>{theme?.name ?? 'Empty'}</strong>
                 </label>
               );

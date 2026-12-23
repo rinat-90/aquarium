@@ -10,18 +10,48 @@ const appearanceSchema = z.strictObject({
   bubbles: z.enum(['none', 'some', 'lots']),
 });
 
-export const themeSceneryAssetSchema = z.enum([
+/**
+ * Every object that can stand on the seabed, in a theme or placed by hand.
+ * The web draws the same list: see features/aquarium-customization/reefAssets.ts.
+ */
+export const reefAssetSchema = z.enum([
+  'rocks',
+  'seaweed',
+  'coral',
+  'brain-coral',
+  'tube-sponge',
+  'sea-fan',
+  'anemone',
+  'plate-coral',
+  'finger-coral',
+  'starfish',
+  'ruin-column',
+  'ruin-arch',
   'reef-fan',
   'reef-arch',
+  'living-reef',
   'kelp',
   'seagrass',
   'glow-plant',
   'glow-mushroom',
 ]);
 
+export type ReefAssetId = z.infer<typeof reefAssetSchema>;
+
+/** Themes an aquarium can use. */
+export const themeIdSchema = z.enum([
+  'sunny-reef',
+  'ocean-garden',
+  'midnight-sea',
+  'magic-lagoon',
+  'coral-garden',
+  'anemone-reef',
+  'sunken-ruins',
+]);
+
 export const themeSceneryInstanceSchema = z.strictObject({
   id: z.string().min(1),
-  assetId: themeSceneryAssetSchema,
+  assetId: reefAssetSchema,
   x: z.number().min(0).max(1),
   depth: z.number().min(0).max(1),
   scale: z.number().positive().max(5),

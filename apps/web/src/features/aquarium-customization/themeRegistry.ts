@@ -1,16 +1,8 @@
 import { getPublishedThemeScenery } from './publishedScenery';
+import { THEME_SCENERY, type ThemeSceneryInstance } from '@aquarium/aquarium-engine/theme-scenery';
 import type { AquariumCustomization } from './types';
-import type { ThemeAsset } from '../../components/Aquarium3D/environment/createThemeScenery.ts';
 
-type ThemeInstance = {
-  id: string;
-  assetId: ThemeAsset;
-  x: number;
-  depth: number;
-  scale: number;
-  rotation: number;
-  color?: string;
-};
+export type { ThemeSceneryInstance };
 
 // Themes are content definitions, not rendering logic. Future packs can be
 // delivered through the same registry without changing the editor UI.
@@ -20,6 +12,10 @@ export type AquariumTheme = {
   description: string;
   emoji: string;
   gradient: string;
+  /** A picture of the real 3D scene. */
+  preview?: string;
+  /** Shown even before the theme is published in the content catalog. */
+  alwaysAvailable?: boolean;
   packId: string;
   access: 'free' | 'premium';
   appearance: Pick<AquariumCustomization, 'background' | 'substrate' | 'lighting' | 'bubbles'>;
@@ -32,6 +28,7 @@ export const AQUARIUM_THEMES: readonly AquariumTheme[] = [
     description: 'Bright and bubbly',
     emoji: '🐠',
     gradient: 'linear-gradient(145deg,#3ed6d0,#0871a7 65%,#073e70)',
+    preview: '/themes/sunny-reef.webp',
     packId: 'starter',
     access: 'free',
     appearance: {
@@ -47,6 +44,7 @@ export const AQUARIUM_THEMES: readonly AquariumTheme[] = [
     description: 'Peaceful blue waters',
     emoji: '🌿',
     gradient: 'linear-gradient(145deg,#55bfd3,#146a9e 60%,#06294f)',
+    preview: '/themes/ocean-garden.webp',
     packId: 'starter',
     access: 'free',
     appearance: { background: 'ocean', substrate: 'sand', lighting: 'soft', bubbles: 'some' },
@@ -57,6 +55,7 @@ export const AQUARIUM_THEMES: readonly AquariumTheme[] = [
     description: 'A magical night',
     emoji: '🌙',
     gradient: 'linear-gradient(145deg,#374f9d,#152651 55%,#030b21)',
+    preview: '/themes/midnight-sea.webp',
     packId: 'starter',
     access: 'free',
     appearance: {
@@ -72,9 +71,51 @@ export const AQUARIUM_THEMES: readonly AquariumTheme[] = [
     description: 'A dreamy underwater world',
     emoji: '✨',
     gradient: 'linear-gradient(145deg,#c287ee,#694cb8 55%,#1d1c61)',
+    preview: '/themes/magic-lagoon.webp',
     packId: 'starter',
     access: 'free',
     appearance: { background: 'fantasy', substrate: 'pebbles', lighting: 'soft', bubbles: 'lots' },
+  },
+  {
+    id: 'coral-garden',
+    name: 'Coral Garden',
+    description: 'A bright, busy coral reef',
+    emoji: '🪸',
+    gradient: 'linear-gradient(145deg,#4fd3dd,#1583b5 60%,#0a4672)',
+    preview: '/themes/coral-garden.webp',
+    alwaysAvailable: true,
+    packId: 'starter',
+    access: 'free',
+    appearance: {
+      background: 'coral',
+      substrate: 'white-sand',
+      lighting: 'sunny',
+      bubbles: 'some',
+    },
+  },
+  {
+    id: 'anemone-reef',
+    name: 'Anemone Reef',
+    description: 'Pink anemones in the blue',
+    emoji: '🌸',
+    gradient: 'linear-gradient(145deg,#3f9fd6,#17508f 60%,#0a2450)',
+    preview: '/themes/anemone-reef.webp',
+    alwaysAvailable: true,
+    packId: 'starter',
+    access: 'free',
+    appearance: { background: 'ocean', substrate: 'sand', lighting: 'sunny', bubbles: 'some' },
+  },
+  {
+    id: 'sunken-ruins',
+    name: 'Sunken Ruins',
+    description: 'A lost city under the sea',
+    emoji: '🏛️',
+    gradient: 'linear-gradient(145deg,#58b7a6,#1c6c74 60%,#0a3640)',
+    preview: '/themes/sunken-ruins.webp',
+    alwaysAvailable: true,
+    packId: 'starter',
+    access: 'free',
+    appearance: { background: 'coral', substrate: 'sand', lighting: 'soft', bubbles: 'some' },
   },
 ];
 
@@ -100,7 +141,7 @@ export function isAquariumThemeSelected(
   );
 }
 
-export function getAquariumThemeScenery(appearance: AquariumCustomization): ThemeInstance[] {
+export function getAquariumThemeScenery(appearance: AquariumCustomization): ThemeSceneryInstance[] {
   const published = getPublishedThemeScenery(appearance.themeId);
   if (published) return published;
 
@@ -110,188 +151,5 @@ export function getAquariumThemeScenery(appearance: AquariumCustomization): Them
         ? 'sunny-reef'
         : null
       : appearance.themeId;
-  if (themeId === 'sunny-reef')
-    return [
-      {
-        id: 'reef-arch-left',
-        assetId: 'reef-arch',
-        x: 0.17,
-        depth: 0.5,
-        scale: 1.3,
-        rotation: -0.12,
-        color: '#9e94a4',
-      },
-      {
-        id: 'reef-fan-pink',
-        assetId: 'reef-fan',
-        x: 0.32,
-        depth: 0.5,
-        scale: 1.4,
-        rotation: 0.12,
-        color: '#ff729e',
-      },
-      {
-        id: 'reef-fan-orange',
-        assetId: 'reef-fan',
-        x: 0.72,
-        depth: 0.5,
-        scale: 1.2,
-        rotation: -0.2,
-        color: '#ffab5d',
-      },
-      {
-        id: 'reef-arch-right',
-        assetId: 'reef-arch',
-        x: 0.88,
-        depth: 0.5,
-        scale: 1.1,
-        rotation: 0.15,
-        color: '#b7a1ad',
-      },
-    ];
-  if (themeId === 'ocean-garden')
-    return [
-      {
-        id: 'garden-kelp-left',
-        assetId: 'kelp',
-        x: 0.13,
-        depth: 0.5,
-        scale: 1.35,
-        rotation: -0.08,
-        color: '#2ca986',
-      },
-      {
-        id: 'garden-grass-left',
-        assetId: 'seagrass',
-        x: 0.29,
-        depth: 0.5,
-        scale: 1.1,
-        rotation: 0,
-        color: '#75d99d',
-      },
-      {
-        id: 'garden-kelp-center',
-        assetId: 'kelp',
-        x: 0.49,
-        depth: 0.5,
-        scale: 1.12,
-        rotation: 0.1,
-        color: '#278a7a',
-      },
-      {
-        id: 'garden-grass-right',
-        assetId: 'seagrass',
-        x: 0.7,
-        depth: 0.5,
-        scale: 1.2,
-        rotation: 0.1,
-        color: '#55c9a0',
-      },
-      {
-        id: 'garden-kelp-right',
-        assetId: 'kelp',
-        x: 0.87,
-        depth: 0.5,
-        scale: 1.4,
-        rotation: 0.12,
-        color: '#3ab28c',
-      },
-    ];
-  if (themeId === 'midnight-sea')
-    return [
-      {
-        id: 'midnight-kelp-left',
-        assetId: 'kelp',
-        x: 0.12,
-        depth: 0.5,
-        scale: 1.3,
-        rotation: -0.1,
-        color: '#276b85',
-      },
-      {
-        id: 'midnight-glow-left',
-        assetId: 'glow-plant',
-        x: 0.28,
-        depth: 0.5,
-        scale: 1.2,
-        rotation: 0.1,
-        color: '#4de4db',
-      },
-      {
-        id: 'midnight-glow-center',
-        assetId: 'glow-plant',
-        x: 0.55,
-        depth: 0.5,
-        scale: 1.5,
-        rotation: -0.12,
-        color: '#7b8dff',
-      },
-      {
-        id: 'midnight-grass-right',
-        assetId: 'seagrass',
-        x: 0.72,
-        depth: 0.5,
-        scale: 1.1,
-        rotation: 0.1,
-        color: '#387f98',
-      },
-      {
-        id: 'midnight-glow-right',
-        assetId: 'glow-plant',
-        x: 0.89,
-        depth: 0.5,
-        scale: 1.4,
-        rotation: 0.12,
-        color: '#56d6e9',
-      },
-    ];
-  if (themeId === 'magic-lagoon')
-    return [
-      {
-        id: 'lagoon-mushroom-left',
-        assetId: 'glow-mushroom',
-        x: 0.13,
-        depth: 0.5,
-        scale: 1.4,
-        rotation: -0.08,
-        color: '#ff7bbd',
-      },
-      {
-        id: 'lagoon-glow-left',
-        assetId: 'glow-plant',
-        x: 0.29,
-        depth: 0.5,
-        scale: 1.2,
-        rotation: 0.1,
-        color: '#6af5e3',
-      },
-      {
-        id: 'lagoon-mushroom-center',
-        assetId: 'glow-mushroom',
-        x: 0.52,
-        depth: 0.5,
-        scale: 1.6,
-        rotation: 0,
-        color: '#e68bff',
-      },
-      {
-        id: 'lagoon-glow-right',
-        assetId: 'glow-plant',
-        x: 0.72,
-        depth: 0.5,
-        scale: 1.3,
-        rotation: -0.1,
-        color: '#8fe8ff',
-      },
-      {
-        id: 'lagoon-mushroom-right',
-        assetId: 'glow-mushroom',
-        x: 0.88,
-        depth: 0.5,
-        scale: 1.2,
-        rotation: 0.12,
-        color: '#ff9cda',
-      },
-    ];
-  return [];
+  return (themeId && THEME_SCENERY[themeId]) || [];
 }

@@ -87,9 +87,6 @@
   .aquarium-workspace .aquarium-catalog-art {
     min-height: 76px;
   }
-  .aquarium-workspace .aquarium-catalog-emoji {
-    font-size: 40px;
-  }
   .aquarium-workspace.is-collapsed {
     height: 56px;
     min-height: 56px;

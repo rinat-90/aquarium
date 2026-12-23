@@ -1,3 +1,4 @@
+import { reefAssetSchema, themeIdSchema } from '@aquarium/aquarium-engine/content';
 import { z } from 'zod';
 
 export const aquariumIdParamsSchema = z.strictObject({
@@ -16,7 +17,7 @@ export const createAquariumSchema = z.strictObject({
 
 export const aquariumDecorationInstanceSchema = z.strictObject({
   id: z.string().min(1).max(100),
-  assetId: z.enum(['rocks', 'seaweed', 'coral']),
+  assetId: reefAssetSchema,
   x: z.number().finite().min(0).max(1),
   depth: z.number().finite().min(0).max(1),
   scale: z.number().finite().min(0.3).max(2),
@@ -29,10 +30,7 @@ export const aquariumDecorationInstanceSchema = z.strictObject({
 
 export const aquariumAppearanceSchema = z.strictObject({
   // Null means no theme; optional preserves previously saved appearances.
-  themeId: z
-    .enum(['sunny-reef', 'ocean-garden', 'midnight-sea', 'magic-lagoon'])
-    .nullable()
-    .optional(),
+  themeId: themeIdSchema.nullable().optional(),
   background: z.enum(['ocean', 'coral', 'deep-sea', 'fantasy']),
   substrate: z.enum(['sand', 'pebbles', 'dark-gravel', 'white-sand']),
   decorations: z.array(z.enum(['rocks', 'driftwood', 'green-plants', 'red-coral', 'cave'])).max(30),

@@ -1,10 +1,12 @@
+import type { ReefAssetId } from './reefAssets';
+
 export type AquariumBackground = 'ocean' | 'coral' | 'deep-sea' | 'fantasy';
 export type AquariumSubstrate = 'sand' | 'pebbles' | 'dark-gravel' | 'white-sand';
 export type AquariumDecoration = 'rocks' | 'driftwood' | 'green-plants' | 'red-coral' | 'cave';
 export type AquariumLighting = 'sunny' | 'soft' | 'night';
 export type AquariumBubbles = 'none' | 'some' | 'lots';
 
-export type AquariumDecorationAssetId = 'rocks' | 'seaweed' | 'coral';
+export type AquariumDecorationAssetId = ReefAssetId;
 export type AquariumDecorationInstance = {
   id: string;
   assetId: AquariumDecorationAssetId;
