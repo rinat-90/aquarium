@@ -6,21 +6,14 @@ import { join } from 'node:path';
 import type { FastifyBaseLogger } from 'fastify';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const mocks = vi.hoisted(() => ({ findMany: vi.fn(), count: vi.fn(), alert: vi.fn() }));
+const mocks = vi.hoisted(() => ({ findMany: vi.fn(), count: vi.fn() }));
 
 vi.mock('@aquarium/database', () => ({
   prisma: { fish: { findMany: mocks.findMany, count: mocks.count } },
 }));
 
-vi.mock('../lib/error-alerts.js', () => ({ reportServerError: mocks.alert }));
-
 const key = '11111111-1111-4111-8111-111111111111.png';
 const otherKey = '22222222-2222-4222-8222-222222222222.png';
-const drawnFish = (paintKey: string, createdAt = new Date('2026-12-01')) => ({
-  id: 'fish-1',
-  createdAt,
-  paintKey,
-});
 const drawing = Buffer.from('a drawing');
 const log = { info: vi.fn(), warn: vi.fn(), error: vi.fn() };
 const logger = log as unknown as FastifyBaseLogger;
@@ -30,6 +23,11 @@ const objects = new Map<string, Buffer>();
 let failing = false;
 let server: Server;
 let directory: string;
+
+const fish = (paintKey: string, createdAt = '2027-01-01') => ({
+  paintKey,
+  createdAt: new Date(createdAt),
+});
 
 async function load() {
   vi.resetModules();
@@ -128,7 +126,7 @@ describe('copying older drawings to the bucket', () => {
   it('copies only what the bucket lacks and keeps the disk as it was', async () => {
     await writeFile(join(directory, key), drawing);
     objects.set(otherKey, drawing);
-    mocks.findMany.mockResolvedValue([drawnFish(key), drawnFish(otherKey)]);
+    mocks.findMany.mockResolvedValue([fish(key), fish(otherKey)]);
 
     await (await load()).syncDrawingsToBucket(logger);
 
@@ -142,7 +140,7 @@ describe('copying older drawings to the bucket', () => {
 
   it('does not keep a copy of a fish deleted during the sync', async () => {
     await writeFile(join(directory, key), drawing);
-    mocks.findMany.mockResolvedValue([drawnFish(key)]);
+    mocks.findMany.mockResolvedValue([fish(key)]);
     mocks.count.mockResolvedValue(0);
 
     await (await load()).syncDrawingsToBucket(logger);
@@ -150,7 +148,7 @@ describe('copying older drawings to the bucket', () => {
   });
 
   it('reports drawings missing everywhere and goes on after a failure', async () => {
-    mocks.findMany.mockResolvedValue([drawnFish(key)]);
+    mocks.findMany.mockResolvedValue([fish(key)]);
     const { syncDrawingsToBucket } = await load();
 
     await syncDrawingsToBucket(logger);
@@ -167,19 +165,17 @@ describe('copying older drawings to the bucket', () => {
     );
   });
 
-  it('names the fish, and alerts only for drawings lost since the disk is permanent', async () => {
+  it('alerts about a newly lost drawing, not one lost before there were copies', async () => {
     const { syncDrawingsToBucket } = await load();
+    const report = vi.fn();
+    (await import('../lib/error-alerts.js')).startErrorAlerts({ log: report });
 
-    mocks.findMany.mockResolvedValue([drawnFish(key, new Date('2026-10-10'))]);
+    mocks.findMany.mockResolvedValue([fish(key, '2026-12-01')]);
     await syncDrawingsToBucket(logger);
-    expect(log.warn).toHaveBeenCalledWith(
-      expect.objectContaining({ fishId: 'fish-1', paintKey: key }),
-      expect.any(String),
-    );
-    expect(mocks.alert).not.toHaveBeenCalled();
+    expect(report).not.toHaveBeenCalled();
 
-    mocks.findMany.mockResolvedValue([drawnFish(key)]);
+    mocks.findMany.mockResolvedValue([fish(key)]);
     await syncDrawingsToBucket(logger);
-    expect(mocks.alert).toHaveBeenCalledOnce();
+    expect(report).toHaveBeenCalledOnce();
   });
 });

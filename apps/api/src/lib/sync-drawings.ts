@@ -4,11 +4,10 @@ import { prisma } from '@aquarium/database';
 import { reportServerError } from './error-alerts.js';
 import { drawingBucket, readTextureFromDisk, TEXTURE_KEY_PATTERN } from './texture-storage.js';
 
-const SYNC_INTERVAL_MS = 24 * 60 * 60 * 1000;
+/** Some drawings were lost before there was a second copy. Only a new loss is worth an alert. */
+const COPIES_SINCE = new Date('2026-12-23T06:00:00Z');
 
-// Until 12 October 2026 the server had no permanent disk, and each deploy erased
-// the drawings. Those are known to be lost, so they are logged without an alert.
-const PERMANENT_DISK_SINCE = new Date('2026-10-12T17:30:00Z');
+const SYNC_INTERVAL_MS = 24 * 60 * 60 * 1000;
 
 /**
  * Copy every drawing that is on the disk but not in the bucket yet: drawings
@@ -20,12 +19,12 @@ export async function syncDrawingsToBucket(log: FastifyBaseLogger) {
 
   const fish = await prisma.fish.findMany({
     where: { paintKey: { not: null } },
-    select: { id: true, createdAt: true, paintKey: true },
+    select: { id: true, paintKey: true, createdAt: true },
   });
 
   const result = { total: 0, copied: 0, missing: 0, failed: 0 };
 
-  for (const { id, createdAt, paintKey } of fish) {
+  for (const { id, paintKey, createdAt } of fish) {
     if (!paintKey || !TEXTURE_KEY_PATTERN.test(paintKey)) continue;
     result.total += 1;
 
@@ -50,7 +49,7 @@ export async function syncDrawingsToBucket(log: FastifyBaseLogger) {
           { fishId: id, createdAt, paintKey },
           'Fish texture is missing from both the disk and the bucket',
         );
-        if (createdAt >= PERMANENT_DISK_SINCE) {
+        if (createdAt >= COPIES_SINCE) {
           reportServerError(
             new Error('A drawing is missing from the disk and the bucket'),
             'drawing copies',
