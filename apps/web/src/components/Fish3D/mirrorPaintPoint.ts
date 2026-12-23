@@ -1,4 +1,4 @@
-import type { Fish3DModel } from './createFish3DModel';
+import type { Fish3DModel } from './fish3DModel';
 
 export type PaintPoint = {
   x: number;

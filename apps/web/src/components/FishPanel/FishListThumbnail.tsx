@@ -1,11 +1,7 @@
 import { useEffect, useState } from 'react';
 import * as THREE from 'three';
 
-import type { FishSpecies } from '../Fish3D/Fish3DPreview';
-import { createFish3DModel } from '../Fish3D/createFish3DModel';
-import { createAngelfish3DModel } from '../Fish3D/createAngelfish3DModel';
-import { createGuppy3DModel } from '../Fish3D/createGuppy3DModel';
-import { createFinny3DModel } from '../Fish3D/createFinny3DModel';
+import { createFishModel, type FishSpecies } from '../Fish3D/createFishModel';
 
 type Props = {
   species: FishSpecies;
@@ -35,19 +31,9 @@ function renderThumbnail({ species, bodyColor, finColor, paintImage, size }: Pro
     renderer.toneMappingExposure = 1.1;
   }
 
-  const model =
-    species === 'finny'
-      ? createFinny3DModel(bodyColor)
-      : species === 'angelfish'
-        ? createAngelfish3DModel()
-        : species === 'guppy'
-          ? createGuppy3DModel()
-          : createFish3DModel();
+  const { fish: model } = createFishModel(species, bodyColor, finColor, paintImage);
 
   try {
-    model.setBodyColor(bodyColor);
-    model.setFinColor(finColor);
-    if (paintImage) model.setPaintImage(paintImage);
     model.group.scale.setScalar(size ?? 1);
 
     const scene = new THREE.Scene();

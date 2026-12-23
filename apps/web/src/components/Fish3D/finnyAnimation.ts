@@ -1,8 +1,7 @@
-import type { Fish3DModel } from './createFish3DModel';
-import { animateFinny3DModel } from './createFinny3DModel';
+import { animateFinny3DModel, type FinnyModel } from './createFinny3DModel';
 
 /** Per-instance animation controller: usable in previews, aquarium and TV scenes. */
-export function createFinnyAnimationController(fish: Fish3DModel) {
+export function createFinnyAnimationController(fish: FinnyModel) {
   const baseY = fish.group.position.y;
   const baseZ = fish.group.rotation.z;
   let reactionStart = -Infinity;

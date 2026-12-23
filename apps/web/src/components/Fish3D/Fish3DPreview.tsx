@@ -5,15 +5,9 @@ import * as THREE from 'three';
 import { Icon } from '../ui/Icon';
 import './Fish3DPreview.css';
 
-import { createFish3DModel, type Fish3DModel } from './createFish3DModel';
-
-import { createAngelfish3DModel } from './createAngelfish3DModel';
-import { createGuppy3DModel } from './createGuppy3DModel';
-import { createFinny3DModel } from './createFinny3DModel';
-import { createFinnyAnimationController } from './finnyAnimation';
+import { createFishModel, type FishSpecies } from './createFishModel';
+import type { Fish3DModel } from './fish3DModel';
 import { mirrorPaintPoint, type PaintPoint } from './mirrorPaintPoint';
-
-export type FishSpecies = 'classic' | 'angelfish' | 'guppy' | 'finny';
 
 type Fish3DPreviewProps = {
   bodyColor: string;
@@ -227,31 +221,18 @@ export function Fish3DPreview({
     /*
      * Fish
      */
-    const fish: Fish3DModel =
-      selectedSpecies === 'finny'
-        ? createFinny3DModel(bodyColor)
-        : selectedSpecies === 'angelfish'
-          ? createAngelfish3DModel()
-          : selectedSpecies === 'guppy'
-            ? createGuppy3DModel()
-            : createFish3DModel();
-
-    const finnyAnimation =
-      selectedSpecies === 'finny' ? createFinnyAnimationController(fish) : null;
+    const { fish, finny: finnyAnimation } = createFishModel(
+      selectedSpecies,
+      bodyColor,
+      finColor,
+      paintImage,
+    );
     // Play one short welcome reaction when Finny is selected.
     finnyAnimation?.celebrate(0.8);
 
     fishRef.current = fish;
 
-    fish.setBodyColor(bodyColor);
-
-    fish.setFinColor(finColor);
-
     fish.group.scale.setScalar(size);
-
-    if (paintImage) {
-      fish.setPaintImage(paintImage);
-    }
 
     scene.add(fish.group);
 
@@ -574,7 +555,7 @@ export function Fish3DPreview({
 
         painting = true;
 
-        fish.paintLayer.visible = true;
+        fish.showPaint();
 
         previousPaintPoint = point;
 
@@ -705,18 +686,22 @@ export function Fish3DPreview({
      * Animation
      */
     let animationFrame = 0;
+    let lastSeconds: number | null = null;
+    let phase = 0;
+    let effort = 0.8;
 
     const animate = (time: number) => {
       const seconds = time * 0.001;
+      const delta = lastSeconds === null ? 0 : Math.min(seconds - lastSeconds, 0.1);
+      lastSeconds = seconds;
 
-      if (selectedSpecies === 'finny') {
-        finnyAnimation?.update(seconds);
+      if (finnyAnimation) {
+        finnyAnimation.update(seconds);
       } else {
-        fish.tail.rotation.y =
-          Math.sin(seconds * (selectedSpecies === 'guppy' ? 4.2 : 5)) *
-          (selectedSpecies === 'guppy' ? 0.22 : 0.28);
-        fish.leftFin.rotation.z = -Math.PI / 2.5 + Math.sin(seconds * 3.5) * 0.08;
-        fish.rightFin.rotation.z = -Math.PI / 2.5 - Math.sin(seconds * 3.5) * 0.08;
+        // The fish holds still for the brush, which paints exactly where it touches.
+        effort += ((modeRef.current === 'paint' ? 0 : 0.8) - effort) * (1 - Math.exp(-5 * delta));
+        phase += delta * 5.5;
+        fish.swim({ phase, effort, curl: 0, finPhase: seconds * 3.2 });
       }
 
       renderer.render(scene, camera);

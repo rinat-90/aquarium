@@ -1,10 +1,17 @@
 import * as THREE from 'three';
-import type { Fish3DModel } from './createFish3DModel';
+import type { Fish3DModel } from './fish3DModel';
 
-const finnyBlinkParts = new WeakMap<Fish3DModel, Array<{ mesh: THREE.Mesh; baseY: number }>>();
+/** Finny is a cartoon with separate moving parts, unlike the realistic fish. */
+export type FinnyModel = Fish3DModel & {
+  tail: THREE.Mesh;
+  leftFin: THREE.Mesh;
+  rightFin: THREE.Mesh;
+};
+
+const finnyBlinkParts = new WeakMap<FinnyModel, Array<{ mesh: THREE.Mesh; baseY: number }>>();
 
 /** Animate only Finny's eye meshes; no per-frame allocations or React updates. */
-export function animateFinny3DModel(fish: Fish3DModel, seconds: number): void {
+export function animateFinny3DModel(fish: FinnyModel, seconds: number): void {
   const parts = finnyBlinkParts.get(fish);
   if (!parts) return;
   // One quick blink every ~4.7 seconds; first blink after 2.8 seconds.
@@ -125,7 +132,7 @@ function getBodyPicture(color: string): HTMLCanvasElement {
 }
 
 /** Finny mascot v7. Forward is +X; the camera initially sees the +Z side. */
-export function createFinny3DModel(bodyColor = '#ff941b'): Fish3DModel {
+export function createFinny3DModel(bodyColor = '#ff941b'): FinnyModel {
   const group = new THREE.Group();
   const geometries: THREE.BufferGeometry[] = [];
   const materials: THREE.Material[] = [];
@@ -371,12 +378,18 @@ export function createFinny3DModel(bodyColor = '#ff941b'): Fish3DModel {
     };
     source.src = image;
   };
-  const model: Fish3DModel = {
+  const model: FinnyModel = {
     group,
     body,
     paintCanvas,
     paintTexture,
-    paintLayer,
+    showPaint: () => {
+      paintLayer.visible = true;
+    },
+    swim: ({ phase, effort }) => {
+      // A small angle, so the tail never turns edge-on.
+      tail.rotation.y = Math.sin(phase) * (0.1 + 0.08 * Math.min(1, effort));
+    },
     mirrorPaint: 'horizontal',
     tail,
     leftFin,
