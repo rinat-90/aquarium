@@ -37,7 +37,7 @@ function renderThumbnail({ species, bodyColor, finColor, paintImage, size }: Pro
 
   const model =
     species === 'finny'
-      ? createFinny3DModel()
+      ? createFinny3DModel(bodyColor)
       : species === 'angelfish'
         ? createAngelfish3DModel()
         : species === 'guppy'

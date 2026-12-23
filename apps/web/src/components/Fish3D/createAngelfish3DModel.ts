@@ -195,6 +195,9 @@ export function createAngelfish3DModel(): Fish3DModel {
     },
   ];
 
+  // The tail swings around the point where it joins the body.
+  const tailRoot = -1.1;
+
   const rings = 64;
   const ringSegments = 48;
 
@@ -241,6 +244,19 @@ export function createAngelfish3DModel(): Fish3DModel {
       bodyIndices.push(a, b, a + 1);
 
       bodyIndices.push(b, b + 1, a + 1);
+    }
+  }
+
+  // Close both ends, so no hole shows at the mouth or behind the tail.
+  for (const ring of [0, rings]) {
+    const first = ring * (ringSegments + 1);
+    const tip = bodyVertices.length / 3;
+    const { x, y } = centerCurve.getPoint(ring / rings);
+    bodyVertices.push(x + (ring === 0 ? -0.02 : 0.02), y, 0);
+    bodyUVs.push(ring / rings, 0.5);
+    for (let j = 0; j < ringSegments; j++) {
+      if (ring === 0) bodyIndices.push(tip, first + j, first + j + 1);
+      else bodyIndices.push(tip, first + j + 1, first + j);
     }
   }
 
@@ -370,15 +386,11 @@ export function createAngelfish3DModel(): Fish3DModel {
   // Fin ray helper
   // --------------------------------------------------
 
-  const finRayGeometries: THREE.BufferGeometry[] = [];
-
-  const addFinRay = (points: THREE.Vector3[], radius = 0.007) => {
-    const curve = new THREE.CatmullRomCurve3(points);
-
-    finRayGeometries.push(new THREE.TubeGeometry(curve, 16, radius, 5, false));
-  };
+  const bodyFinRays: THREE.BufferGeometry[] = [];
+  const tailFinRays: THREE.BufferGeometry[] = [];
 
   const addFinRays = (
+    rays: THREE.BufferGeometry[],
     rootCurve: THREE.CatmullRomCurve3,
     edgeCurve: THREE.CatmullRomCurve3,
     count: number,
@@ -397,7 +409,9 @@ export function createAngelfish3DModel(): Fish3DModel {
 
       outer.z += Math.sin(0.94 * Math.PI) * Math.sin(t * Math.PI) * 0.045 + 0.012;
 
-      addFinRay([root, middle, outer]);
+      const curve = new THREE.CatmullRomCurve3([root, middle, outer]);
+
+      rays.push(new THREE.TubeGeometry(curve, 16, 0.007, 5, false));
     }
   };
 
@@ -426,7 +440,7 @@ export function createAngelfish3DModel(): Fish3DModel {
 
   group.add(dorsalFin);
 
-  addFinRays(dorsal.rootCurve, dorsal.edgeCurve, 12);
+  addFinRays(bodyFinRays, dorsal.rootCurve, dorsal.edgeCurve, 12);
 
   // --------------------------------------------------
   // Anal fin
@@ -453,7 +467,7 @@ export function createAngelfish3DModel(): Fish3DModel {
 
   group.add(analFin);
 
-  addFinRays(anal.rootCurve, anal.edgeCurve, 12);
+  addFinRays(bodyFinRays, anal.rootCurve, anal.edgeCurve, 12);
 
   // --------------------------------------------------
   // Tail
@@ -478,29 +492,29 @@ export function createAngelfish3DModel(): Fish3DModel {
     8,
   );
 
+  tailData.geometry.translate(-tailRoot, 0, 0);
   const tail = new THREE.Mesh(tailData.geometry, finMaterial);
+  tail.position.x = tailRoot;
 
   group.add(tail);
 
-  addFinRays(tailData.rootCurve, tailData.edgeCurve, 9);
+  addFinRays(tailFinRays, tailData.rootCurve, tailData.edgeCurve, 9);
 
-  // Merge static decorative fin rays into one draw call.
-  // Keep the tail and pectoral fin meshes separate for animation.
-  if (finRayGeometries.length > 0) {
-    const mergedGeometry = mergeGeometries(finRayGeometries, false);
+  // One draw call for the rays of the still fins, and one that swings with the tail.
+  const mergeRays = (rays: THREE.BufferGeometry[], name: string) => {
+    const merged = mergeGeometries(rays, false);
+    rays.forEach((geometry) => geometry.dispose());
+    if (!merged) throw new Error('Failed to merge angelfish fin rays');
+    const mesh = new THREE.Mesh(trackGeometry(merged), finRayMaterial);
+    mesh.name = name;
+    return mesh;
+  };
 
-    if (!mergedGeometry) {
-      finRayGeometries.forEach((geometry) => geometry.dispose());
-      throw new Error('Failed to merge angelfish fin rays');
-    }
+  group.add(mergeRays(bodyFinRays, 'angelfish-merged-fin-rays'));
 
-    trackGeometry(mergedGeometry);
-    const mergedFinRays = new THREE.Mesh(mergedGeometry, finRayMaterial);
-    mergedFinRays.name = 'angelfish-merged-fin-rays';
-    group.add(mergedFinRays);
-
-    finRayGeometries.forEach((geometry) => geometry.dispose());
-  }
+  const tailRays = mergeRays(tailFinRays, 'angelfish-merged-tail-rays');
+  tailRays.geometry.translate(-tailRoot, 0, 0);
+  tail.add(tailRays);
 
   // --------------------------------------------------
   // Pectoral fins
@@ -687,6 +701,7 @@ export function createAngelfish3DModel(): Fish3DModel {
     body,
     paintCanvas,
     paintTexture,
+    mirrorPaint: 'vertical',
     tail,
     leftFin,
     rightFin,

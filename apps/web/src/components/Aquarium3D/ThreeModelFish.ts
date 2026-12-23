@@ -29,7 +29,7 @@ export function createThreeModelFish(
 ): ThreeModelFish {
   const model =
     species === 'finny'
-      ? createFinny3DModel()
+      ? createFinny3DModel(bodyColor)
       : species === 'angelfish'
         ? createAngelfish3DModel()
         : species === 'guppy'

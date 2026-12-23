@@ -15,8 +15,117 @@ export function animateFinny3DModel(fish: Fish3DModel, seconds: number): void {
   for (const { mesh, baseY } of parts) mesh.scale.y = baseY * scale;
 }
 
+const BODY_WIDTH = 1024;
+const BODY_HEIGHT = 512;
+
+// For every pixel of the body: how far to blend towards the warm top color, the
+// navy border and the white stripe. It does not depend on the chosen color, and
+// it is most of the work, so all Finnies share it.
+let bodyBlend: Float32Array | null = null;
+
+function getBodyBlend(): Float32Array {
+  if (bodyBlend) return bodyBlend;
+  const smooth = (a: number, b: number, x: number) => {
+    const t = THREE.MathUtils.clamp((x - a) / (b - a), 0, 1);
+    return t * t * (3 - 2 * t);
+  };
+  const bands: readonly (readonly [number, number])[] = [
+    [0.02, 0.125],
+    [-0.58, 0.07],
+  ];
+  const blend = new Float32Array(BODY_WIDTH * BODY_HEIGHT * 3);
+  for (let py = 0; py < BODY_HEIGHT; py++) {
+    // Canvas top is UV v=1; sphere y=cos(theta).
+    const theta = (Math.PI * (py + 0.5)) / BODY_HEIGHT;
+    const y = Math.cos(theta);
+    const radial = Math.sin(theta);
+    // The far side mirrors the near one.
+    for (let px = 0; px < BODY_WIDTH / 2; px++) {
+      const phi = (Math.PI * 2 * (px + 0.5)) / BODY_WIDTH;
+      const sphereX = -Math.cos(phi) * radial;
+      const t = smooth(-0.85, 0.48, sphereX);
+      const x = sphereX * 0.91 + 0.085 * Math.exp(-Math.pow((sphereX - 0.48) / 0.38, 2));
+      const bodyY = y * 1.03 * (0.76 + 0.24 * t);
+      // Gentle curved stripes, behind the facial features. They never overlap.
+      const bandX = x + 0.045 * (1 - Math.abs(bodyY));
+      let outer = 0;
+      let inner = 0;
+      for (const [center, halfWidth] of bands) {
+        const distance = Math.abs(bandX - center);
+        outer = Math.max(outer, 1 - smooth(halfWidth + 0.013, halfWidth + 0.029, distance));
+        inner = Math.max(inner, 1 - smooth(halfWidth - 0.023, halfWidth - 0.006, distance));
+      }
+      for (const column of [px, BODY_WIDTH - 1 - px]) {
+        const i = (py * BODY_WIDTH + column) * 3;
+        blend[i] = smooth(-0.8, 0.9, bodyY) * 0.28;
+        blend[i + 1] = outer;
+        blend[i + 2] = inner;
+      }
+    }
+  }
+  bodyBlend = blend;
+  return blend;
+}
+
+// Colors are mixed in linear light, but a canvas holds sRGB bytes.
+let srgbBytes: Uint8Array | null = null;
+
+function getSrgbBytes(): Uint8Array {
+  if (!srgbBytes) {
+    srgbBytes = new Uint8Array(4097);
+    const color = new THREE.Color();
+    for (let i = 0; i <= 4096; i++) {
+      color.setRGB(i / 4096, 0, 0).convertLinearToSRGB();
+      srgbBytes[i] = Math.round(color.r * 255);
+    }
+  }
+  return srgbBytes;
+}
+
+// The last few body pictures, for a tank with several Finnies in one color.
+const MAX_BODY_PICTURES = 4;
+const bodyPictures = new Map<string, HTMLCanvasElement>();
+
+function getBodyPicture(color: string): HTMLCanvasElement {
+  const known = bodyPictures.get(color);
+  if (known) return known;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = BODY_WIDTH;
+  canvas.height = BODY_HEIGHT;
+  const context = canvas.getContext('2d');
+  if (!context) throw new Error('Finny body canvas unavailable');
+  const blend = getBodyBlend();
+  const bytes = getSrgbBytes();
+  const image = context.createImageData(BODY_WIDTH, BODY_HEIGHT);
+  const base = new THREE.Color('#e96c21').lerp(new THREE.Color(color), 0.77).toArray();
+  const warm = new THREE.Color('#ffc24b').toArray();
+  const border = new THREE.Color('#183854').toArray();
+  const stripe = new THREE.Color('#fff9ed').toArray();
+  for (let i = 0; i < BODY_WIDTH * BODY_HEIGHT; i++) {
+    const light = blend[i * 3];
+    const outer = blend[i * 3 + 1];
+    const inner = blend[i * 3 + 2];
+    for (let channel = 0; channel < 3; channel++) {
+      let value = base[channel] + (warm[channel] - base[channel]) * light;
+      value += (border[channel] - value) * outer;
+      value += (stripe[channel] - value) * inner;
+      image.data[i * 4 + channel] = bytes[Math.round(value * 4096)];
+    }
+    image.data[i * 4 + 3] = 255;
+  }
+  context.putImageData(image, 0, 0);
+
+  bodyPictures.set(color, canvas);
+  if (bodyPictures.size > MAX_BODY_PICTURES) {
+    const oldest = bodyPictures.keys().next().value;
+    if (oldest !== undefined) bodyPictures.delete(oldest);
+  }
+  return canvas;
+}
+
 /** Finny mascot v7. Forward is +X; the camera initially sees the +Z side. */
-export function createFinny3DModel(): Fish3DModel {
+export function createFinny3DModel(bodyColor = '#ff941b'): Fish3DModel {
   const group = new THREE.Group();
   const geometries: THREE.BufferGeometry[] = [];
   const materials: THREE.Material[] = [];
@@ -64,60 +173,12 @@ export function createFinny3DModel(): Fish3DModel {
   bodyCanvas.height = 512;
   const bodyContext = bodyCanvas.getContext('2d');
   if (!bodyContext) throw new Error('Finny body canvas unavailable');
-  const smooth = (a: number, b: number, x: number) => {
-    const t = THREE.MathUtils.clamp((x - a) / (b - a), 0, 1);
-    return t * t * (3 - 2 * t);
-  };
+  let drawnColor = '';
   const redrawBody = (color: string) => {
-    const image = bodyContext.createImageData(1024, 512);
-    const base = new THREE.Color(color);
-    const warm = new THREE.Color('#ffc24b');
-    const shade = new THREE.Color('#e96c21');
-    const whiteBand = new THREE.Color('#fff9ed');
-    const border = new THREE.Color('#183854');
-    const result = new THREE.Color();
-    const srgb = new THREE.Color();
-    const bands: readonly (readonly [number, number])[] = [
-      [0.02, 0.125],
-      [-0.58, 0.07],
-    ];
-    for (let py = 0; py < 512; py++) {
-      // Canvas top is UV v=1; sphere y=cos(theta).
-      const theta = (Math.PI * (py + 0.5)) / 512;
-      const y = Math.cos(theta);
-      const radial = Math.sin(theta);
-      for (let px = 0; px < 1024; px++) {
-        const phi = (Math.PI * 2 * (px + 0.5)) / 1024;
-        const sphereX = -Math.cos(phi) * radial;
-        const t = smooth(-0.85, 0.48, sphereX);
-        const x = sphereX * 0.91 + 0.085 * Math.exp(-Math.pow((sphereX - 0.48) / 0.38, 2));
-        const bodyY = y * 1.03 * (0.76 + 0.24 * t);
-        const lighting = smooth(-0.8, 0.9, bodyY);
-        result
-          .copy(shade)
-          .lerp(base, 0.77)
-          .lerp(warm, lighting * 0.28);
-        // Gentle curved stripes, behind the facial features.
-        const bandX = x + 0.045 * (1 - Math.abs(bodyY));
-        for (const [center, halfWidth] of bands) {
-          const distance = Math.abs(bandX - center);
-          const outer = 1 - smooth(halfWidth + 0.013, halfWidth + 0.029, distance);
-          const inner = 1 - smooth(halfWidth - 0.023, halfWidth - 0.006, distance);
-          result.lerp(border, outer);
-          result.lerp(whiteBand, inner);
-        }
-        const i = (py * 1024 + px) * 4;
-        // THREE.Color channels are linear; ImageData expects sRGB bytes.
-        srgb.copy(result).convertLinearToSRGB();
-        image.data[i] = Math.round(srgb.r * 255);
-        image.data[i + 1] = Math.round(srgb.g * 255);
-        image.data[i + 2] = Math.round(srgb.b * 255);
-        image.data[i + 3] = 255;
-      }
-    }
-    bodyContext.putImageData(image, 0, 0);
+    drawnColor = color;
+    bodyContext.drawImage(getBodyPicture(color), 0, 0);
   };
-  redrawBody('#ff941b');
+  redrawBody(bodyColor);
   const bodyTexture = tex(new THREE.CanvasTexture(bodyCanvas));
   bodyTexture.colorSpace = THREE.SRGBColorSpace;
   const bodyMaterial = mat(new THREE.MeshStandardMaterial({ map: bodyTexture, roughness: 0.46 }));
@@ -315,12 +376,15 @@ export function createFinny3DModel(): Fish3DModel {
     body,
     paintCanvas,
     paintTexture,
+    mirrorPaint: 'horizontal',
     tail,
     leftFin,
     rightFin,
     setBodyColor: (color: string) => {
-      redrawBody(color);
-      bodyTexture.needsUpdate = true;
+      if (color !== drawnColor) {
+        redrawBody(color);
+        bodyTexture.needsUpdate = true;
+      }
       orangeDetail.color.set(color);
     },
     setFinColor: (color: string) => finColorMaterial.color.set(color),

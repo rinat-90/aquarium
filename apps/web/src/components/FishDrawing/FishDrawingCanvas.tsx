@@ -9,6 +9,7 @@ import {
 import { FISH_NAME_MAX_LENGTH } from '../../lib/fish-name';
 import './FishDrawingCanvas.css';
 
+import { GUPPY_BODY_COLOR } from '../Fish3D/createGuppy3DModel';
 import { Fish3DPreview } from '../Fish3D/Fish3DPreview';
 
 export type FishCreation =
@@ -104,7 +105,8 @@ export function FishDrawingCanvas({
 
   const [canUndo, setCanUndo] = useState(false);
 
-  const [bodyColor, setBodyColor] = useState('#ff8a3d');
+  // Null until the person picks a color, so each fish starts in its own.
+  const [chosenBodyColor, setBodyColor] = useState<string | null>(null);
 
   const [finColor, setFinColor] = useState('#ffb347');
 
@@ -113,6 +115,8 @@ export function FishDrawingCanvas({
   type FishSpecies = 'basic' | 'angelfish' | 'guppy' | 'finny';
 
   const [fishSpecies, setFishSpecies] = useState<FishSpecies>('basic');
+
+  const bodyColor = chosenBodyColor ?? (fishSpecies === 'guppy' ? GUPPY_BODY_COLOR : '#ff8a3d');
 
   const [fishName, setFishName] = useState('');
 

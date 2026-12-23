@@ -2,6 +2,9 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Fish3DModel } from './createFish3DModel';
 
+/** The body color a guppy has until the person picks another one. */
+export const GUPPY_BODY_COLOR = '#0aa5ee';
+
 export function createGuppy3DModel(): Fish3DModel {
   const group = new THREE.Group();
   const geometries: THREE.BufferGeometry[] = [];
@@ -48,7 +51,7 @@ export function createGuppy3DModel(): Fish3DModel {
       color: '#ffffff',
       roughness: 0.34,
       metalness: 0.08,
-      emissive: '#063a65',
+      emissive: GUPPY_BODY_COLOR,
       emissiveIntensity: 0.09,
     }),
   );
@@ -103,23 +106,25 @@ export function createGuppy3DModel(): Fish3DModel {
   group.add(paintBody);
 
   // Painted-on scales and patches follow the body UVs, including in 3D.
-  const redrawBody = () => {
+  const redrawBody = (color: string) => {
+    const tone = (target: string, amount: number) =>
+      `#${new THREE.Color(color).lerp(new THREE.Color(target), amount).getHexString()}`;
     const w = bodyCanvas.width,
       h = bodyCanvas.height;
     bodyCtx.clearRect(0, 0, w, h);
     const bodyGradient = bodyCtx.createLinearGradient(0, 0, 0, h);
-    bodyGradient.addColorStop(0, '#0879e9');
-    bodyGradient.addColorStop(0.34, '#05bbff');
-    bodyGradient.addColorStop(0.53, '#00a7ed');
-    bodyGradient.addColorStop(0.72, '#46dbe2');
-    bodyGradient.addColorStop(1, '#d1faff');
+    bodyGradient.addColorStop(0, tone('#06154a', 0.5));
+    bodyGradient.addColorStop(0.34, tone('#ffffff', 0.08));
+    bodyGradient.addColorStop(0.53, color);
+    bodyGradient.addColorStop(0.72, tone('#ffffff', 0.3));
+    bodyGradient.addColorStop(1, tone('#ffffff', 0.75));
     bodyCtx.fillStyle = bodyGradient;
     bodyCtx.fillRect(0, 0, w, h);
-    // A subtle violet shoulder and golden mid-body markings.
+    // A subtle dark shoulder and golden mid-body markings.
     for (const [x, y, rx, ry, color] of [
-      [265, 225, 145, 95, 'rgba(115,60,238,0.42)'],
+      [265, 225, 145, 95, 'rgba(20,16,70,0.22)'],
       [375, 305, 175, 55, 'rgba(255,116,15,0.96)'],
-      [680, 245, 90, 65, 'rgba(0,38,145,0.56)'],
+      [680, 245, 90, 65, 'rgba(10,14,60,0.3)'],
     ] as const) {
       bodyCtx.fillStyle = color;
       bodyCtx.beginPath();
@@ -129,7 +134,7 @@ export function createGuppy3DModel(): Fish3DModel {
     for (let i = 0; i < 260; i++) {
       const x = 110 + (i % 26) * 30 + (Math.floor(i / 26) % 2) * 15;
       const y = 100 + Math.floor(i / 26) * 33;
-      bodyCtx.strokeStyle = `rgba(3,62,153,${0.08 + random(i) * 0.19})`;
+      bodyCtx.strokeStyle = `rgba(8,20,70,${0.08 + random(i) * 0.19})`;
       bodyCtx.lineWidth = 1.5;
       bodyCtx.beginPath();
       bodyCtx.ellipse(x, y, 12, 8, 0, -0.3, Math.PI * 0.9);
@@ -138,7 +143,7 @@ export function createGuppy3DModel(): Fish3DModel {
     for (let i = 0; i < 40; i++) {
       const x = 180 + random(i + 400) * 570;
       const y = 175 + random(i + 500) * 170;
-      bodyCtx.fillStyle = `rgba(4,38,119,${0.24 + random(i + 600) * 0.5})`;
+      bodyCtx.fillStyle = `rgba(6,18,66,${0.24 + random(i + 600) * 0.5})`;
       bodyCtx.beginPath();
       bodyCtx.ellipse(
         x,
@@ -153,7 +158,7 @@ export function createGuppy3DModel(): Fish3DModel {
     }
     bodyTexture.needsUpdate = true;
   };
-  redrawBody();
+  redrawBody(GUPPY_BODY_COLOR);
 
   // Fin texture uses UV coordinates: u runs root-to-edge and v runs top-to-bottom.
   const finCanvas = document.createElement('canvas');
@@ -425,10 +430,8 @@ export function createGuppy3DModel(): Fish3DModel {
   group.add(mouth);
 
   const setBodyColor = (color: string) => {
-    // Tint without destroying the saturated body texture.
-    const tint = new THREE.Color(color);
-    bodyMaterial.color.copy(new THREE.Color('#ffffff').lerp(tint, 0.22));
-    bodyMaterial.emissive.set('#063a65');
+    bodyMaterial.emissive.set(color);
+    redrawBody(color);
   };
   const setFinColor = (color: string) => {
     finMaterial.color.set(color);
@@ -470,6 +473,7 @@ export function createGuppy3DModel(): Fish3DModel {
     body,
     paintCanvas,
     paintTexture,
+    mirrorPaint: 'horizontal',
     tail,
     leftFin,
     rightFin,

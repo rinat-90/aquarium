@@ -11,6 +11,7 @@ import { createAngelfish3DModel } from './createAngelfish3DModel';
 import { createGuppy3DModel } from './createGuppy3DModel';
 import { createFinny3DModel } from './createFinny3DModel';
 import { createFinnyAnimationController } from './finnyAnimation';
+import { mirrorPaintPoint, type PaintPoint } from './mirrorPaintPoint';
 
 export type FishSpecies = 'classic' | 'angelfish' | 'guppy' | 'finny';
 
@@ -26,12 +27,6 @@ type Fish3DPreviewProps = {
 };
 
 type InteractionMode = 'paint' | 'rotate';
-
-type PaintPoint = {
-  x: number;
-  y: number;
-  u: number;
-};
 
 const PAINT_COLORS = [
   '#ff2d8d',
@@ -100,6 +95,8 @@ export function Fish3DPreview({
 
   const eraserRef = useRef(false);
 
+  const bothSidesRef = useRef(true);
+
   const onPaintChangeRef = useRef(onPaintChange);
 
   useEffect(() => {
@@ -111,6 +108,9 @@ export function Fish3DPreview({
   const [brushSize, setBrushSize] = useState(22);
 
   const [eraser, setEraser] = useState(false);
+
+  // A fish painted on one side only looks blank as soon as it turns around.
+  const [bothSides, setBothSides] = useState(true);
 
   /*
    * Painting commands are created
@@ -145,6 +145,10 @@ export function Fish3DPreview({
   useEffect(() => {
     eraserRef.current = eraser;
   }, [eraser]);
+
+  useEffect(() => {
+    bothSidesRef.current = bothSides;
+  }, [bothSides]);
 
   /*
    * Update fish colors without
@@ -225,7 +229,7 @@ export function Fish3DPreview({
      */
     const fish: Fish3DModel =
       selectedSpecies === 'finny'
-        ? createFinny3DModel()
+        ? createFinny3DModel(bodyColor)
         : selectedSpecies === 'angelfish'
           ? createAngelfish3DModel()
           : selectedSpecies === 'guppy'
@@ -456,6 +460,14 @@ export function Fish3DPreview({
     };
 
     /*
+     * The same spot on this side, and on the other one when both are painted.
+     */
+    const paintedSides = (point: PaintPoint) =>
+      bothSidesRef.current
+        ? [point, mirrorPaintPoint(point, fish.mirrorPaint, fish.paintCanvas)]
+        : [point];
+
+    /*
      * Paint one round point.
      */
     const paintPoint = (point: PaintPoint) => {
@@ -463,11 +475,13 @@ export function Fish3DPreview({
 
       configureBrush('fill');
 
-      paintContext.beginPath();
+      for (const { x, y } of paintedSides(point)) {
+        paintContext.beginPath();
 
-      paintContext.arc(point.x, point.y, brushSizeRef.current / 2, 0, Math.PI * 2);
+        paintContext.arc(x, y, brushSizeRef.current / 2, 0, Math.PI * 2);
 
-      paintContext.fill();
+        paintContext.fill();
+      }
 
       paintContext.restore();
 
@@ -501,13 +515,17 @@ export function Fish3DPreview({
 
       paintContext.lineJoin = 'round';
 
-      paintContext.beginPath();
+      const ends = paintedSides(to);
 
-      paintContext.moveTo(from.x, from.y);
+      paintedSides(from).forEach((start, side) => {
+        paintContext.beginPath();
 
-      paintContext.lineTo(to.x, to.y);
+        paintContext.moveTo(start.x, start.y);
 
-      paintContext.stroke();
+        paintContext.lineTo(ends[side].x, ends[side].y);
+
+        paintContext.stroke();
+      });
 
       paintContext.restore();
 
@@ -815,6 +833,14 @@ export function Fish3DPreview({
               onClick={() => setEraser((current) => !current)}
             >
               Eraser
+            </button>
+            <button
+              type="button"
+              className={`fish-3d-preview__tool ${bothSides ? 'is-active' : ''}`}
+              aria-pressed={bothSides}
+              onClick={() => setBothSides((current) => !current)}
+            >
+              Both sides
             </button>
             <button
               type="button"

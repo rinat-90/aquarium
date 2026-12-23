@@ -45,10 +45,10 @@ export function FishSprite({ fish, style }: Props) {
   if (fish.species === 'drawn') return <DrawnFish fish={fish} style={style} />;
 
   const base = `/fish-sprites/${fish.species}`;
-  // A guppy keeps its own pattern.
+  // A guppy's tail keeps its own pattern.
   const parts =
     fish.species === 'guppy'
-      ? []
+      ? ([['body', fish.bodyColor]] as const)
       : ([
           ['body', fish.bodyColor],
           ['fins', fish.finColor],
