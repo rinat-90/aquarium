@@ -119,7 +119,7 @@ export function createSkinMaterial(swim: SwimUniforms, uniforms: SkinUniforms) {
       vec4 skin = texture2D(uSkin, vSkin);
       vec4 painted = texture2D(uPaint, vPaint);
       vec3 skinColor = mix(diffuseColor.rgb, uAccent, skin.a);
-      skinColor = mix(skinColor, mix(skinColor, vec3(1.0, 0.96, 0.88), 0.8), skin.g) * skin.r;
+      skinColor = mix(skinColor, vec3(1.0, 0.96, 0.88), skin.g) * skin.r;
       diffuseColor.rgb = mix(skinColor, painted.rgb * mix(1.0, skin.r, 0.4), painted.a);`,
     normal: /* glsl */ `
       if (uSurfaceDetail > 0.0) {
@@ -162,9 +162,13 @@ export function createFinMaterial(swim: SwimUniforms, uniforms: FinUniforms) {
     vertexHead: /* glsl */ `
       // How freely this point waves, where a paired fin is hinged (x, z), and its side.
       attribute vec4 aFin;
-      varying vec2 vFin;`,
+      // How much body color it takes, and how black its outer edge and its two sides are.
+      attribute vec3 aFinLook;
+      varying vec2 vFin;
+      varying vec3 vFinLook;`,
     vertexMove: /* glsl */ `
       vFin = uv;
+      vFinLook = aFinLook;
       if (aFin.w != 0.0) {
         float open = aFin.w * (0.42 + 0.3 * sin(uSwim.w + aFin.w * 0.5));
         vec2 arm = transformed.xz - aFin.yz;
@@ -178,15 +182,19 @@ export function createFinMaterial(swim: SwimUniforms, uniforms: FinUniforms) {
       }`,
     fragmentHead: /* glsl */ `
       varying vec2 vFin;
+      varying vec3 vFinLook;
       uniform sampler2D uFin;
       uniform vec3 uBody;
       uniform float uRootMix;`,
     color: /* glsl */ `
       // Red darkens the rays and spots, green is how solid the skin is.
       vec4 fin = texture2D(uFin, vFin);
+      float black = max(vFinLook.y * smoothstep(0.74, 0.86, vFin.y),
+        vFinLook.z * smoothstep(0.36, 0.42, abs(vFin.x - 0.5)));
       diffuseColor.rgb = mix(diffuseColor.rgb, uBody,
-        uRootMix * (1.0 - smoothstep(0.0, 0.55, vFin.y))) * fin.r;
-      diffuseColor.a = fin.g;`,
+        max(vFinLook.x, uRootMix * (1.0 - smoothstep(0.0, 0.55, vFin.y)))) * fin.r;
+      diffuseColor.rgb *= 1.0 - 0.94 * black;
+      diffuseColor.a = min(1.0, fin.g * (1.0 + 0.4 * black));`,
     light: /* glsl */ `
       outgoingLight += diffuseColor.rgb * (1.0 - fin.g) * 0.5;`,
   });

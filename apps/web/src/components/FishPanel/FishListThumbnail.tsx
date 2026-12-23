@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import * as THREE from 'three';
 
-import { createFishModel, type FishSpecies } from '../Fish3D/createFishModel';
+import type { FishSpeciesId } from '../../config/fishSpecies';
+import { createFishModel } from '../Fish3D/createFishModel';
 
 type Props = {
-  species: FishSpecies;
+  species: FishSpeciesId;
   bodyColor: string;
   finColor: string;
   paintImage?: string;

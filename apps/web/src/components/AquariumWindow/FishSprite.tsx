@@ -1,6 +1,7 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { fishApi, type ApiFish } from '../../lib/aquarium-api';
 import { loadFishTexture } from '../../lib/fishTextures';
+import './FishSprite.css';
 
 const VALID_COLOR = /^#[\da-fA-F]{6}$/;
 
@@ -40,14 +41,14 @@ function DrawnFish({ fish, style }: Props) {
   );
 }
 
-/** A still fish, facing right: the person's own drawing, or a 3D fish in its colors. */
-export function FishSprite({ fish, style }: Props) {
-  if (fish.species === 'drawn') return <DrawnFish fish={fish} style={style} />;
+type ModelProps = Pick<ApiFish, 'species' | 'bodyColor' | 'finColor'> & { style?: CSSProperties };
 
-  const base = `/fish-sprites/${fish.species}`;
+/** A still picture of a 3D fish in the given colors, facing right. */
+export function ModelSprite({ species, bodyColor, finColor, style }: ModelProps) {
+  const base = `/fish-sprites/${species}`;
   const parts = [
-    ['body', fish.bodyColor],
-    ['fins', fish.finColor],
+    ['body', bodyColor],
+    ['fins', finColor],
   ] as const;
 
   return (
@@ -68,5 +69,18 @@ export function FishSprite({ fish, style }: Props) {
         );
       })}
     </span>
+  );
+}
+
+/** A still fish, facing right: the person's own drawing, or a 3D fish in its colors. */
+export function FishSprite({ fish, style }: Props) {
+  if (fish.species === 'drawn') return <DrawnFish fish={fish} style={style} />;
+  return (
+    <ModelSprite
+      species={fish.species}
+      bodyColor={fish.bodyColor}
+      finColor={fish.finColor}
+      style={style}
+    />
   );
 }

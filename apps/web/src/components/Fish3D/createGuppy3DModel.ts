@@ -1,8 +1,5 @@
 import { createRealisticFish, type FishKind } from './realistic/createRealisticFish';
 
-/** The body color a guppy has until the person picks another one. */
-export const GUPPY_BODY_COLOR = '#0aa5ee';
-
 /** A male guppy: slim body, colored flank, and a wide spotted tail. Forward is +X. */
 const GUPPY: FishKind = {
   body: {

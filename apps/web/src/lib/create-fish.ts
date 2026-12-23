@@ -25,16 +25,7 @@ export async function createFish(
   try {
     const created = await fishApi.create({
       name: fishName(creation.name, existingFishCount),
-      species:
-        creation.type === 'drawn'
-          ? 'drawn'
-          : creation.model === 'angelfish'
-            ? 'angelfish'
-            : creation.model === 'guppy'
-              ? 'guppy'
-              : creation.model === 'finny'
-                ? 'finny'
-                : 'classic',
+      species: creation.type === 'drawn' ? 'drawn' : creation.model,
 
       bodyColor: creation.type === 'drawn' ? '#4F9CF9' : creation.bodyColor,
 
