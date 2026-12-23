@@ -77,7 +77,11 @@ const TvManagerPage = lazy(() =>
   })),
 );
 
-const NativeAquariumPreview = lazy(() => import('../pages/NativeAquariumPreview/NativeAquariumPreview').then(m => ({ default: m.NativeAquariumPreview })));
+const NativeAquariumPreview = lazy(() =>
+  import('../pages/NativeAquariumPreview/NativeAquariumPreview').then((m) => ({
+    default: m.NativeAquariumPreview,
+  })),
+);
 import { ProtectedRoute } from './ProtectedRoute';
 
 // A page-specific boundary keeps a failed or slow chunk from blanking the app.

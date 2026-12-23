@@ -81,7 +81,11 @@ export function AppLayout() {
     >
       <header className="aquariums-topbar">
         <Link className="aquariums-topbar__brand" to="/aquariums" aria-label="Drawarium home">
-          <img className="aquariums-topbar__brand-logo" src="/drawarium-header.png" alt="Drawarium" />
+          <img
+            className="aquariums-topbar__brand-logo"
+            src="/drawarium-header.png"
+            alt="Drawarium"
+          />
         </Link>
         <Link className="aquariums-account" to="/profile" aria-label={`Profile: ${displayName}`}>
           <span className="aquariums-account__avatar" aria-hidden="true">

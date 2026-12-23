@@ -10,9 +10,7 @@
       "bundleIdentifier": "com.ribroff.finny",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
-        "UISupportedInterfaceOrientations": [
-          "UIInterfaceOrientationPortrait"
-        ]
+        "UISupportedInterfaceOrientations": ["UIInterfaceOrientationPortrait"]
       },
       "appleTeamId": "CT74URJQTW"
     },
@@ -22,9 +20,7 @@
     "web": {
       "favicon": "./assets/favicon.png"
     },
-    "plugins": [
-      "expo-secure-store"
-    ],
+    "plugins": ["expo-secure-store"],
     "extra": {
       "eas": {
         "projectId": "22200a7a-8358-4c9d-bd93-20f84f80355f"

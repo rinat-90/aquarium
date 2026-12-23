@@ -26,9 +26,7 @@ export function NativeDrawFishPage() {
 
   const remainingCapacity = useMemo(() => {
     const raw = Number(params.get('remainingCapacity'));
-    return Number.isFinite(raw) && raw >= 0
-      ? Math.min(raw, 30)
-      : 0;
+    return Number.isFinite(raw) && raw >= 0 ? Math.min(raw, 30) : 0;
   }, [params]);
 
   const send = (message: object) => {

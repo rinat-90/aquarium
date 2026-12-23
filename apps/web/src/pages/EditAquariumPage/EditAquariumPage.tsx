@@ -211,21 +211,28 @@ export function EditAquariumPage() {
     let active = true;
     const changed = (event: { aquariumId: string }) => {
       if (event.aquariumId !== id) return;
-      void aquariumApi.get(id).then((updated) => {
-        if (!active) return;
-        setAquarium(updated);
-        setAppearance((current) => {
-          // Preserve edits if the user has made changes since the last save.
-          if (JSON.stringify(current) !== JSON.stringify(savedAppearanceRef.current)) return current;
-          return { ...DEFAULT_AQUARIUM_CUSTOMIZATION, ...(updated.appearance ?? {}) };
-        });
-        const next = { ...DEFAULT_AQUARIUM_CUSTOMIZATION, ...(updated.appearance ?? {}) };
-        savedAppearanceRef.current = next;
-        setSavedAppearance(next);
-      }).catch((error) => console.warn('[Aquarium editor] Refresh failed', error));
+      void aquariumApi
+        .get(id)
+        .then((updated) => {
+          if (!active) return;
+          setAquarium(updated);
+          setAppearance((current) => {
+            // Preserve edits if the user has made changes since the last save.
+            if (JSON.stringify(current) !== JSON.stringify(savedAppearanceRef.current))
+              return current;
+            return { ...DEFAULT_AQUARIUM_CUSTOMIZATION, ...(updated.appearance ?? {}) };
+          });
+          const next = { ...DEFAULT_AQUARIUM_CUSTOMIZATION, ...(updated.appearance ?? {}) };
+          savedAppearanceRef.current = next;
+          setSavedAppearance(next);
+        })
+        .catch((error) => console.warn('[Aquarium editor] Refresh failed', error));
     };
     socket.on('aquarium:changed', changed);
-    return () => { active = false; socket.off('aquarium:changed', changed); };
+    return () => {
+      active = false;
+      socket.off('aquarium:changed', changed);
+    };
   }, [id]);
 
   const themeId =

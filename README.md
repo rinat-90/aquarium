@@ -9,7 +9,7 @@ Drawarium is a family aquarium filled with the fish you make. Draw one on screen
 ## What it does
 
 - **Scan:** finds the fish in a photo and removes the paper around it. White details inside the outline, such as eyes, stay.
-- **Draw:** create a fish in the browser. An iPhone app is in progress and is not in this repository yet.
+- **Draw:** create a fish in the browser. An iPhone app is in progress in `apps/mobile`.
 - **Swim:** a 3D tank in Three.js. Fish cruise, idle, turn and chase food.
 - **Share:** pair a TV with a QR code. The owner can pause or revoke each display.
 
@@ -19,6 +19,7 @@ Drawarium is a family aquarium filled with the fish you make. Draw one on screen
 | -------------------------- | ----------------------------------------------- |
 | `apps/web`                 | React, Vite, Three.js                           |
 | `apps/api`                 | Fastify, Socket.IO, Better Auth                 |
+| `apps/mobile`              | Expo, React Native (in progress)                |
 | `packages/database`        | PostgreSQL, Prisma                              |
 | `packages/aquarium-engine` | How fish move, separate from how they are drawn |
 | `packages/drawing`         | Shared drawing tools                            |

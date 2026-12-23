@@ -113,26 +113,8 @@ export function initializeSocket(httpServer: HttpServer, webOrigin: string | str
       }
 
       const cookie = socket.handshake.headers.cookie;
-
-      console.log('[Socket Auth Debug]', {
-        hasCookie: !!cookie,
-        cookieNames: cookie
-          ? cookie.split(';').map(c => c.trim().split('=')[0])
-          : [],
-        originPresent: !!socket.handshake.headers.origin,
-        transport: socket.conn.transport.name,
-      });
-
       if (!cookie) return next();
-
-      const session = await auth.api.getSession({
-        headers: new Headers({ cookie }),
-      });
-
-      console.log('[Socket Auth Debug] session', {
-        authenticated: !!session?.user?.id,
-      });
-
+      const session = await auth.api.getSession({ headers: new Headers({ cookie }) });
       if (session?.user?.id) socket.data.userId = session.user.id;
       next();
     } catch (error) {
@@ -207,12 +189,6 @@ export function initializeSocket(httpServer: HttpServer, webOrigin: string | str
           where: { id: aquariumId, ownerId: session.ownerId },
           select: { id: true },
         });
-        console.log('[Socket Join Debug]', {
-          authenticated: !!socket.data.userId,
-          aquariumFoundForOwner: !!aquarium,
-          connected: socket.connected,
-        });
-
         if (!aquarium || !socket.connected) return acknowledge?.({ ok: false });
         await socket.join(aquariumRoom(aquariumId));
         // A revoke might have happened while the database queries ran.

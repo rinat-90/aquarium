@@ -29,14 +29,20 @@ export function useAquarium(aquariumId?: string) {
     let active = true;
     const changed = (event: { aquariumId: string }) => {
       if (event.aquariumId !== aquariumId) return;
-      void aquariumApi.get(aquariumId).then((updated) => {
-        if (!active) return;
-        setAquariums((items) => items.map((item) => item.id === aquariumId ? updated : item));
-      }).catch((error) => console.warn('[Aquarium] Live appearance refresh failed', error));
+      void aquariumApi
+        .get(aquariumId)
+        .then((updated) => {
+          if (!active) return;
+          setAquariums((items) => items.map((item) => (item.id === aquariumId ? updated : item)));
+        })
+        .catch((error) => console.warn('[Aquarium] Live appearance refresh failed', error));
     };
     // Shared socket; the aquarium room is joined by useLiveAquariumFish.
     socket.on('aquarium:changed', changed);
-    return () => { active = false; socket.off('aquarium:changed', changed); };
+    return () => {
+      active = false;
+      socket.off('aquarium:changed', changed);
+    };
   }, [aquariumId]);
 
   useEffect(() => {
