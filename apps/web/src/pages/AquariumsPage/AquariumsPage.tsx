@@ -9,6 +9,8 @@ import { AQUARIUM_THEMES } from '../../features/aquarium-customization/themeRegi
 import { DEFAULT_AQUARIUM_CUSTOMIZATION } from '../../features/aquarium-customization/types';
 
 import { Button } from '../../components/ui/Button';
+import { Icon } from '../../components/ui/Icon';
+import { MakeFishOptions } from '../../components/MakeFish/MakeFishOptions';
 import { Modal } from '../../components/ui/Modal';
 import { AquariumCard } from './AquariumCard';
 
@@ -228,154 +230,87 @@ export function AquariumsPage() {
     onboardingCompleted === false &&
     (aquariums.length === 0 || starterAquarium !== null);
 
+  // The aquarium that new fish go to comes first, in the largest window.
+  const ordered = [...aquariums].sort((a, b) => Number(b.isDefault) - Number(a.isDefault));
+
   return (
     <>
-      <header className="aquariums-header">
-        <div>
-          <h1>My Aquariums</h1>
-
-          <p className="aquariums-header__description">
-            Create, customize, and explore your underwater worlds
-          </p>
-
-          <p className="aquariums-header__count">
-            {aquariums.length} {aquariums.length === 1 ? 'aquarium' : 'aquariums'}
-          </p>
-        </div>
-
-        <button
-          className="aquariums-mobile-add-button"
-          hidden={showWelcome}
-          type="button"
-          onClick={openCreateModal}
-          aria-label="Create a new aquarium"
-          title="Create a new aquarium"
-        >
-          <svg
-            width="22"
-            height="22"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.3"
-            strokeLinecap="round"
-            aria-hidden="true"
-            focusable="false"
-          >
-            <path d="M12 5v14M5 12h14" />
-          </svg>
-        </button>
-
-        <button
-          className="aquariums-create-button"
-          type="button"
-          onClick={openCreateModal}
-          hidden={showWelcome}
-        >
-          <span>＋</span>
-          New Aquarium
-        </button>
-      </header>
+      {!showWelcome && (
+        <header className="page-head">
+          <h1>My aquariums</h1>
+          <Button variant="secondary" onClick={openCreateModal}>
+            <Icon name="plus" size={18} />
+            New aquarium
+          </Button>
+        </header>
+      )}
 
       {error && (
-        <div className="aquariums-error" role="alert">
+        <p className="ui-error page-note" role="alert">
           {error}
-        </div>
+        </p>
       )}
 
       {showWelcome && (
-        <section className="finny-welcome" aria-labelledby="finny-welcome-title">
-          <div className="finny-welcome__intro">
-            <img src="/finny-icon.webp" alt="" className="finny-welcome__mascot" />
-            <div>
-              <span className="finny-welcome__eyebrow">YOUR UNDERWATER ADVENTURE STARTS HERE</span>
-              <h2 id="finny-welcome-title">Welcome to Drawarium!</h2>
-              <p>Draw it. Watch it swim. Let's bring your underwater world to life!</p>
-            </div>
+        <section className="aquariums-welcome">
+          <div className="aquariums-welcome__intro">
+            <h1>Draw a fish. Watch it swim.</h1>
+            <p>
+              {starterAquarium
+                ? 'Your aquarium is ready. How do you want to make your first fish?'
+                : 'Start with an aquarium for your fish to live in.'}
+            </p>
           </div>
-          <div className="finny-welcome__actions">
-            <button
-              className="finny-welcome__start"
-              type="button"
-              onClick={() =>
-                starterAquarium
-                  ? navigate(`/fish/create?aquariumId=${encodeURIComponent(starterAquarium.id)}`)
-                  : openCreateModal()
-              }
-            >
-              {starterAquarium ? 'Create my first fish' : 'Create my first aquarium'}{' '}
-              <span aria-hidden="true">→</span>
-            </button>
-            {starterAquarium && (
-              <button
-                className="finny-welcome__secondary finny-welcome__customize"
-                type="button"
+          {starterAquarium && <MakeFishOptions aquariumId={starterAquarium.id} />}
+          <div className="aquariums-welcome__actions">
+            {starterAquarium ? (
+              <Button
+                variant="secondary"
                 onClick={() =>
                   navigate(`/aquariums/${encodeURIComponent(starterAquarium.id)}?decorate=1`)
                 }
               >
-                Customize my aquarium
-              </button>
+                Decorate the aquarium first
+              </Button>
+            ) : (
+              <Button onClick={openCreateModal}>Create my first aquarium</Button>
             )}
-            <button
-              className="finny-welcome__secondary finny-welcome__skip"
-              type="button"
+            <Button
+              variant="ghost"
               disabled={completingOnboarding}
               onClick={() => void skipOnboarding()}
             >
-              {completingOnboarding ? 'Saving...' : 'Skip intro'}
-            </button>
+              {completingOnboarding ? 'Saving…' : 'Skip'}
+            </Button>
           </div>
           {onboardingError && (
-            <p className="aquariums-error" role="alert">
+            <p className="ui-error" role="alert">
               {onboardingError}
             </p>
           )}
-          <ol className="finny-welcome__steps">
-            <li>
-              <span aria-hidden="true">🎨</span>
-              <strong>Make a fish</strong>
-              <small>Draw, scan, or paint your fish.</small>
-            </li>
-            <li>
-              <span aria-hidden="true">🐠</span>
-              <strong>Watch it swim</strong>
-              <small>See your fish come to life.</small>
-            </li>
-            <li>
-              <span aria-hidden="true">🌊</span>
-              <strong>Decorate your world</strong>
-              <small>Pick a theme, or show it on your TV.</small>
-            </li>
-          </ol>
         </section>
       )}
 
       {loading ? (
-        <p className="aquariums-message">Loading your aquariums...</p>
+        <p className="page-note" role="status">
+          Loading your aquariums…
+        </p>
       ) : aquariums.length > 0 && !showWelcome ? (
         <div className="aquariums-grid">
-          {aquariums.map((aquarium) => {
-            const isBroadcasting = broadcastAquariumIds.has(aquarium.id);
-
-            return (
-              <AquariumCard key={aquarium.id} aquarium={aquarium} isBroadcasting={isBroadcasting} />
-            );
-          })}
-
-          <button type="button" className="aquariums-new-card" onClick={openCreateModal}>
-            <span className="aquariums-new-card__icon">+</span>
-
-            <strong>Create a new aquarium</strong>
-            <small>Choose a theme, add fish, and make it your own.</small>
-          </button>
+          {ordered.map((aquarium, index) => (
+            <AquariumCard
+              key={aquarium.id}
+              aquarium={aquarium}
+              featured={index === 0}
+              isBroadcasting={broadcastAquariumIds.has(aquarium.id)}
+            />
+          ))}
         </div>
       ) : null}
 
       <Modal
         open={createOpen}
-        title="Create an Aquarium"
-        description="Pick a look and dive in. You can change everything later."
+        title="New aquarium"
         onClose={closeCreateModal}
         footer={
           <>
@@ -388,14 +323,14 @@ export function AquariumsPage() {
               form="dashboard-create-aquarium-form"
               disabled={creating || !newAquariumName.trim() || newAquariumName.trim().length > 100}
             >
-              {creating ? 'Creating...' : 'Create Aquarium'}
+              {creating ? 'Creating…' : 'Create aquarium'}
             </Button>
           </>
         }
       >
         <form id="dashboard-create-aquarium-form" onSubmit={(event) => void handleCreate(event)}>
-          <label className="aquarium-settings-label" htmlFor="dashboard-aquarium-name">
-            Aquarium Name
+          <label className="ui-label" htmlFor="dashboard-aquarium-name">
+            Name
           </label>
 
           <input
@@ -413,29 +348,37 @@ export function AquariumsPage() {
           />
 
           <fieldset className="aquariums-create-choices" disabled={creating}>
-            <legend>Pick your world</legend>
-            {[...AQUARIUM_THEMES.filter((theme) => theme.access === 'free'), null].map((theme) => {
-              const themeId = theme?.id ?? null;
-              return (
-                <label
-                  key={themeId ?? 'empty'}
-                  className={`aquariums-create-choice${starterThemeId === themeId ? ' is-selected' : ''}`}
-                >
-                  <input
-                    type="radio"
-                    name="aquarium-start"
-                    checked={starterThemeId === themeId}
-                    onChange={() => setStarterThemeId(themeId)}
-                  />
-                  {theme?.preview && <img src={theme.preview} alt="" loading="lazy" />}
-                  <strong>{theme?.name ?? 'Empty'}</strong>
-                </label>
-              );
-            })}
+            <legend>Choose a look. You can change it later.</legend>
+            <div className="aquariums-create-choices__grid">
+              {[...AQUARIUM_THEMES.filter((theme) => theme.access === 'free'), null].map(
+                (theme) => {
+                  const themeId = theme?.id ?? null;
+                  return (
+                    <label
+                      key={themeId ?? 'empty'}
+                      className={`aquariums-create-choice${starterThemeId === themeId ? ' is-selected' : ''}`}
+                    >
+                      <input
+                        type="radio"
+                        name="aquarium-start"
+                        checked={starterThemeId === themeId}
+                        onChange={() => setStarterThemeId(themeId)}
+                      />
+                      {theme?.preview ? (
+                        <img src={theme.preview} alt="" />
+                      ) : (
+                        <span className="aquariums-create-choice__empty" />
+                      )}
+                      {theme?.name ?? 'Empty'}
+                    </label>
+                  );
+                },
+              )}
+            </div>
           </fieldset>
 
           {createError && (
-            <p className="aquarium-form-error" role="alert">
+            <p className="ui-error" role="alert">
               {createError}
             </p>
           )}

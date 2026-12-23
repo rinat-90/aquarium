@@ -6,6 +6,8 @@ import { TvApiError, tvPairingApi } from '../../lib/tv-pairing-api';
 import { authClient } from '../../lib/auth-client';
 import { loginPath } from '../../lib/safe-redirect';
 
+import { AquariumWindow } from '../../components/AquariumWindow/AquariumWindow';
+import '../../components/ui/ui.css';
 import '../TvManagerPage/TvManagerPage.css';
 import './TvPairPage.css';
 
@@ -66,28 +68,28 @@ export function TvPairPage() {
 
   return (
     <main className="tv-pair">
-      <section className="tv-manager__card tv-pair__card">
-        <h1>{connected ? 'Your TV is connected!' : 'Connect your TV'}</h1>
+      <section className="tv-pair__content">
+        <h1>{connected ? 'Your TV is connected' : 'Connect your TV'}</h1>
 
         {connected ? (
           <>
             <p>{connected.name} will appear on the TV in a moment.</p>
 
             <Link
-              className="tv-manager__primary tv-pair__link"
+              className="ui-button ui-button--primary"
               to={`/aquariums/${encodeURIComponent(connected.id)}`}
             >
               Open {connected.name}
             </Link>
           </>
         ) : loading ? (
-          <p role="status">Checking your account...</p>
+          <p role="status">Checking your account…</p>
         ) : needsLogin ? (
           <>
             <p>Sign in to show your aquarium on this TV.</p>
 
             <Link
-              className="tv-manager__primary tv-pair__link"
+              className="ui-button ui-button--primary"
               to={loginPath(`/tv/pair/${encodeURIComponent(code)}`)}
             >
               Sign in
@@ -97,32 +99,34 @@ export function TvPairPage() {
           <>
             {aquariums.length > 0 && <p>Tap the aquarium you want to see on the TV.</p>}
 
-            <div className="tv-manager__aquarium-list">
+            <div className="tv-choices">
               {aquariums.map((aquarium) => (
                 <button
                   key={aquarium.id}
                   type="button"
-                  className="tv-manager__aquarium-option"
+                  className="tv-choices__item"
                   disabled={connectingId !== null}
                   onClick={() => void connect(aquarium)}
                 >
-                  <span className="tv-manager__fish-icon" aria-hidden="true">
-                    🐠
-                  </span>
-                  <span className="tv-manager__aquarium-info">
+                  <AquariumWindow aquarium={aquarium} sizes="(max-width: 720px) 50vw, 300px" />
+                  <span className="tv-choices__label">
                     <strong>{aquarium.name}</strong>
+                    {connectingId === aquarium.id && <span>Connecting…</span>}
                   </span>
-                  <span aria-hidden="true">{connectingId === aquarium.id ? '…' : '›'}</span>
                 </button>
               ))}
             </div>
 
             {error && (
               <div className="tv-manager__error" role="alert">
-                <p>{error}</p>
+                <p className="ui-error">{error}</p>
                 {aquariums.length === 0 && (
-                  <button type="button" onClick={() => void load()}>
-                    Retry
+                  <button
+                    type="button"
+                    className="ui-button ui-button--secondary"
+                    onClick={() => void load()}
+                  >
+                    Try again
                   </button>
                 )}
               </div>

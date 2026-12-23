@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import './AquariumDecorationCatalog.css';
-import './AquariumWorkspace.css';
-import './AquariumAppearanceDrawer.css';
+import { Button } from '../ui/Button';
+import { Icon } from '../ui/Icon';
+import './AquariumAppearanceEditor.css';
 import {
   applyAquariumTheme,
   isAquariumThemeSelected,
@@ -42,15 +42,14 @@ type Props = {
   onDecorationSelect?: (id: string | null) => void;
 };
 
-const backgrounds: { id: AquariumBackground; label: string; emoji: string; gradient: string }[] = [
-  { id: 'ocean', label: 'Ocean', emoji: '🌊', gradient: 'linear-gradient(#075b91, #04132f)' },
-  { id: 'coral', label: 'Coral', emoji: '🪸', gradient: 'linear-gradient(#26b9c5, #07586e)' },
-  { id: 'deep-sea', label: 'Deep Sea', emoji: '🐙', gradient: 'linear-gradient(#182b61, #020818)' },
-  { id: 'fantasy', label: 'Fantasy', emoji: '✨', gradient: 'linear-gradient(#6951bd, #15113d)' },
+const backgrounds: { id: AquariumBackground; label: string; gradient: string }[] = [
+  { id: 'ocean', label: 'Ocean', gradient: 'linear-gradient(#075b91, #04132f)' },
+  { id: 'coral', label: 'Coral', gradient: 'linear-gradient(#26b9c5, #07586e)' },
+  { id: 'deep-sea', label: 'Deep Sea', gradient: 'linear-gradient(#182b61, #020818)' },
+  { id: 'fantasy', label: 'Fantasy', gradient: 'linear-gradient(#6951bd, #15113d)' },
   {
     id: 'freshwater',
     label: 'Freshwater',
-    emoji: '🌱',
     gradient: 'linear-gradient(#6fae7c, #123c30)',
   },
 ];
@@ -58,45 +57,41 @@ const backgrounds: { id: AquariumBackground; label: string; emoji: string; gradi
 const substrates: {
   id: AquariumSubstrate;
   label: string;
-  emoji: string;
+
   gradient: string;
 }[] = [
   {
     id: 'sand',
     label: 'Sand',
-    emoji: '🏖️',
     gradient: 'linear-gradient(160deg, #e4cf9c, #aa8650)',
   },
   {
     id: 'white-sand',
     label: 'White Sand',
-    emoji: '🤍',
     gradient: 'linear-gradient(160deg, #fff9e9, #c8c5b8)',
   },
   {
     id: 'pebbles',
     label: 'Pebbles',
-    emoji: '🪨',
     gradient: 'linear-gradient(160deg, #a9a293, #555c58)',
   },
   {
     id: 'dark-gravel',
     label: 'Dark Gravel',
-    emoji: '🌑',
     gradient: 'linear-gradient(160deg, #50545b, #171b23)',
   },
 ];
 
-const lighting: { id: AquariumLighting; label: string; emoji: string }[] = [
-  { id: 'sunny', label: 'Sunny', emoji: '☀️' },
-  { id: 'soft', label: 'Soft', emoji: '🌤️' },
-  { id: 'night', label: 'Night', emoji: '🌙' },
+const lighting: { id: AquariumLighting; label: string }[] = [
+  { id: 'sunny', label: 'Sunny' },
+  { id: 'soft', label: 'Soft' },
+  { id: 'night', label: 'Night' },
 ];
 
-const bubbles: { id: AquariumBubbles; label: string; emoji: string }[] = [
-  { id: 'none', label: 'None', emoji: '🚫' },
-  { id: 'some', label: 'Some', emoji: '🫧' },
-  { id: 'lots', label: 'Lots', emoji: '🫧🫧' },
+const bubbles: { id: AquariumBubbles; label: string }[] = [
+  { id: 'none', label: 'None' },
+  { id: 'some', label: 'Some' },
+  { id: 'lots', label: 'Lots' },
 ];
 
 type CatalogCategory = 'all' | DecorationAssetDefinition['category'];
@@ -116,6 +111,73 @@ const decorationColors = [
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
+const TABS: { id: EditorTab; label: string }[] = [
+  { id: 'worlds', label: 'Themes' },
+  { id: 'decorate', label: 'Decorations' },
+  { id: 'effects', label: 'Water and light' },
+];
+
+const MAX_DECORATIONS = 30;
+
+type ChoiceProps<Id extends string, Option> = {
+  title: string;
+  options: readonly (Option & { id: Id; label: string })[];
+  selected: Id;
+  onSelect: (id: Id) => void;
+};
+
+function Swatches<Id extends string>({
+  title,
+  options,
+  selected,
+  onSelect,
+}: ChoiceProps<Id, { gradient: string }>) {
+  return (
+    <section>
+      <h3>{title}</h3>
+      <div className="look-grid look-grid--swatches">
+        {options.map((option) => (
+          <button
+            type="button"
+            key={option.id}
+            className="look-choice"
+            aria-pressed={selected === option.id}
+            onClick={() => onSelect(option.id)}
+          >
+            <span className="look-choice__art" style={{ background: option.gradient }} />
+            {option.label}
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function Segments<Id extends string>({
+  title,
+  options,
+  selected,
+  onSelect,
+}: ChoiceProps<Id, unknown>) {
+  return (
+    <section>
+      <h3>{title}</h3>
+      <div className="ui-segments">
+        {options.map((option) => (
+          <button
+            type="button"
+            key={option.id}
+            aria-pressed={selected === option.id}
+            onClick={() => onSelect(option.id)}
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 export function AquariumAppearanceEditor({
   open,
   initialTab = 'worlds',
@@ -131,7 +193,6 @@ export function AquariumAppearanceEditor({
 }: Props) {
   const [catalogCategory, setCatalogCategory] = useState<CatalogCategory>('all');
   const [activeTab, setActiveTab] = useState<EditorTab>(initialTab);
-  const [sheetCollapsed, setSheetCollapsed] = useState(false);
   const [localSelectedId, setLocalSelectedId] = useState<string | null>(selectedDecorationId);
   const controlsRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -166,7 +227,6 @@ export function AquariumAppearanceEditor({
   const selectDecoration = (id: string | null) => {
     setLocalSelectedId(id);
     if (id) {
-      setSheetCollapsed(false);
       setActiveTab('decorate');
     }
     onDecorationSelect?.(id);
@@ -176,8 +236,6 @@ export function AquariumAppearanceEditor({
   // reveal its controls immediately, even when the panel is scrolled above them.
   useEffect(() => {
     if (!open || !selectedDecoration) return;
-
-    setSheetCollapsed(false);
     setActiveTab('decorate');
     const frame = requestAnimationFrame(() => {
       const controls = controlsRef.current;
@@ -196,7 +254,7 @@ export function AquariumAppearanceEditor({
   }, [open, activeSelectedId]);
 
   const addDecoration = (assetId: AquariumDecorationAssetId) => {
-    if (decorationInstances.length >= 30) return;
+    if (decorationInstances.length >= MAX_DECORATIONS) return;
 
     const asset = DECORATION_REGISTRY[assetId];
 
@@ -238,224 +296,228 @@ export function AquariumAppearanceEditor({
 
   if (!open) return null;
 
+  const full = decorationInstances.length >= MAX_DECORATIONS;
+
   return (
-    <aside
-      className={`aquarium-appearance-editor aquarium-workspace ${sheetCollapsed ? 'is-collapsed' : ''}`}
-      aria-label="Decorate your aquarium"
-    >
-      <header className="aquarium-appearance-header">
+    <aside className="look-editor" aria-label="Decorate your aquarium">
+      <header className="look-editor__header">
+        <h2>Decorate</h2>
         <button
           type="button"
-          className="aquarium-workspace-sheet-toggle"
-          aria-expanded={!sheetCollapsed}
-          aria-label={sheetCollapsed ? 'Expand decoration panel' : 'Collapse decoration panel'}
-          onClick={() => setSheetCollapsed((current) => !current)}
-        >
-          <span className="aquarium-workspace-grip" aria-hidden="true" />
-          <span className="aquarium-workspace-sheet-label">
-            {sheetCollapsed ? '🎨 Tap to decorate' : 'Drag decorations in the aquarium'}
-          </span>
-          <span aria-hidden="true">{sheetCollapsed ? '⌃' : '⌄'}</span>
-        </button>
-        <div>
-          <div className="aquarium-appearance-eyebrow">MY AQUARIUM</div>
-          <h2>🎨 Let's decorate!</h2>
-          <p>Make your aquarium your own.</p>
-        </div>
-        <button
-          type="button"
-          className="aquarium-appearance-close"
+          className="ui-icon-button"
           onClick={requestClose}
           disabled={saving}
           aria-label="Close editor"
         >
-          ×
+          <Icon name="close" />
         </button>
       </header>
 
-      <nav className="aquarium-editor-tabs" aria-label="Aquarium customization" role="tablist">
-        {(
-          [
-            ['worlds', '🌎', 'Worlds'],
-            ['decorate', '🎨', 'Decorate'],
-            ['effects', '✨', 'Effects'],
-          ] as const
-        ).map(([id, emoji, label]) => (
+      <div className="look-tabs" aria-label="What to change" role="tablist">
+        {TABS.map(({ id, label }) => (
           <button
             key={id}
             type="button"
             role="tab"
             aria-selected={activeTab === id}
-            className={activeTab === id ? 'is-active' : ''}
             onClick={() => {
               setActiveTab(id);
               scrollRef.current?.scrollTo({ top: 0 });
             }}
           >
-            <span aria-hidden="true">{emoji}</span> {label}
+            {label}
           </button>
         ))}
-      </nav>
-      <div className="aquarium-appearance-scroll" ref={scrollRef}>
+      </div>
+
+      <div className="look-editor__scroll" ref={scrollRef}>
         {activeTab === 'worlds' && (
-          <>
-            <section className="aquarium-theme-section" aria-label="Starter aquarium themes">
-              <div className="aquarium-theme-heading">
-                <div>
-                  <h3>🐠 Choose a 3D theme</h3>
-                  <p>
-                    Choose a world with its own scenery. Your decorations stay right where you put
-                    them.
-                  </p>
-                </div>
-                <span className="aquarium-theme-free">Free</span>
-              </div>
-              <div className="aquarium-theme-grid">
-                {themes.map((theme) => {
-                  const selected = isAquariumThemeSelected(value, theme);
-                  return (
-                    <button
-                      key={theme.id}
-                      type="button"
-                      className={`aquarium-theme-card ${selected ? 'is-selected' : ''}`}
-                      aria-pressed={selected}
-                      aria-label={`Use ${theme.name} theme`}
-                      onClick={() => onChange(applyAquariumTheme(value, theme))}
-                    >
-                      <span className="aquarium-theme-art" style={{ background: theme.gradient }}>
-                        {theme.preview && <img src={theme.preview} alt="" loading="lazy" />}
-                        {selected && (
-                          <span className="aquarium-theme-check" aria-hidden="true">
-                            ✓
-                          </span>
-                        )}
-                      </span>
-                      <span className="aquarium-theme-name">{theme.name}</span>
-                      <span className="aquarium-theme-description">{theme.description}</span>
-                    </button>
-                  );
-                })}
-                <button
-                  type="button"
-                  className={`aquarium-theme-card ${value.themeId === null ? 'is-selected' : ''}`}
-                  aria-pressed={value.themeId === null}
-                  aria-label="Use no theme scenery"
-                  onClick={() => onChange({ ...value, themeId: null })}
-                >
-                  <span
-                    className="aquarium-theme-art"
-                    style={{
-                      background: 'linear-gradient(#0b6ba3, #0a3557 72%, #cdb98a 73%, #a88f5f)',
-                    }}
-                  >
-                    {value.themeId === null && (
-                      <span className="aquarium-theme-check" aria-hidden="true">
-                        ✓
-                      </span>
-                    )}
-                  </span>
-                  <span className="aquarium-theme-name">Empty</span>
-                  <span className="aquarium-theme-description">Only what you add yourself</span>
-                </button>
-              </div>
-              <p className="aquarium-theme-hint">Choose a world, then make it your own below.</p>
-            </section>
-            <section>
-              <h3>🌊 Change the water color</h3>
-              <div className="aquarium-appearance-worlds">
-                {backgrounds.map((option) => (
+          <section aria-label="Themes">
+            <p className="look-editor__hint">Your own decorations stay when you switch themes.</p>
+            <div className="look-grid look-grid--themes">
+              {themes.map((theme) => {
+                const selected = isAquariumThemeSelected(value, theme);
+                return (
                   <button
+                    key={theme.id}
                     type="button"
-                    key={option.id}
-                    className={`aquarium-appearance-world ${value.background === option.id ? 'is-selected' : ''}`}
-                    aria-pressed={value.background === option.id}
-                    onClick={() => onChange({ ...value, background: option.id })}
+                    className="look-choice"
+                    aria-pressed={selected}
+                    onClick={() => onChange(applyAquariumTheme(value, theme))}
                   >
-                    <span
-                      className="aquarium-appearance-preview"
-                      style={{ background: option.gradient }}
-                    >
-                      <span aria-hidden="true">{option.emoji}</span>
+                    <span className="look-choice__art" style={{ background: theme.gradient }}>
+                      {theme.preview && <img src={theme.preview} alt="" loading="lazy" />}
                     </span>
-                    <span>{option.label}</span>
+                    {theme.name}
                   </button>
-                ))}
-              </div>
-            </section>
+                );
+              })}
+              <button
+                type="button"
+                className="look-choice"
+                aria-pressed={value.themeId === null}
+                onClick={() => onChange({ ...value, themeId: null })}
+              >
+                <span
+                  className="look-choice__art"
+                  style={{
+                    background: 'linear-gradient(#0b6ba3, #0a3557 72%, #cdb98a 73%, #a88f5f)',
+                  }}
+                />
+                Empty
+              </button>
+            </div>
+          </section>
+        )}
 
-            <section>
-              <h3>🏖️ Choose your floor</h3>
+        {activeTab === 'decorate' && (
+          <>
+            {decorationInstances.length > 0 && (
+              <section>
+                <h3>
+                  In your aquarium
+                  <small>
+                    {decorationInstances.length} of {MAX_DECORATIONS}
+                  </small>
+                </h3>
+                <div className="look-owned">
+                  {decorationInstances.map((decoration, index) => (
+                    <button
+                      key={decoration.id}
+                      type="button"
+                      aria-pressed={activeSelectedId === decoration.id}
+                      aria-label={`Change ${DECORATION_REGISTRY[decoration.assetId].name} ${index + 1}`}
+                      title={DECORATION_REGISTRY[decoration.assetId].name}
+                      onClick={() => selectDecoration(decoration.id)}
+                    >
+                      <img src={decorationPicture(decoration.assetId)} alt="" />
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
 
-              <div className="aquarium-appearance-worlds">
-                {substrates.map((option) => (
+            {selectedDecoration && (
+              <div className="look-controls" ref={controlsRef}>
+                <h3>{DECORATION_REGISTRY[selectedDecoration.assetId].name}</h3>
+
+                <div className="look-controls__row" role="group" aria-label="Move decoration">
+                  <span>Move</span>
                   <button
                     type="button"
-                    key={option.id}
-                    className={`aquarium-appearance-world ${
-                      value.substrate === option.id ? 'is-selected' : ''
-                    }`}
-                    aria-pressed={value.substrate === option.id}
+                    className="ui-icon-button"
+                    aria-label="Move left"
+                    disabled={selectedDecoration.x <= 0.06}
                     onClick={() =>
-                      onChange({
-                        ...value,
-                        substrate: option.id,
+                      updateDecoration(selectedDecoration.id, {
+                        x: clamp(Number((selectedDecoration.x - 0.05).toFixed(2)), 0.06, 0.94),
                       })
                     }
                   >
-                    <span
-                      className="aquarium-appearance-preview"
-                      style={{ background: option.gradient }}
-                    >
-                      <span aria-hidden="true">{option.emoji}</span>
-                    </span>
-
-                    <span>{option.label}</span>
+                    <Icon name="back" />
                   </button>
-                ))}
-              </div>
-            </section>
-          </>
-        )}
-        {activeTab === 'decorate' && (
-          <>
-            <section className="aquarium-decoration-section aquarium-catalog">
-              <div className="aquarium-catalog-heading">
-                <div>
-                  <h3>🪸 Pick a decoration</h3>
-                  <p>Pick an object, then make it your own!</p>
+                  <button
+                    type="button"
+                    className="ui-icon-button"
+                    aria-label="Move right"
+                    disabled={selectedDecoration.x >= 0.94}
+                    onClick={() =>
+                      updateDecoration(selectedDecoration.id, {
+                        x: clamp(Number((selectedDecoration.x + 0.05).toFixed(2)), 0.06, 0.94),
+                      })
+                    }
+                  >
+                    <Icon name="forward" />
+                  </button>
                 </div>
-                <span className="aquarium-catalog-counter">{decorationInstances.length}/30</span>
-              </div>
 
-              <div className="aquarium-decorate-steps" aria-label="How to decorate">
-                <span>
-                  <strong>1</strong> Pick
-                </span>
-                <span aria-hidden="true">→</span>
-                <span>
-                  <strong>2</strong> Move
-                </span>
-                <span aria-hidden="true">→</span>
-                <span>
-                  <strong>3</strong> Make it yours!
-                </span>
+                <div className="look-controls__row" role="group" aria-label="Rotate decoration">
+                  <span>Turn</span>
+                  <button
+                    type="button"
+                    className="ui-icon-button"
+                    aria-label="Rotate left"
+                    onClick={() =>
+                      updateDecoration(selectedDecoration.id, {
+                        rotation: clamp(
+                          Number((selectedDecoration.rotation - Math.PI / 12).toFixed(3)),
+                          -Math.PI,
+                          Math.PI,
+                        ),
+                      })
+                    }
+                  >
+                    <Icon name="turnLeft" />
+                  </button>
+                  <button
+                    type="button"
+                    className="ui-icon-button"
+                    aria-label="Rotate right"
+                    onClick={() =>
+                      updateDecoration(selectedDecoration.id, {
+                        rotation: clamp(
+                          Number((selectedDecoration.rotation + Math.PI / 12).toFixed(3)),
+                          -Math.PI,
+                          Math.PI,
+                        ),
+                      })
+                    }
+                  >
+                    <Icon name="turnRight" />
+                  </button>
+                </div>
+
+                <div className="look-controls__row">
+                  <label htmlFor={`decoration-size-${selectedDecoration.id}`}>Size</label>
+                  <input
+                    id={`decoration-size-${selectedDecoration.id}`}
+                    type="range"
+                    min={DECORATION_REGISTRY[selectedDecoration.assetId].minScale}
+                    max={DECORATION_REGISTRY[selectedDecoration.assetId].maxScale}
+                    step="0.05"
+                    value={selectedDecoration.scale}
+                    onChange={(event) =>
+                      updateDecoration(selectedDecoration.id, {
+                        scale: Number(event.target.value),
+                      })
+                    }
+                  />
+                </div>
+
+                <div className="look-colors" role="group" aria-label="Decoration colors">
+                  {decorationColors.map(({ name, hex }) => (
+                    <button
+                      key={hex}
+                      type="button"
+                      style={{ backgroundColor: hex }}
+                      aria-label={name}
+                      title={name}
+                      aria-pressed={selectedDecoration.color?.toLowerCase() === hex}
+                      onClick={() => updateDecoration(selectedDecoration.id, { color: hex })}
+                    />
+                  ))}
+                </div>
+
+                <Button variant="danger" onClick={() => removeDecoration(selectedDecoration.id)}>
+                  <Icon name="trash" size={18} />
+                  Remove
+                </Button>
               </div>
-              {decorationInstances.length >= 30 && (
-                <p className="aquarium-decorate-limit" role="status">
-                  Your aquarium is full! Remove an object to add another.
+            )}
+
+            <section>
+              <h3>Add a decoration</h3>
+              {full && (
+                <p className="look-editor__hint" role="status">
+                  Your aquarium is full. Remove a decoration to add another.
                 </p>
               )}
-              <div
-                className="aquarium-catalog-tabs"
-                role="group"
-                aria-label="Decoration categories"
-              >
-                {([{ id: 'all', label: '✨ All' }, ...DECORATION_CATEGORIES] as const).map(
+              <div className="look-filter" role="group" aria-label="Decoration categories">
+                {([{ id: 'all', label: 'All' }, ...DECORATION_CATEGORIES] as const).map(
                   ({ id: category, label }) => (
                     <button
                       key={category}
                       type="button"
-                      className={catalogCategory === category ? 'is-active' : ''}
                       aria-pressed={catalogCategory === category}
                       onClick={() => setCatalogCategory(category)}
                     >
@@ -464,316 +526,88 @@ export function AquariumAppearanceEditor({
                   ),
                 )}
               </div>
-
-              <div className="aquarium-catalog-grid">
+              <div className="look-grid look-grid--catalog">
                 {DECORATION_CATALOG.filter(
                   (item) => catalogCategory === 'all' || item.category === catalogCategory,
                 ).map((item) => (
                   <button
                     key={item.id}
                     type="button"
-                    className="aquarium-catalog-card"
-                    disabled={decorationInstances.length >= 30}
+                    className="look-choice"
+                    disabled={full}
                     onClick={() => addDecoration(item.id)}
                     aria-label={`Add ${item.name}`}
                   >
-                    <span className="aquarium-catalog-art" aria-hidden="true">
+                    <span className="look-choice__art">
                       <img
-                        className="aquarium-catalog-picture"
                         src={decorationPicture(item.id)}
                         alt=""
                         width={160}
                         height={160}
                         loading="lazy"
                       />
-                      <span className="aquarium-catalog-plus">+</span>
                     </span>
-                    <span className="aquarium-catalog-name">{item.name}</span>
-                    <span className="aquarium-decorate-add-label" aria-hidden="true">
-                      + Add
-                    </span>
+                    {item.name}
                   </button>
                 ))}
               </div>
-
-              {selectedDecoration && (
-                <div className="aquarium-decoration-controls" ref={controlsRef}>
-                  <div className="aquarium-decoration-controls-header">
-                    <div>
-                      <h3>
-                        <img
-                          className="aquarium-decoration-icon"
-                          src={decorationPicture(selectedDecoration.assetId)}
-                          alt=""
-                        />
-                        {DECORATION_REGISTRY[selectedDecoration.assetId].name}
-                      </h3>
-                      <p>Selected! Drag it in the tank or use the buttons below.</p>
-                    </div>
-                    <span aria-hidden="true">✨</span>
-                  </div>
-
-                  <div className="aquarium-decoration-control-group">
-                    <span className="aquarium-decoration-label">↔️ Move left or right</span>
-                    <div className="aquarium-kid-stepper" role="group" aria-label="Move decoration">
-                      <button
-                        type="button"
-                        aria-label="Move left"
-                        disabled={selectedDecoration.x <= 0.06}
-                        onClick={() =>
-                          updateDecoration(selectedDecoration.id, {
-                            x: clamp(Number((selectedDecoration.x - 0.05).toFixed(2)), 0.06, 0.94),
-                          })
-                        }
-                      >
-                        ←
-                      </button>
-                      <span>Move</span>
-                      <button
-                        type="button"
-                        aria-label="Move right"
-                        disabled={selectedDecoration.x >= 0.94}
-                        onClick={() =>
-                          updateDecoration(selectedDecoration.id, {
-                            x: clamp(Number((selectedDecoration.x + 0.05).toFixed(2)), 0.06, 0.94),
-                          })
-                        }
-                      >
-                        →
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="aquarium-decoration-control-group">
-                    <label
-                      className="aquarium-decoration-label"
-                      htmlFor={`decoration-size-${selectedDecoration.id}`}
-                    >
-                      📏 How big?
-                    </label>
-                    <div className="aquarium-kid-slider">
-                      <span aria-hidden="true">🐟</span>
-                      <input
-                        id={`decoration-size-${selectedDecoration.id}`}
-                        type="range"
-                        min={DECORATION_REGISTRY[selectedDecoration.assetId].minScale}
-                        max={DECORATION_REGISTRY[selectedDecoration.assetId].maxScale}
-                        step="0.05"
-                        value={selectedDecoration.scale}
-                        onChange={(event) =>
-                          updateDecoration(selectedDecoration.id, {
-                            scale: Number(event.target.value),
-                          })
-                        }
-                        aria-label="Decoration size"
-                      />
-                      <span className="aquarium-kid-large" aria-hidden="true">
-                        🐟
-                      </span>
-                    </div>
-                    <span className="aquarium-kid-hint">Slide to make it smaller or bigger</span>
-                  </div>
-
-                  <div className="aquarium-decoration-control-group">
-                    <span className="aquarium-decoration-label">🔄 Turn your decoration</span>
-                    <div
-                      className="aquarium-kid-stepper"
-                      role="group"
-                      aria-label="Rotate decoration"
-                    >
-                      <button
-                        type="button"
-                        aria-label="Rotate left"
-                        onClick={() =>
-                          updateDecoration(selectedDecoration.id, {
-                            rotation: clamp(
-                              Number((selectedDecoration.rotation - Math.PI / 12).toFixed(3)),
-                              -Math.PI,
-                              Math.PI,
-                            ),
-                          })
-                        }
-                      >
-                        ↶
-                      </button>
-                      <span>Rotate</span>
-                      <button
-                        type="button"
-                        aria-label="Rotate right"
-                        onClick={() =>
-                          updateDecoration(selectedDecoration.id, {
-                            rotation: clamp(
-                              Number((selectedDecoration.rotation + Math.PI / 12).toFixed(3)),
-                              -Math.PI,
-                              Math.PI,
-                            ),
-                          })
-                        }
-                      >
-                        ↷
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="aquarium-decoration-control-group">
-                    <span className="aquarium-decoration-label">🎨 Pick a color</span>
-                    <div
-                      className="aquarium-kid-colors"
-                      role="group"
-                      aria-label="Decoration colors"
-                    >
-                      {decorationColors.map(({ name, hex }) => (
-                        <button
-                          key={hex}
-                          type="button"
-                          className={
-                            selectedDecoration.color?.toLowerCase() === hex ? 'is-selected' : ''
-                          }
-                          style={{ backgroundColor: hex }}
-                          aria-label={name}
-                          title={name}
-                          aria-pressed={selectedDecoration.color?.toLowerCase() === hex}
-                          onClick={() => updateDecoration(selectedDecoration.id, { color: hex })}
-                        >
-                          {selectedDecoration.color?.toLowerCase() === hex && (
-                            <span aria-hidden="true">✓</span>
-                          )}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <button
-                    type="button"
-                    className="aquarium-decoration-remove"
-                    onClick={() => removeDecoration(selectedDecoration.id)}
-                  >
-                    🗑️ Remove decoration
-                  </button>
-                </div>
-              )}
-
-              {decorationInstances.length > 0 && (
-                <div className="aquarium-catalog-owned">
-                  <div className="aquarium-catalog-owned-heading">
-                    <h3>✨ In your aquarium</h3>
-                    <span>Tap an object below to change it</span>
-                  </div>
-                  <div className="aquarium-catalog-owned-list">
-                    {decorationInstances.map((decoration, index) => {
-                      return (
-                        <button
-                          key={decoration.id}
-                          type="button"
-                          className={`aquarium-catalog-owned-item ${activeSelectedId === decoration.id ? 'is-selected' : ''}`}
-                          aria-pressed={activeSelectedId === decoration.id}
-                          onClick={() => selectDecoration(decoration.id)}
-                        >
-                          <img
-                            className="aquarium-decoration-icon"
-                            src={decorationPicture(decoration.assetId)}
-                            alt=""
-                          />
-                          <span>
-                            {DECORATION_REGISTRY[decoration.assetId].name} {index + 1}
-                          </span>
-                          <span className="aquarium-decorate-owned-action" aria-hidden="true">
-                            {activeSelectedId === decoration.id ? '✓ Editing' : 'Edit ›'}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
             </section>
           </>
         )}
+
         {activeTab === 'effects' && (
           <>
-            <section>
-              <h3>💡 Set the mood</h3>
-              <p className="aquarium-effects-hint">Choose how your underwater world shines!</p>
-              <div className="aquarium-appearance-options aquarium-effects-grid aquarium-effects-lighting">
-                {lighting.map((option) => (
-                  <button
-                    type="button"
-                    key={option.id}
-                    className={value.lighting === option.id ? 'is-selected' : ''}
-                    aria-pressed={value.lighting === option.id}
-                    onClick={() => onChange({ ...value, lighting: option.id })}
-                  >
-                    <span className="aquarium-effects-icon" aria-hidden="true">
-                      {option.emoji}
-                    </span>
-                    <span className="aquarium-effects-name">{option.label}</span>
-                    <span className="aquarium-effects-selected" aria-hidden="true">
-                      ✓
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </section>
-
-            <section>
-              <h3>🫧 Add bubbles</h3>
-              <p className="aquarium-effects-hint">How bubbly should your aquarium be?</p>
-              <div className="aquarium-appearance-options aquarium-effects-grid aquarium-effects-bubbles">
-                {bubbles.map((option) => (
-                  <button
-                    type="button"
-                    key={option.id}
-                    className={value.bubbles === option.id ? 'is-selected' : ''}
-                    aria-pressed={value.bubbles === option.id}
-                    onClick={() => onChange({ ...value, bubbles: option.id })}
-                  >
-                    <span className="aquarium-effects-icon" aria-hidden="true">
-                      {option.emoji}
-                    </span>
-                    <span className="aquarium-effects-name">{option.label}</span>
-                    <span className="aquarium-effects-selected" aria-hidden="true">
-                      ✓
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </section>
+            <Swatches
+              title="Water"
+              options={backgrounds}
+              selected={value.background}
+              onSelect={(background) => onChange({ ...value, background })}
+            />
+            <Swatches
+              title="Floor"
+              options={substrates}
+              selected={value.substrate}
+              onSelect={(substrate) => onChange({ ...value, substrate })}
+            />
+            <Segments
+              title="Light"
+              options={lighting}
+              selected={value.lighting}
+              onSelect={(next) => onChange({ ...value, lighting: next })}
+            />
+            <Segments
+              title="Bubbles"
+              options={bubbles}
+              selected={value.bubbles}
+              onSelect={(next) => onChange({ ...value, bubbles: next })}
+            />
           </>
         )}
       </div>
-      <footer className="aquarium-appearance-footer">
-        <p>Changes appear instantly. Tap Done to save them.</p>
+
+      <footer className="look-editor__footer">
         {saveError && (
-          <p role="alert" style={{ color: '#ffb6b6' }}>
+          <p className="ui-error" role="alert">
             {saveError}
           </p>
         )}
         {askingToLeave ? (
-          <div
-            className="aquarium-appearance-leave"
-            role="alertdialog"
-            aria-label="Unsaved changes"
-          >
+          <div role="alertdialog" aria-label="Unsaved changes" className="look-editor__leave">
             <strong>Save your changes?</strong>
-            <button type="button" onClick={onSave} disabled={saving} autoFocus>
+            <Button onClick={onSave} disabled={saving} autoFocus>
               {saving ? 'Saving…' : 'Save'}
-            </button>
-            <button type="button" className="is-quiet" onClick={onClose} disabled={saving}>
+            </Button>
+            <Button variant="secondary" onClick={onClose} disabled={saving}>
               Don't save
-            </button>
-            <button
-              type="button"
-              className="is-quiet"
-              onClick={() => setAskingToLeave(false)}
-              disabled={saving}
-            >
+            </Button>
+            <Button variant="ghost" onClick={() => setAskingToLeave(false)} disabled={saving}>
               Keep decorating
-            </button>
+            </Button>
           </div>
         ) : (
-          <button type="button" onClick={onSave} disabled={saving}>
-            {saving ? 'Saving…' : 'Done ✓'}
-          </button>
+          <Button onClick={onSave} disabled={saving}>
+            {saving ? 'Saving…' : 'Save'}
+          </Button>
         )}
       </footer>
     </aside>

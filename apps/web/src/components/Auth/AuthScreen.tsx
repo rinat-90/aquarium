@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router';
 import { authClient } from '../../lib/auth-client';
 import { safeRedirect } from '../../lib/safe-redirect';
-import './AuthScreen.css';
+import { AuthLayout } from './AuthLayout';
 
 export function AuthScreen() {
   const location = useLocation();
@@ -21,7 +21,7 @@ export function AuthScreen() {
   const [loading, setLoading] = useState(false);
 
   if (isPending) {
-    return <div className="auth-loading">Loading your ocean...</div>;
+    return <div className="page-loading">Loading…</div>;
   }
 
   if (session) {
@@ -72,137 +72,91 @@ export function AuthScreen() {
   };
 
   return (
-    <main className="auth-page">
-      <div className="auth-bubbles" aria-hidden="true">
-        {Array.from({ length: 14 }, (_, index) => (
-          <span key={index} className={`auth-bubble bubble-${index + 1}`} />
-        ))}
-      </div>
+    <AuthLayout>
+      <h1>{isSignUp ? 'Create an account' : 'Sign in'}</h1>
+      <p className="auth-lead">Draw a fish and watch it swim in your own aquarium.</p>
 
-      <div className="auth-decoration auth-fish-left" aria-hidden="true">
-        🐠
-      </div>
-      <div className="auth-decoration auth-fish-right" aria-hidden="true">
-        🐟
-      </div>
-
-      <div className="auth-container">
-        <header className="auth-brand">
-          <img className="finny-auth-wordmark" src="/drawarium-header.webp" alt="Drawarium" />
-          <p>Draw it. Watch it swim.</p>
-        </header>
-
-        <section className="auth-card">
-          <div className="auth-card-heading">
-            <span className="auth-greeting">
-              {isSignUp ? '✨ Start your adventure' : '👋 Welcome back'}
-            </span>
-
-            <h2>{isSignUp ? 'Create your ocean' : 'Dive back in!'}</h2>
-
-            <p>
-              {isSignUp
-                ? 'Create an account and bring your fish to life.'
-                : 'Your underwater friends are waiting for you.'}
-            </p>
+      <form onSubmit={handleSubmit}>
+        {isSignUp && (
+          <div className="auth-field">
+            <label htmlFor="auth-name">Your name</label>
+            <input
+              className="ui-input"
+              id="auth-name"
+              type="text"
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              autoComplete="name"
+              required
+            />
           </div>
+        )}
 
-          <form className="auth-form" onSubmit={handleSubmit}>
-            {isSignUp && (
-              <div className="auth-field">
-                <label htmlFor="auth-name">Your name</label>
-                <input
-                  id="auth-name"
-                  type="text"
-                  value={name}
-                  onChange={(event) => setName(event.target.value)}
-                  placeholder="Enter your name"
-                  autoComplete="name"
-                  required
-                />
-              </div>
-            )}
+        <div className="auth-field">
+          <label htmlFor="auth-email">Email address</label>
+          <input
+            className="ui-input"
+            id="auth-email"
+            type="email"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            autoComplete="email"
+            required
+          />
+        </div>
 
-            <div className="auth-field">
-              <label htmlFor="auth-email">Email address</label>
-              <input
-                id="auth-email"
-                type="email"
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                placeholder="you@example.com"
-                autoComplete="email"
-                required
-              />
-            </div>
+        <div className="auth-field">
+          <label htmlFor="auth-password">Password</label>
 
-            <div className="auth-field">
-              <label htmlFor="auth-password">Password</label>
+          <div className="auth-password-wrapper">
+            <input
+              className="ui-input"
+              id="auth-password"
+              type={showPassword ? 'text' : 'password'}
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              autoComplete={isSignUp ? 'new-password' : 'current-password'}
+              minLength={8}
+              required
+            />
 
-              <div className="auth-password-wrapper">
-                <input
-                  id="auth-password"
-                  type={showPassword ? 'text' : 'password'}
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  placeholder="Enter your password"
-                  autoComplete={isSignUp ? 'new-password' : 'current-password'}
-                  minLength={8}
-                  required
-                />
-
-                <button
-                  type="button"
-                  className="auth-password-toggle"
-                  onClick={() => setShowPassword(!showPassword)}
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
-                >
-                  {showPassword ? 'Hide' : 'Show'}
-                </button>
-              </div>
-            </div>
-
-            {!isSignUp && (
-              <p className="auth-switch">
-                <Link to="/forgot-password">Forgot password?</Link>
-              </p>
-            )}
-
-            {error && (
-              <div className="auth-error" role="alert">
-                {error}
-              </div>
-            )}
-
-            <button className="auth-submit" type="submit" disabled={loading}>
-              {loading ? 'Please wait...' : isSignUp ? 'Create My Aquarium →' : 'Dive In →'}
-            </button>
-          </form>
-
-          <div className="auth-divider">
-            <span>🐚</span>
-          </div>
-
-          <p className="auth-switch">
-            {isSignUp ? 'Already have an account?' : 'New to our ocean?'}{' '}
-            <Link
-              to={`${isSignUp ? '/login' : '/signup'}${location.search}`}
-              onClick={() => setError('')}
+            <button
+              type="button"
+              className="auth-password-toggle"
+              onClick={() => setShowPassword(!showPassword)}
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
             >
-              {isSignUp ? 'Sign in' : 'Create an account'}
-            </Link>
+              {showPassword ? 'Hide' : 'Show'}
+            </button>
+          </div>
+        </div>
+
+        {!isSignUp && (
+          <p className="auth-forgot">
+            <Link to="/forgot-password">Forgot password?</Link>
           </p>
-        </section>
+        )}
 
-        <footer className="auth-footer">Made for little artists and big imaginations ✨</footer>
-      </div>
+        {error && (
+          <div className="auth-error" role="alert">
+            {error}
+          </div>
+        )}
 
-      <div className="auth-seabed" aria-hidden="true">
-        <span>🪸</span>
-        <span>🌿</span>
-        <span>🪸</span>
-        <span>🌱</span>
-      </div>
-    </main>
+        <button className="ui-button ui-button--primary" type="submit" disabled={loading}>
+          {loading ? 'Please wait…' : isSignUp ? 'Create account' : 'Sign in'}
+        </button>
+      </form>
+
+      <p className="auth-switch">
+        {isSignUp ? 'Already have an account?' : 'New here?'}{' '}
+        <Link
+          to={`${isSignUp ? '/login' : '/signup'}${location.search}`}
+          onClick={() => setError('')}
+        >
+          {isSignUp ? 'Sign in' : 'Create an account'}
+        </Link>
+      </p>
+    </AuthLayout>
   );
 }

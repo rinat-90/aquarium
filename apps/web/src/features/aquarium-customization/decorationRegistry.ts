@@ -255,9 +255,9 @@ export const DECORATION_REGISTRY = Object.fromEntries(
 export const DECORATION_CATALOG = DECORATIONS.filter(({ id }) => id !== 'reef-fan');
 
 export const DECORATION_CATEGORIES = [
-  { id: 'coral', label: '🪸 Corals' },
-  { id: 'plants', label: '🌿 Plants' },
-  { id: 'rocks', label: '🪨 Rocks & wrecks' },
+  { id: 'coral', label: 'Corals' },
+  { id: 'plants', label: 'Plants' },
+  { id: 'rocks', label: 'Rocks and wrecks' },
 ] as const;
 
 /** A small picture of the real 3D object, made by the same code that draws it. */

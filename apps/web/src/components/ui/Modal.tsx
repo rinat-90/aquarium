@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { Icon } from './Icon';
 import './ui.css';
 
 type ModalProps = {
@@ -9,9 +10,18 @@ type ModalProps = {
   onClose: () => void;
   children: ReactNode;
   footer?: ReactNode;
+  size?: 'small' | 'medium';
 };
 
-export function Modal({ open, title, description, onClose, children, footer }: ModalProps) {
+export function Modal({
+  open,
+  title,
+  description,
+  onClose,
+  children,
+  footer,
+  size = 'medium',
+}: ModalProps) {
   const titleId = useId();
   const descriptionId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -30,9 +40,16 @@ export function Modal({ open, title, description, onClose, children, footer }: M
     document.body.style.overflow = 'hidden';
 
     const dialog = dialogRef.current;
-    dialog?.querySelector<HTMLElement>('[autofocus], input, button, select, textarea')?.focus();
+    const firstField =
+      dialog?.querySelector<HTMLElement>('.ui-modal-body :is(input, select, textarea, button)') ??
+      dialog?.querySelector<HTMLElement>('.ui-modal-footer button') ??
+      dialog;
+    firstField?.focus();
 
     function onKeyDown(event: KeyboardEvent) {
+      // A side panel can be open under this dialog. These keys belong to the dialog on top.
+      if (event.key === 'Escape' || event.key === 'Tab') event.stopPropagation();
+
       if (event.key === 'Escape') {
         event.preventDefault();
         closeRef.current();
@@ -64,11 +81,11 @@ export function Modal({ open, title, description, onClose, children, footer }: M
       }
     }
 
-    document.addEventListener('keydown', onKeyDown);
+    document.addEventListener('keydown', onKeyDown, true);
 
     return () => {
       document.body.style.overflow = previousOverflow;
-      document.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('keydown', onKeyDown, true);
       previousFocus?.focus();
     };
   }, [open]);
@@ -86,7 +103,7 @@ export function Modal({ open, title, description, onClose, children, footer }: M
     >
       <div
         ref={dialogRef}
-        className="ui-modal"
+        className={`ui-modal ui-modal--${size}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
@@ -105,7 +122,7 @@ export function Modal({ open, title, description, onClose, children, footer }: M
             onClick={onClose}
             aria-label="Close dialog"
           >
-            ×
+            <Icon name="close" />
           </button>
         </div>
 

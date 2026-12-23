@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
+import '../../components/ui/ui.css';
+import './TvPairingScreen.css';
 import { reportError } from '../../lib/report-error';
 import { TvApiError, tvPairingApi } from '../../lib/tv-pairing-api';
 
@@ -133,42 +135,18 @@ export function TvPairingScreen({
     : '';
 
   return (
-    <main
-      style={{
-        position: 'fixed',
-        inset: 0,
-        display: 'grid',
-        placeItems: 'center',
-        background: '#087fc4',
-        color: '#fff',
-        textAlign: 'center',
-      }}
-    >
-      <section
-        style={{
-          padding: 32,
-          background: '#0b3b55',
-          borderRadius: 24,
-          maxWidth: 600,
-        }}
-      >
+    <main className="tv-pairing">
+      <section>
         <h1>Watch your aquarium here</h1>
 
         <p>Scan this code with your phone, then tap an aquarium.</p>
 
         {challenge && !error ? (
-          <div
-            style={{
-              display: 'inline-block',
-              background: 'white',
-              padding: 20,
-              borderRadius: 16,
-            }}
-          >
-            <QRCodeSVG value={url} size={260} />
+          <div className="tv-pairing__code">
+            <QRCodeSVG value={url} size={300} />
           </div>
         ) : (
-          !error && <p>Creating pairing code...</p>
+          !error && <p>Preparing the code…</p>
         )}
 
         {error && (
@@ -176,6 +154,8 @@ export function TvPairingScreen({
             <p role="alert">{error}</p>
 
             <button
+              type="button"
+              className="ui-button ui-button--primary"
               onClick={() => {
                 renewalsRef.current = 0;
                 setChallenge(null);

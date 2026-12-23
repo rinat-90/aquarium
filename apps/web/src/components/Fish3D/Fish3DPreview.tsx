@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import * as THREE from 'three';
 
+import { Icon } from '../ui/Icon';
 import './Fish3DPreview.css';
 
 import { createFish3DModel, type Fish3DModel } from './createFish3DModel';
@@ -173,15 +174,14 @@ export function Fish3DPreview({
 
     const scene = new THREE.Scene();
 
-    scene.background = new THREE.Color(0x082238);
-
     const camera = new THREE.OrthographicCamera(-4, 4, 4, -4, 0.1, 200);
 
     camera.position.set(0, 0.2, 8);
 
     const renderer = new THREE.WebGLRenderer({
-      antialias: true,
+      // The water behind the fish is the page's own background.
       alpha: true,
+      antialias: true,
     });
 
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -743,7 +743,8 @@ export function Fish3DPreview({
             aria-pressed={mode === 'paint'}
             onClick={() => setMode('paint')}
           >
-            🖌️ Paint
+            <Icon name="brush" size={18} />
+            Paint
           </button>
           <button
             type="button"
@@ -751,7 +752,8 @@ export function Fish3DPreview({
             aria-pressed={mode === 'rotate'}
             onClick={() => setMode('rotate')}
           >
-            🔄 Rotate
+            <Icon name="turnRight" size={18} />
+            Turn
           </button>
         </div>
       )}
@@ -820,7 +822,7 @@ export function Fish3DPreview({
               disabled={!canUndo}
               onClick={() => undoRef.current?.()}
             >
-              ↶ Undo
+              Undo
             </button>
             <button
               type="button"
@@ -833,7 +835,7 @@ export function Fish3DPreview({
         </div>
       )}
       {editable && mode === 'rotate' && (
-        <p className="fish-3d-preview__hint">Drag the fish to rotate it</p>
+        <p className="fish-3d-preview__hint">Drag the fish to turn it</p>
       )}
     </div>
   );

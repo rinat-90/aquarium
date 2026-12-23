@@ -3,6 +3,7 @@ import {
   getFishTemplateAssets,
   type FishTemplateId,
 } from '../../lib/image-processing/fishTemplateRegistry';
+import { Icon } from '../ui/Icon';
 
 type Props = {
   selected: FishTemplateId | null;
@@ -11,81 +12,34 @@ type Props = {
 
 export function FishTemplateSelector({ selected, onSelect }: Props) {
   return (
-    <div>
-      <h3>Choose your fish template</h3>
-      <p>Select the fish you printed and colored.</p>
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))',
-          gap: 12,
-          marginTop: 16,
-        }}
-      >
+    <section>
+      <p className="scan__hint">Print a page, color it, then choose it here and scan it.</p>
+      <div className="scan__pages">
         {FISH_TEMPLATES.map((fish) => {
-          const isSelected = selected === fish.id;
+          const page = getFishTemplateAssets(fish.id).reference;
           return (
-            <div
-              key={fish.id}
-              style={{
-                padding: 12,
-                borderRadius: 14,
-                border: isSelected ? '2px solid #38bdf8' : '2px solid #334155',
-                background: isSelected ? '#164e63' : '#0f172a',
-                color: '#fff',
-                cursor: 'pointer',
-              }}
-            >
+            <div key={fish.id}>
               <button
                 type="button"
+                className="scan__page"
                 onClick={() => onSelect(fish.id)}
-                aria-pressed={isSelected}
-                style={{
-                  display: 'block',
-                  width: '100%',
-                  padding: 0,
-                  border: 0,
-                  background: 'transparent',
-                  color: 'inherit',
-                  cursor: 'pointer',
-                }}
+                aria-pressed={selected === fish.id}
               >
-                <img
-                  src={getFishTemplateAssets(fish.id).reference}
-                  alt={fish.name}
-                  style={{
-                    width: '100%',
-                    aspectRatio: '4 / 3',
-                    objectFit: 'contain',
-                    background: '#fff',
-                    borderRadius: 8,
-                  }}
-                />
-                <strong style={{ display: 'block', marginTop: 8 }}>{fish.name}</strong>
+                <img src={page} alt="" />
+                {fish.name}
               </button>
               <a
-                href={getFishTemplateAssets(fish.id).reference}
-                download={`finny-${fish.id}-template.png`}
-                onClick={(event) => event.stopPropagation()}
-                style={{
-                  display: 'inline-block',
-                  marginTop: 10,
-                  padding: '9px 12px',
-                  borderRadius: 9,
-                  background: '#e0f2fe',
-                  color: '#075985',
-                  fontWeight: 700,
-                  fontSize: 13,
-                  textDecoration: 'none',
-                }}
-                aria-label={`Download printable ${fish.name} template`}
+                href={page}
+                download={`drawarium-${fish.id}.png`}
+                aria-label={`Download the ${fish.name} coloring page`}
               >
-                ↓ Download template
+                <Icon name="download" size={16} />
+                Download
               </a>
             </div>
           );
         })}
       </div>
-    </div>
+    </section>
   );
 }

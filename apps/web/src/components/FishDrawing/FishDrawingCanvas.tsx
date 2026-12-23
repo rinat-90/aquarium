@@ -32,7 +32,6 @@ export type FishCreation =
 type FishDrawingCanvasProps = {
   mode?: 'draw' | 'color-3d';
   onDone: (fish: FishCreation) => void;
-  onCancel: () => void;
   remainingCapacity: number;
   /** Shows an optional name field. Off in the native app, which names fish itself. */
   askName?: boolean;
@@ -81,7 +80,6 @@ const BRUSH_SIZES = [
 export function FishDrawingCanvas({
   mode = 'draw',
   onDone,
-  onCancel,
   remainingCapacity,
   askName = false,
 }: FishDrawingCanvasProps) {
@@ -825,13 +823,12 @@ export function FishDrawingCanvas({
           {mode === 'color-3d' ? (
             <>
               <div className="fish-editor__section">
-                <h2>Species</h2>
-                <div className="fish-editor__segmented">
+                <h2>Fish</h2>
+                <div className="ui-segments">
                   {(['basic', 'angelfish', 'guppy', 'finny'] as const).map((species) => (
                     <button
                       type="button"
                       key={species}
-                      className={fishSpecies === species ? 'is-active' : ''}
                       onClick={() => {
                         setFishSpecies(species);
                         setPaintImage(null);
@@ -844,31 +841,28 @@ export function FishDrawingCanvas({
                           ? 'Angelfish'
                           : species === 'guppy'
                             ? 'Guppy'
-                            : 'Finny'}
+                            : 'Clownfish'}
                     </button>
                   ))}
                 </div>
               </div>
               <div className="fish-editor__section">
-                <h2>Body Color</h2>
+                <h2>Body</h2>
                 {palette(bodyColor, setBodyColor)}
               </div>
               <div className="fish-editor__section">
-                <h2>Fins &amp; Tail</h2>
+                <h2>Fins and tail</h2>
                 {palette(finColor, setFinColor)}
               </div>
-              <p className="fish-editor__hint">
-                Use the Paint / Rotate controls over the fish to paint directly on the model.
-              </p>
             </>
           ) : (
             <>
               <div className="fish-editor__section">
-                <h2>Draw Mode</h2>
-                <div className="fish-editor__segmented">
+                <h2>Page</h2>
+                <div className="ui-segments">
                   <button
                     type="button"
-                    className={!templateId ? 'is-active' : ''}
+                    aria-pressed={!templateId}
                     onClick={() => {
                       setTemplateId(null);
                       // The free-draw guide looks right.
@@ -877,11 +871,11 @@ export function FishDrawingCanvas({
                       setOutlinePreview(null);
                     }}
                   >
-                    Free Draw
+                    Blank
                   </button>
                   <button
                     type="button"
-                    className={templateId ? 'is-active' : ''}
+                    aria-pressed={!!templateId}
                     onClick={() => {
                       setTemplateId('goldfish');
                       setBlankDrawing(false);
@@ -889,7 +883,7 @@ export function FishDrawingCanvas({
                       setOutlinePreview(null);
                     }}
                   >
-                    Fish Template
+                    Coloring page
                   </button>
                 </div>
                 {templateId && (
@@ -902,7 +896,6 @@ export function FishDrawingCanvas({
                       <button
                         type="button"
                         key={fish.id}
-                        className={templateId === fish.id ? 'is-active' : ''}
                         aria-pressed={templateId === fish.id}
                         onClick={() => {
                           setTemplateId(fish.id);
@@ -924,23 +917,23 @@ export function FishDrawingCanvas({
                 )}
                 {templateId && (
                   <p className="fish-editor__hint">
-                    Choose Fill, then tap a body or fin section to color it instantly. Switching
-                    templates starts a fresh drawing.
+                    Pick Fill and tap a part of the fish to color it. Another page starts a new
+                    drawing.
                   </p>
                 )}
               </div>
               <div className="fish-editor__section">
-                <h2>Colors</h2>
+                <h2>Color</h2>
                 {palette(color, selectColor)}
               </div>
               <div className="fish-editor__section">
-                <h2>Brush Size</h2>
-                <div className="fish-editor__segmented">
+                <h2>Brush</h2>
+                <div className="ui-segments">
                   {BRUSH_SIZES.map((brush) => (
                     <button
                       type="button"
                       key={brush.size}
-                      className={tool === 'brush' && brushSize === brush.size ? 'is-active' : ''}
+                      aria-pressed={tool === 'brush' && brushSize === brush.size}
                       onClick={() => {
                         setBrushSize(brush.size);
                         setTool('brush');
@@ -957,17 +950,17 @@ export function FishDrawingCanvas({
                   {templateId && (
                     <button
                       type="button"
-                      className={tool === 'bucket' ? 'is-active' : ''}
+                      aria-pressed={tool === 'bucket'}
                       onClick={() => setTool('bucket')}
                       disabled={templateLoading || !!templateError}
                       title="Tap an enclosed section to fill it"
                     >
-                      🪣 Fill
+                      Fill
                     </button>
                   )}
                   <button
                     type="button"
-                    className={tool === 'eraser' ? 'is-active' : ''}
+                    aria-pressed={tool === 'eraser'}
                     onClick={() => setTool('eraser')}
                   >
                     Eraser
@@ -986,23 +979,21 @@ export function FishDrawingCanvas({
           {/* Templates already know which way they look. */}
           {mode === 'draw' && !templateId && (
             <div className="fish-editor__section">
-              <h2>Which way is your fish looking?</h2>
-              <div className="fish-editor__segmented" role="group" aria-label="Fish head direction">
+              <h2>It looks to the</h2>
+              <div className="ui-segments" role="group" aria-label="Fish head direction">
                 <button
                   type="button"
-                  className={headDirection === 'left' ? 'is-active' : ''}
                   aria-pressed={headDirection === 'left'}
                   onClick={() => setHeadDirection('left')}
                 >
-                  ← Left
+                  Left
                 </button>
                 <button
                   type="button"
-                  className={headDirection === 'right' ? 'is-active' : ''}
                   aria-pressed={headDirection === 'right'}
                   onClick={() => setHeadDirection('right')}
                 >
-                  Right →
+                  Right
                 </button>
               </div>
             </div>
@@ -1010,7 +1001,7 @@ export function FishDrawingCanvas({
 
           <div className="fish-editor__section fish-editor__capacity">
             <div className="fish-editor__size-header">
-              <h2>Fish Size</h2>
+              <h2>Size</h2>
               <span>{fishSizeLabel}</span>
             </div>
             <input
@@ -1022,24 +1013,20 @@ export function FishDrawingCanvas({
               onChange={(event) => setFishSize(Number(event.target.value))}
               aria-label="Fish size"
             />
-            <div className="fish-editor__range-labels">
-              <span>Small</span>
-              <span>Big</span>
-            </div>
             {!hasCapacity && (
               <p className="fish-editor__capacity-full">
-                Not enough aquarium space. Choose a smaller fish.
+                This aquarium is almost full. Make the fish smaller.
               </p>
             )}
           </div>
           {askName && (
             <div className="fish-editor__section">
               <label className="fish-editor__name-label" htmlFor="fish-editor-name">
-                Fish name <span>(optional)</span>
+                Name <span>(optional)</span>
               </label>
               <input
                 id="fish-editor-name"
-                className="fish-editor__name"
+                className="ui-input"
                 value={fishName}
                 maxLength={FISH_NAME_MAX_LENGTH}
                 autoComplete="off"
@@ -1051,22 +1038,19 @@ export function FishDrawingCanvas({
           <div className="fish-editor__actions">
             {blankDrawing && (
               <p role="alert" className="fish-editor__blank">
-                Your page is still empty. Draw a fish first!
+                The page is empty. Draw a fish first.
               </p>
             )}
-            <button type="button" className="fish-editor__cancel" onClick={onCancel}>
-              Cancel
-            </button>
             <button
               type="button"
-              className="fish-editor__save"
+              className="ui-button ui-button--primary"
               onClick={mode === 'draw' ? finish : finish3D}
               disabled={
                 !hasCapacity ||
                 (mode === 'draw' && !!templateId && (templateLoading || !!templateError))
               }
             >
-              {!hasCapacity ? 'Aquarium Full' : 'Save Fish'}
+              {!hasCapacity ? 'Aquarium full' : 'Add to aquarium'}
             </button>
           </div>
         </aside>

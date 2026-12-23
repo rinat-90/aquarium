@@ -2,8 +2,9 @@ import { useNavigate } from 'react-router';
 import { useEffect, useState, type FormEvent } from 'react';
 import { authClient } from '../../lib/auth-client';
 import { aquariumApi } from '../../lib/aquarium-api';
+import { Button } from '../../components/ui/Button';
+import { Icon } from '../../components/ui/Icon';
 import './ProfilePage.css';
-import './ProfileAccount.css';
 
 type ProfileUser = {
   name: string;
@@ -33,7 +34,6 @@ export function ProfilePage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [statsError, setStatsError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
 
   useEffect(() => {
@@ -87,9 +87,7 @@ export function ProfilePage() {
         setAquariumCount(aquariums.length);
         setFishCount(aquariums.reduce((total, aquarium) => total + aquarium.fish.length, 0));
       } catch {
-        if (!cancelled) {
-          setStatsError('Could not load aquarium statistics.');
-        }
+        // The counts are a nicety: the page works without them.
       }
     }
 
@@ -154,7 +152,7 @@ export function ProfilePage() {
         month: 'long',
         year: 'numeric',
       })
-    : '—';
+    : '';
 
   async function handleResendVerification() {
     if (!user || user.emailVerified || sendingVerification) return;
@@ -229,200 +227,163 @@ export function ProfilePage() {
   }
 
   if (loading) {
-    return <p className="profile-message">Loading your profile...</p>;
+    return (
+      <p className="page-note" role="status">
+        Loading your profile…
+      </p>
+    );
   }
+
+  const nameChanged = name.trim() !== '' && name.trim() !== user?.name;
 
   return (
     <div className="profile-page">
-      <header className="profile-header">
-        <h1>My Profile</h1>
-        <p>Manage your account and aquarium collection.</p>
+      <header className="profile-head">
+        <span className="profile-avatar" aria-hidden="true">
+          {initials}
+        </span>
+        <div>
+          <h1>{user?.name ?? 'Profile'}</h1>
+          <p>
+            {aquariumCount !== null && fishCount !== null && (
+              <>
+                {aquariumCount} {aquariumCount === 1 ? 'aquarium' : 'aquariums'}, {fishCount} fish
+                {memberSince && ', '}
+              </>
+            )}
+            {memberSince && `since ${memberSince}`}
+          </p>
+        </div>
       </header>
 
-      <section className="profile-summary">
-        <div className="profile-avatar">{initials}</div>
-
-        <div>
-          <h2>{user?.name ?? 'Aquarium User'}</h2>
-          <p>{user?.email ?? ''}</p>
-          <span>Member since {memberSince}</span>
-        </div>
-      </section>
-
-      <form id="profile-change-email-form" onSubmit={(event) => void handleChangeEmail(event)} />
-
-      <div className="profile-grid">
-        <section className="profile-card">
-          <h2>Account Information</h2>
-          <p>Update how your name appears in Drawarium.</p>
-
-          <form onSubmit={(event) => void handleSave(event)}>
-            <label htmlFor="profile-name">Display Name</label>
-
-            <input
-              id="profile-name"
-              value={name}
-              onChange={(event) => {
-                setName(event.target.value);
-                setSuccess(false);
-              }}
-              maxLength={100}
-              required
-              disabled={saving || !user}
-            />
-
-            <label htmlFor="profile-email">Email Address</label>
-
-            <input id="profile-email" value={user?.email ?? ''} readOnly />
-
-            <div className="profile-change-email">
-              {!editingEmail ? (
-                <button
-                  type="button"
-                  className="profile-secondary-action"
-                  onClick={() => {
-                    setEditingEmail(true);
-                    setChangeEmailError('');
-                    setChangeEmailMessage('');
-                  }}
-                  disabled={!user}
-                >
-                  Change Email
-                </button>
-              ) : (
-                <div className="profile-email-editor">
-                  <label htmlFor="profile-new-email">New email address</label>
-                  <input
-                    form="profile-change-email-form"
-                    id="profile-new-email"
-                    type="email"
-                    autoComplete="email"
-                    value={newEmail}
-                    onChange={(event) => setNewEmail(event.target.value)}
-                    placeholder="new@example.com"
-                    required
-                  />
-                  <div className="profile-email-actions">
-                    <button
-                      type="button"
-                      className="profile-secondary-action"
-                      onClick={() => {
-                        setEditingEmail(false);
-                        setNewEmail('');
-                        setChangeEmailError('');
-                      }}
-                      disabled={changingEmail}
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      type="submit"
-                      form="profile-change-email-form"
-                      disabled={changingEmail || !newEmail.trim()}
-                    >
-                      {changingEmail ? 'Sending...' : 'Continue'}
-                    </button>
-                  </div>
-                </div>
-              )}
-              {changeEmailMessage && (
-                <p className="profile-success" role="status">
-                  {changeEmailMessage}
-                </p>
-              )}
-              {changeEmailError && (
-                <p className="profile-error" role="alert">
-                  {changeEmailError}
-                </p>
-              )}
-            </div>
-
-            <div className="profile-email-verification" style={{ marginTop: 12, marginBottom: 20 }}>
-              {user?.emailVerified ? (
-                <p className="profile-success" role="status">
-                  ✓ Email verified
-                </p>
-              ) : user ? (
-                <>
-                  <p>Your email address hasn't been verified yet.</p>
-                  <button
-                    type="button"
-                    onClick={() => void handleResendVerification()}
-                    disabled={sendingVerification}
-                  >
-                    {sendingVerification ? 'Sending...' : 'Resend Verification Email'}
-                  </button>
-                  {verificationMessage && (
-                    <p className="profile-success" role="status">
-                      {verificationMessage}
-                    </p>
-                  )}
-                  {verificationError && (
-                    <p className="profile-error" role="alert">
-                      {verificationError}
-                    </p>
-                  )}
-                </>
-              ) : null}
-            </div>
-
-            {error && (
-              <p className="profile-error" role="alert">
-                {error}
-              </p>
-            )}
-
-            {success && (
-              <p className="profile-success" role="status">
-                Profile updated successfully.
-              </p>
-            )}
-
-            <button
-              type="submit"
-              disabled={saving || !user || !name.trim() || name.trim() === user.name}
-            >
-              {saving ? 'Saving...' : 'Save Changes'}
-            </button>
-          </form>
-        </section>
-
-        <section className="profile-card">
-          <h2>My Aquarium World</h2>
-          <p>Your underwater collection at a glance.</p>
-
-          <div className="profile-stats">
-            <div className="profile-stat">
-              <strong>{aquariumCount ?? '—'}</strong>
-              <span>Aquariums</span>
-            </div>
-
-            <div className="profile-stat">
-              <strong>{fishCount ?? '—'}</strong>
-              <span>Fish</span>
-            </div>
-          </div>
-
-          {statsError && (
-            <p className="profile-error" role="alert">
-              {statsError}
-            </p>
+      <form className="profile-row" onSubmit={(event) => void handleSave(event)}>
+        <label className="ui-label" htmlFor="profile-name">
+          Name
+        </label>
+        <div className="profile-row__field">
+          <input
+            id="profile-name"
+            className="ui-input"
+            value={name}
+            onChange={(event) => {
+              setName(event.target.value);
+              setSuccess(false);
+            }}
+            maxLength={100}
+            required
+            disabled={saving || !user}
+          />
+          {(nameChanged || saving) && (
+            <Button type="submit" disabled={saving}>
+              {saving ? 'Saving…' : 'Save'}
+            </Button>
           )}
-        </section>
-      </div>
-
-      <section className="profile-account-signout">
-        <button type="button" onClick={() => void handleSignOut()} disabled={signingOut}>
-          <span aria-hidden="true">↪</span>
-          {signingOut ? 'Signing out...' : 'Sign Out'}
-        </button>
-
-        {signOutError && (
-          <p className="profile-error" role="alert">
-            {signOutError}
+        </div>
+        {error && (
+          <p className="ui-error" role="alert">
+            {error}
           </p>
         )}
-      </section>
+        {success && (
+          <p className="ui-success" role="status">
+            Name saved.
+          </p>
+        )}
+      </form>
+
+      <form className="profile-row" onSubmit={(event) => void handleChangeEmail(event)}>
+        <label className="ui-label" htmlFor={editingEmail ? 'profile-new-email' : 'profile-email'}>
+          {editingEmail ? 'New email' : 'Email'}
+        </label>
+        <div className="profile-row__field">
+          {editingEmail ? (
+            <>
+              <input
+                id="profile-new-email"
+                className="ui-input"
+                type="email"
+                autoComplete="email"
+                autoFocus
+                value={newEmail}
+                onChange={(event) => setNewEmail(event.target.value)}
+                required
+              />
+              <Button type="submit" disabled={changingEmail || !newEmail.trim()}>
+                {changingEmail ? 'Sending…' : 'Continue'}
+              </Button>
+              <Button
+                variant="ghost"
+                disabled={changingEmail}
+                onClick={() => {
+                  setEditingEmail(false);
+                  setNewEmail('');
+                  setChangeEmailError('');
+                }}
+              >
+                Cancel
+              </Button>
+            </>
+          ) : (
+            <>
+              <input id="profile-email" className="ui-input" value={user?.email ?? ''} readOnly />
+              <Button
+                variant="secondary"
+                disabled={!user}
+                onClick={() => {
+                  setEditingEmail(true);
+                  setChangeEmailError('');
+                  setChangeEmailMessage('');
+                }}
+              >
+                Change
+              </Button>
+            </>
+          )}
+        </div>
+        {editingEmail && <p className="profile-hint">We will send a link to the new address.</p>}
+        {changeEmailMessage && (
+          <p className="ui-success" role="status">
+            {changeEmailMessage}
+          </p>
+        )}
+        {changeEmailError && (
+          <p className="ui-error" role="alert">
+            {changeEmailError}
+          </p>
+        )}
+        {user && !user.emailVerified && !editingEmail && (
+          <div className="profile-verify">
+            <p>This email address isn't verified yet.</p>
+            <Button
+              variant="secondary"
+              onClick={() => void handleResendVerification()}
+              disabled={sendingVerification}
+            >
+              {sendingVerification ? 'Sending…' : 'Send the link again'}
+            </Button>
+            {verificationMessage && (
+              <p className="ui-success" role="status">
+                {verificationMessage}
+              </p>
+            )}
+            {verificationError && (
+              <p className="ui-error" role="alert">
+                {verificationError}
+              </p>
+            )}
+          </div>
+        )}
+      </form>
+
+      <Button variant="secondary" onClick={() => void handleSignOut()} disabled={signingOut}>
+        <Icon name="signout" size={18} />
+        {signingOut ? 'Signing out…' : 'Sign out'}
+      </Button>
+      {signOutError && (
+        <p className="ui-error" role="alert">
+          {signOutError}
+        </p>
+      )}
     </div>
   );
 }

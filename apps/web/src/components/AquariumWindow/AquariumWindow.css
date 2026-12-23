@@ -1,0 +1,36 @@
+.aquarium-window {
+  position: relative;
+  display: block;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: var(--radius-window);
+  /* Shown for an aquarium without scenery, and while a picture loads. */
+  background: linear-gradient(#1478a8, #0a3d5f 74%, #c9b586 75%, #a08a5d);
+}
+.aquarium-window__scene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 70%;
+}
+
+.fish-sprite {
+  position: absolute;
+  display: block;
+  isolation: isolate;
+}
+.fish-sprite img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.fish-sprite img.is-mirrored {
+  transform: scaleX(-1);
+}
+.fish-sprite__tint {
+  position: absolute;
+  inset: 0;
+  mix-blend-mode: multiply;
+}

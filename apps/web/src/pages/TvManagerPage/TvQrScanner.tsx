@@ -1,3 +1,4 @@
+import { Icon } from '../../components/ui/Icon';
 import { useEffect, useRef, useState } from 'react';
 import { BrowserQRCodeReader } from '@zxing/browser';
 
@@ -128,14 +129,17 @@ export function TvQrScanner({ onClose, onScanned }: Props) {
     <div className="tv-qr-overlay" role="dialog" aria-modal="true" aria-label="Scan TV QR Code">
       <div className="tv-qr-panel">
         <div className="tv-qr-heading">
-          <h2>Scan TV QR Code</h2>
+          <h2>Scan the TV code</h2>
 
-          <button type="button" onClick={onClose} aria-label="Close scanner">
-            ✕
+          <button
+            type="button"
+            className="ui-icon-button"
+            onClick={onClose}
+            aria-label="Close scanner"
+          >
+            <Icon name="close" />
           </button>
         </div>
-
-        <p>Point your camera at the QR code on your TV.</p>
 
         <div className="tv-qr-camera">
           <video ref={videoRef} autoPlay muted playsInline />
@@ -145,23 +149,19 @@ export function TvQrScanner({ onClose, onScanned }: Props) {
 
         <p className="tv-qr-status" aria-live="polite">
           {scanned
-            ? 'QR code detected! Connecting...'
+            ? 'Code found. Connecting…'
             : error
               ? 'Scanner needs attention'
               : cameraReady
-                ? 'Looking for TV QR code...'
-                : 'Starting camera...'}
+                ? 'Point your camera at the code on your TV.'
+                : 'Starting the camera…'}
         </p>
 
         {error && (
-          <p role="alert" className="tv-qr-error">
+          <p role="alert" className="ui-error">
             {error}
           </p>
         )}
-
-        <button type="button" className="tv-qr-cancel" onClick={onClose}>
-          Cancel
-        </button>
       </div>
     </div>
   );

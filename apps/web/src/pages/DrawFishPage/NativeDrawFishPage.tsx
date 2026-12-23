@@ -4,6 +4,8 @@ import {
   FishDrawingCanvas,
   type FishCreation,
 } from '../../components/FishDrawing/FishDrawingCanvas';
+import { Icon } from '../../components/ui/Icon';
+import '../../components/ui/ui.css';
 import './DrawFishPage.css';
 
 declare global {
@@ -45,23 +47,20 @@ export function NativeDrawFishPage() {
   };
 
   return (
-    <main className="draw-fish-page">
-      <header className="draw-fish-page__header">
-        <button type="button" onClick={() => send({ type: 'draw-fish:cancel' })}>
-          ← Back
+    <main className="fish-studio">
+      <header className="ui-page-bar">
+        <button
+          type="button"
+          className="ui-icon-button"
+          onClick={() => send({ type: 'draw-fish:cancel' })}
+          aria-label="Back"
+        >
+          <Icon name="back" />
         </button>
-        <div>
-          <h1>Draw Your Fish</h1>
-          <p>Create a fish and bring it to life.</p>
-        </div>
+        <h1>Draw a fish</h1>
       </header>
 
-      <FishDrawingCanvas
-        mode="draw"
-        remainingCapacity={remainingCapacity}
-        onDone={handleDone}
-        onCancel={() => send({ type: 'draw-fish:cancel' })}
-      />
+      <FishDrawingCanvas mode="draw" remainingCapacity={remainingCapacity} onDone={handleDone} />
       {sending && <p role="status">Sending fish to your aquarium…</p>}
     </main>
   );

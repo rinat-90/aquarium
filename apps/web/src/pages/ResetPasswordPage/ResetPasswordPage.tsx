@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { authClient } from '../../lib/auth-client';
-import '../../components/Auth/AuthScreen.css';
+import { AuthLayout } from '../../components/Auth/AuthLayout';
 
 export function ResetPasswordPage() {
   const [params] = useSearchParams();
@@ -49,85 +49,76 @@ export function ResetPasswordPage() {
   }
 
   return (
-    <main className="auth-page">
-      <div className="auth-container">
-        <header className="auth-brand">
-          <img className="finny-auth-wordmark" src="/drawarium-header.webp" alt="Drawarium" />
-          <p>Draw it. Watch it swim.</p>
-        </header>
+    <AuthLayout>
+      <h1>{completed ? 'Password updated!' : 'Create a new password'}</h1>
+      <p className="auth-lead">
+        {completed
+          ? 'Your password has been reset. You can now sign in.'
+          : 'Choose a new password for your Drawarium account.'}
+      </p>
 
-        <section className="auth-card">
-          <div className="auth-card-heading">
-            <h2>{completed ? 'Password updated!' : 'Create a new password'}</h2>
-            <p>
-              {completed
-                ? 'Your password has been reset. You can now sign in.'
-                : 'Choose a new password for your Drawarium account.'}
-            </p>
-          </div>
-
-          {completed ? (
-            <p className="auth-switch" role="status">
-              <Link to="/login">Go to login</Link>
-            </p>
-          ) : !token || linkError ? (
-            <div role="alert" className="auth-error">
-              This password reset link is invalid or has expired.{' '}
-              <Link to="/forgot-password">Request a new link</Link>.
-            </div>
-          ) : (
-            <form className="auth-form" onSubmit={(event) => void handleSubmit(event)}>
-              <div className="auth-field">
-                <label htmlFor="new-password">New password</label>
-                <div className="auth-password-wrapper">
-                  <input
-                    id="new-password"
-                    type={showPassword ? 'text' : 'password'}
-                    value={password}
-                    onChange={(event) => setPassword(event.target.value)}
-                    autoComplete="new-password"
-                    minLength={8}
-                    required
-                    disabled={loading}
-                  />
-                  <button
-                    type="button"
-                    className="auth-password-toggle"
-                    onClick={() => setShowPassword((current) => !current)}
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  >
-                    {showPassword ? 'Hide' : 'Show'}
-                  </button>
-                </div>
-              </div>
-              <div className="auth-field">
-                <label htmlFor="confirm-password">Confirm new password</label>
-                <input
-                  id="confirm-password"
-                  type={showPassword ? 'text' : 'password'}
-                  value={confirmPassword}
-                  onChange={(event) => setConfirmPassword(event.target.value)}
-                  autoComplete="new-password"
-                  minLength={8}
-                  required
-                  disabled={loading}
-                />
-              </div>
-              {error && (
-                <div className="auth-error" role="alert">
-                  {error}
-                </div>
-              )}
-              <button className="auth-submit" type="submit" disabled={loading}>
-                {loading ? 'Updating password...' : 'Reset Password'}
+      {completed ? (
+        <p className="auth-switch" role="status">
+          <Link to="/login">Sign in</Link>
+        </p>
+      ) : !token || linkError ? (
+        <div role="alert" className="auth-error">
+          This password reset link is invalid or has expired.{' '}
+          <Link to="/forgot-password">Request a new link</Link>.
+        </div>
+      ) : (
+        <form onSubmit={(event) => void handleSubmit(event)}>
+          <div className="auth-field">
+            <label htmlFor="new-password">New password</label>
+            <div className="auth-password-wrapper">
+              <input
+                className="ui-input"
+                id="new-password"
+                type={showPassword ? 'text' : 'password'}
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                autoComplete="new-password"
+                minLength={8}
+                required
+                disabled={loading}
+              />
+              <button
+                type="button"
+                className="auth-password-toggle"
+                onClick={() => setShowPassword((current) => !current)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+              >
+                {showPassword ? 'Hide' : 'Show'}
               </button>
-            </form>
+            </div>
+          </div>
+          <div className="auth-field">
+            <label htmlFor="confirm-password">Confirm new password</label>
+            <input
+              className="ui-input"
+              id="confirm-password"
+              type={showPassword ? 'text' : 'password'}
+              value={confirmPassword}
+              onChange={(event) => setConfirmPassword(event.target.value)}
+              autoComplete="new-password"
+              minLength={8}
+              required
+              disabled={loading}
+            />
+          </div>
+          {error && (
+            <div className="auth-error" role="alert">
+              {error}
+            </div>
           )}
-          <p className="auth-switch">
-            <Link to="/login">Back to login</Link>
-          </p>
-        </section>
-      </div>
-    </main>
+          <button className="ui-button ui-button--primary" type="submit" disabled={loading}>
+            {loading ? 'Updating password…' : 'Save new password'}
+          </button>
+        </form>
+      )}
+      <p className="auth-switch">
+        <Link to="/login">Back to sign in</Link>
+      </p>
+    </AuthLayout>
   );
 }

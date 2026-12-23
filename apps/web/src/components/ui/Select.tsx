@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Icon } from './Icon';
 import './ui.css';
 
 type SelectOption = {
@@ -107,7 +108,6 @@ export function Select({
           setOpen((current) => !current);
         }}
       >
-        <span className="ui-select-icon">🌊</span>
         <span className="ui-select-label">{selected?.label ?? 'Select aquarium'}</span>
         <svg
           className={`ui-select-chevron ${open ? 'is-open' : ''}`}
@@ -137,7 +137,7 @@ export function Select({
               onClick={() => choose(index)}
             >
               <span>{option.label}</span>
-              {option.value === value && <span>✓</span>}
+              {option.value === value && <Icon name="check" size={18} />}
             </div>
           ))}
         </div>

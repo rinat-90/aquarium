@@ -86,7 +86,7 @@ function lazyPage(page: ReactNode) {
   return (
     <Suspense
       fallback={
-        <div role="status" style={{ padding: '2rem', color: '#d9f3ff' }}>
+        <div role="status" className="page-loading">
           Loading…
         </div>
       }

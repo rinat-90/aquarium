@@ -1,13 +1,13 @@
 {
   "id": "/",
-  "name": "Finny \u2014 Family Aquarium",
-  "short_name": "Finny",
+  "name": "Drawarium",
+  "short_name": "Drawarium",
   "description": "Draw your own fish and watch them swim.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#063858",
-  "theme_color": "#075b94",
+  "background_color": "#0c222c",
+  "theme_color": "#0c222c",
   "icons": [
     {
       "src": "/icons/finny-192.png",

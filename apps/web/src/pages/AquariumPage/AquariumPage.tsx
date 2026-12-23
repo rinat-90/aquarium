@@ -16,8 +16,8 @@ import { ErrorPage } from '../ErrorPage/ErrorPage';
 import { AquariumHUD } from '../../components/AquariumHUD/AquariumHUD';
 import { FishPanel } from '../../components/FishPanel/FishPanel';
 
+import { Button } from '../../components/ui/Button';
 import './AquariumPage.css';
-import '../../components/AquariumAppearanceEditor/AquariumAppearanceEditor.css';
 import { AquariumSettingsPanel } from '../../components/FishPanel/AquariumSettingsPanel';
 import { useLiveAquariumFish } from '../../hooks/useLiveAquariumFish';
 import { tvPairingApi } from '../../lib/tv-pairing-api';
@@ -51,7 +51,6 @@ export function AquariumPage() {
   // Loads alongside the aquarium list, not after it.
   const { fish, setFish, loading: fishLoading, error: fishError } = useLiveAquariumFish(aquariumId);
   const [selectedFishId, setSelectedFishId] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fishCollectionOpen, setFishCollectionOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -318,22 +317,12 @@ export function AquariumPage() {
     );
   };
 
-  const handleReleaseFish = async () => {
-    if (!selectedFishId || busy) return;
+  // Failures go back to the dialog that asked, so the person sees them there.
+  const handleReleaseFish = async (fishId: string) => {
+    await fishApi.remove(fishId);
 
-    setBusy(true);
-    setError(null);
-
-    try {
-      await fishApi.remove(selectedFishId);
-
-      setFish((current) => current.filter((item) => item.id !== selectedFishId));
-      setSelectedFishId(null);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to release fish');
-    } finally {
-      setBusy(false);
-    }
+    setFish((current) => current.filter((item) => item.id !== fishId));
+    setSelectedFishId(null);
   };
 
   const handleMoveFish = async (fishId: string, destinationAquariumId: string) => {
@@ -447,16 +436,11 @@ export function AquariumPage() {
 
   async function handleEndBroadcast() {
     if (endingBroadcast) return;
-    const confirmed = window.confirm(
-      'Pause the TV broadcast? You can resume without pairing again.',
-    );
-    if (!confirmed) return;
-
     setEndingBroadcast(true);
     try {
       await handleSettingsEndBroadcast();
     } catch (error) {
-      window.alert(error instanceof Error ? error.message : 'Failed to pause TV broadcast.');
+      setError(error instanceof Error ? error.message : 'Failed to pause TV broadcast.');
     } finally {
       setEndingBroadcast(false);
     }
@@ -565,6 +549,13 @@ export function AquariumPage() {
         ) : aquariumId ? (
           <AquariumRemote
             name={aquariumName}
+            picture={
+              aquarium && {
+                appearance,
+                themeId: aquarium.themeId,
+                fish: aquarium.fish.filter((item) => fish.some((live) => live.id === item.id)),
+              }
+            }
             fish={fish}
             onBack={() => navigate('/aquariums')}
             onFeed={handleFeedFish}
@@ -638,19 +629,15 @@ export function AquariumPage() {
         !settingsOpen &&
         !mobileViewerOpen && (
           <section className="finny-first-fish" aria-labelledby="finny-first-fish-title">
-            <span className="finny-first-fish__icon" aria-hidden="true">
-              🐠
-            </span>
             <div className="finny-first-fish__copy">
-              <h2 id="finny-first-fish-title">Your aquarium is ready!</h2>
-              <p>Now let's make your first fish and watch it swim.</p>
+              <h2 id="finny-first-fish-title">Nobody lives here yet</h2>
+              <p>Make a fish and watch it swim.</p>
             </div>
-            <button
-              type="button"
+            <Button
               onClick={() => navigate(`/fish/create?aquariumId=${encodeURIComponent(aquarium.id)}`)}
             >
-              Make my first fish →
-            </button>
+              Make a fish
+            </Button>
           </section>
         )}
 
@@ -662,31 +649,22 @@ export function AquariumPage() {
           aria-labelledby="finny-celebration-title"
         >
           <section className="finny-first-fish-celebration__card">
-            <span className="finny-first-fish-celebration__mascot" aria-hidden="true">
-              🐠 ✨ 🫧
-            </span>
-            <h2 id="finny-celebration-title">Woohoo! Your first fish is swimming!</h2>
-            <p>You made a new underwater friend. Watch it explore your aquarium!</p>
+            <h2 id="finny-celebration-title">Your first fish is swimming!</h2>
+            <p>It will look around its new home. You can decorate it or add a friend.</p>
             <div className="finny-first-fish-celebration__actions">
-              <button
-                type="button"
-                className="finny-first-fish-celebration__primary"
-                onClick={dismissFirstFishCelebration}
-              >
-                Explore my aquarium
-              </button>
-              <button
-                type="button"
+              <Button onClick={dismissFirstFishCelebration}>Watch it swim</Button>
+              <Button
+                variant="secondary"
                 onClick={() => {
                   dismissFirstFishCelebration();
                   setMobileViewerOpen(false);
                   setAppearanceOpen(true);
                 }}
               >
-                Customize my aquarium
-              </button>
-              <button
-                type="button"
+                Decorate the aquarium
+              </Button>
+              <Button
+                variant="secondary"
                 onClick={() => {
                   dismissFirstFishCelebration();
                   if (aquariumId)
@@ -694,7 +672,7 @@ export function AquariumPage() {
                 }}
               >
                 Add another fish
-              </button>
+              </Button>
             </div>
           </section>
         </div>
@@ -718,36 +696,13 @@ export function AquariumPage() {
       />
 
       {(aquariumLoading || fishLoading) && (
-        <div
-          style={{
-            position: 'fixed',
-            top: 80,
-            left: 20,
-            zIndex: 100,
-            background: 'white',
-            padding: 12,
-            borderRadius: 12,
-          }}
-        >
-          Loading aquarium...
+        <div className="aquarium-page__status" role="status">
+          Loading the aquarium…
         </div>
       )}
 
       {(error || fishError || aquariumError) && (
-        <div
-          role="alert"
-          style={{
-            position: 'fixed',
-            top: 80,
-            right: 20,
-            zIndex: 100,
-            background: '#fff1f1',
-            color: '#a32626',
-            padding: 12,
-            borderRadius: 12,
-            maxWidth: 320,
-          }}
-        >
+        <div className="aquarium-page__status aquarium-page__status--error" role="alert">
           {error || fishError || aquariumError}
         </div>
       )}
@@ -773,10 +728,6 @@ export function AquariumPage() {
         selectedFishId={selectedFishId}
         onSelectFish={setSelectedFishId}
         onClose={handleCloseFishPanel}
-        onViewAquarium={() => {
-          handleCloseFishPanel();
-          setMobileViewerOpen(true);
-        }}
         onAddFish={() => {
           if (!aquarium?.id) return;
 

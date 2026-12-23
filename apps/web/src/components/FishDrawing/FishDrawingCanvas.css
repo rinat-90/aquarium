@@ -1,45 +1,34 @@
 .fish-editor {
   width: 100%;
   min-width: 0;
-  color: #eef8ff;
+  color: var(--text);
 }
-.fish-editor * {
-  box-sizing: border-box;
-}
+/* On a computer everything, the save button included, fits in one screen. */
 .fish-editor__workspace {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 300px;
-  min-height: 610px;
-  overflow: hidden;
-  border: 1px solid #21516e;
-  border-radius: 18px;
-  background: #061c2d;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 28px;
+  height: calc(100dvh - 110px);
+  min-height: 460px;
 }
 .fish-editor__stage {
+  display: grid;
   min-width: 0;
-  min-height: 580px;
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: radial-gradient(ellipse at 50% 45%, #103752 0%, #071e30 72%);
-  overflow: hidden;
+  min-height: 0;
+  place-items: center;
 }
 .fish-editor__canvas-wrap {
   position: relative;
-  width: min(94%, 850px);
+  width: min(100%, calc((100dvh - 110px) * 1.5));
   aspect-ratio: 3 / 2;
-  border: 1px solid #2d6482;
-  border-radius: 15px;
-  background: #f8fbfd;
   overflow: hidden;
+  border-radius: 6px;
+  background: var(--paper);
+  box-shadow: var(--shadow-float);
 }
 .fish-editor__guide {
   position: absolute;
   inset: 14% 10%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   color: #8da5b5;
   opacity: 0.26;
   pointer-events: none;
@@ -53,277 +42,187 @@
   touch-action: none;
 }
 .fish-editor__3d-stage {
+  align-self: stretch;
   width: 100%;
   min-width: 0;
-  height: 100%;
-  min-height: 580px;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
   overflow: hidden;
+  border-radius: var(--radius-window);
 }
+
 .fish-editor__sidebar {
-  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 22px;
-  padding: 24px 20px;
-  border-left: 1px solid #204b69;
-  background: linear-gradient(180deg, #102f48, #09243a);
+  gap: 20px;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 2px 4px 0;
 }
 .fish-editor__section {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+  display: grid;
+  gap: 10px;
 }
-.fish-editor__section h2 {
+.fish-editor__section h2,
+.fish-editor__name-label {
   margin: 0;
-  color: #f4f9ff;
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 600;
+  letter-spacing: 0;
 }
 .fish-editor__palette {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
-  align-items: center;
 }
-.fish-editor__swatch {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  border: 2px solid transparent;
-  cursor: pointer;
+.fish-editor__swatch,
+.fish-editor__color-input {
+  width: 38px;
+  height: 38px;
   padding: 0;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+/* The near-black swatch would vanish on the dark wall. */
+.fish-editor__swatch {
+  box-shadow: inset 0 0 0 1px var(--line-strong);
 }
 .fish-editor__swatch.is-selected {
-  outline: 2px solid #70cfff;
-  outline-offset: 3px;
+  outline: 3px solid var(--text);
+  outline-offset: 2px;
 }
+/* "Any other color" */
 .fish-editor__color-input {
-  width: 34px;
-  height: 34px;
-  padding: 0;
-  border: 1px solid #4c7490;
+  position: relative;
+  overflow: hidden;
+  background: conic-gradient(#f44, #fd3, #4d6, #3cf, #64f, #f4a, #f44);
+}
+.fish-editor__color-input::-webkit-color-swatch-wrapper {
+  padding: 9px;
+}
+.fish-editor__color-input::-webkit-color-swatch {
+  border: 2px solid #fff;
   border-radius: 50%;
-  background: transparent;
-  cursor: pointer;
-}
-.fish-editor__segmented {
-  display: flex;
-  gap: 5px;
-  padding: 4px;
-  border-radius: 12px;
-  background: #071f32;
-}
-.fish-editor__segmented button {
-  flex: 1;
-  min-width: 0;
-  padding: 10px 5px;
-  border: 1px solid transparent;
-  border-radius: 9px;
-  background: transparent;
-  color: #b7d0e2;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.fish-editor__segmented button.is-active,
-.fish-editor__tool-grid button.is-active {
-  background: #194a73;
-  border-color: #327bb6;
-  color: #fff;
 }
 .fish-editor__tool-grid {
   display: flex;
   gap: 8px;
-  flex-wrap: wrap;
 }
 .fish-editor__tool-grid button {
-  padding: 10px 12px;
-  border: 1px solid #315c78;
-  border-radius: 10px;
-  background: #123852;
-  color: #eaf6ff;
-  cursor: pointer;
+  flex: 1;
+  min-height: 44px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--raised);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+}
+.fish-editor__tool-grid button:hover:not(:disabled) {
+  background: var(--raised-hover);
+}
+.fish-editor__tool-grid button[aria-pressed='true'] {
+  background: var(--text);
+  color: var(--wall-deep);
 }
 .fish-editor__tool-grid button:disabled {
   opacity: 0.4;
-  cursor: not-allowed;
 }
 .fish-editor__hint {
   margin: 0;
-  color: #a8c5d9;
-  font-size: 12px;
-  line-height: 1.5;
+  color: var(--muted);
+  font-size: 14px;
 }
-.fish-editor__capacity {
-  margin-top: auto;
-}
-.fish-editor__size-header,
-.fish-editor__range-labels {
+.fish-editor__size-header {
   display: flex;
   justify-content: space-between;
-  align-items: center;
 }
-.fish-editor__size-header span {
-  color: #8bd1ff;
-  font-size: 12px;
-  font-weight: 700;
+.fish-editor__size-header span,
+.fish-editor__name-label span {
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 450;
 }
 .fish-editor__capacity input[type='range'] {
   width: 100%;
-  accent-color: #2d85f8;
-}
-.fish-editor__range-labels {
-  color: #95b7cc;
-  font-size: 11px;
-}
-.fish-editor__capacity-full {
+  min-height: 28px;
   margin: 0;
-  font-size: 12px;
-  line-height: 1.5;
+  accent-color: var(--accent);
 }
-.fish-editor__capacity-full {
-  color: #ffb4b4;
-}
-.fish-editor__name-label {
-  color: #f4f9ff;
-  font-size: 14px;
-  font-weight: 700;
-}
-.fish-editor__name-label span {
-  color: #a8c5d9;
-  font-weight: 400;
-}
-.fish-editor__name {
-  width: 100%;
-  min-height: 44px;
-  padding: 10px 14px;
-  border: 1px solid #315c78;
-  border-radius: 10px;
-  background: #071f32;
-  color: #fff;
-  font: inherit;
-  /* Smaller text makes iPhones zoom in on focus. */
-  font-size: 16px;
-}
-.fish-editor__name::placeholder {
-  color: #7f9fb5;
-}
+.fish-editor__capacity-full,
 .fish-editor__blank {
-  flex-basis: 100%;
   margin: 0;
-  color: #ffe08a;
-  font-weight: 600;
+  color: var(--selected);
+  font-size: 14px;
 }
 .fish-editor__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  display: grid;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 12px;
+  background: var(--wall);
 }
-.fish-editor__actions button {
-  min-height: 44px;
-  border-radius: 10px;
-  font-weight: 700;
-  cursor: pointer;
-}
-.fish-editor__cancel {
-  padding: 0 14px;
-  border: 1px solid #315c78;
-  color: #d4e8f5;
-  background: #11354e;
-}
-.fish-editor__save {
-  flex: 1;
-  border: 0;
-  color: white;
-  background: #2c7df3;
-}
-.fish-editor__save:disabled {
-  background: #54738c;
-  cursor: not-allowed;
-}
-@media (max-width: 850px) {
-  .fish-editor__workspace {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .fish-editor__stage {
-    min-height: 360px;
-    padding: 16px;
-  }
-  .fish-editor__3d-stage {
-    min-height: 390px;
-  }
-  .fish-editor__sidebar {
-    border-left: 0;
-    border-top: 1px solid #204b69;
-  }
-}
-/* Keep Save within reach while the tools scroll. */
-@media (max-width: 850px) {
-  .fish-editor__workspace {
-    overflow: clip;
-  }
-  .fish-editor__actions {
-    position: sticky;
-    bottom: 0;
-    z-index: 3;
-    margin: 0 -14px -18px;
-    padding: 12px 14px max(12px, env(safe-area-inset-bottom));
-    border-top: 1px solid #204b69;
-    background: #09243a;
-  }
-}
-@media (max-width: 500px) {
-  .fish-editor__stage {
-    min-height: 260px;
-    padding: 10px;
-  }
-  .fish-editor__sidebar {
-    padding: 18px 14px;
-  }
-  .fish-editor__3d-stage {
-    min-height: 320px;
-  }
+.fish-editor__actions .ui-button {
+  min-height: 52px;
+  font-size: 16px;
 }
 
 /* On-screen fish coloring templates */
 .fish-editor__template-outline {
   position: absolute;
   inset: 0;
+  z-index: 2;
   width: 100%;
   height: 100%;
   object-fit: fill;
   pointer-events: none;
-  z-index: 2;
 }
 .fish-editor__template-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 7px;
+  gap: 10px;
 }
 .fish-editor__template-grid button {
-  background: #09263b;
-  color: #d5edfa;
-  border: 1px solid #35617b;
-  border-radius: 10px;
-  padding: 5px 3px 7px;
-  cursor: pointer;
-  font: inherit;
-  font-size: 11px;
-}
-.fish-editor__template-grid button.is-active {
-  border-color: #70cfff;
-  background: #174b68;
-  box-shadow: 0 0 0 1px #70cfff;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--text);
+  font-size: 13px;
 }
 .fish-editor__template-grid img {
   display: block;
   width: 100%;
-  aspect-ratio: 1;
-  object-fit: contain;
-  border-radius: 6px;
-  background: #fff;
+  aspect-ratio: 4 / 3;
   margin-bottom: 4px;
+  border-radius: var(--radius-control);
+  background: var(--paper);
+  object-fit: contain;
+}
+.fish-editor__template-grid button[aria-pressed='true'] img {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* The page stays in view above the tools, and saving stays within reach. */
+@media (max-width: 850px) {
+  .fish-editor__workspace {
+    display: block;
+    height: auto;
+  }
+  .fish-editor__canvas-wrap {
+    width: 100%;
+  }
+  .fish-editor__sidebar {
+    overflow: visible;
+    padding: 20px 0 0;
+  }
+  .fish-editor__actions {
+    margin: 0 -14px -28px;
+    padding: 12px 14px max(14px, env(safe-area-inset-bottom));
+  }
 }

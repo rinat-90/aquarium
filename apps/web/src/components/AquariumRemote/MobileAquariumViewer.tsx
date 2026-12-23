@@ -4,6 +4,7 @@ import { ThreeAquariumView } from '../Aquarium3D/ThreeAquariumView';
 import type { CreatedFish } from '../../types/fish';
 import type { AquariumCustomization } from '../../features/aquarium-customization/types';
 
+import { Icon } from '../ui/Icon';
 import './MobileAquariumViewer.css';
 
 type Props = {
@@ -45,7 +46,7 @@ export function MobileAquariumViewer({ fish, appearance, feedSequence, onClose }
         onClick={handleClose}
         aria-label="Close aquarium viewer"
       >
-        ✕
+        <Icon name="close" />
       </button>
 
       <div className="mobile-aquarium-viewer__scene">

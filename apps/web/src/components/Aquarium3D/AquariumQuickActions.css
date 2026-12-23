@@ -1,74 +1,43 @@
 /* Lightweight DOM toolbar: no Three.js geometry or postprocessing. */
 .aquarium-quick-actions {
   position: absolute;
-  top: max(88px, env(safe-area-inset-top));
+  top: max(84px, env(safe-area-inset-top));
   left: 50%;
-  transform: translateX(-50%);
   z-index: 30;
   display: flex;
   align-items: center;
-  gap: 7px;
-  padding: 9px 11px;
-  border: 1px solid rgba(180, 244, 255, 0.45);
-  border-radius: 20px;
-  background: rgba(7, 34, 65, 0.91);
-  box-shadow: 0 10px 32px rgba(0, 10, 32, 0.35);
-  backdrop-filter: blur(12px);
-  color: white;
-  pointer-events: auto;
-  white-space: nowrap;
-}
-.aquarium-quick-actions__label {
-  font-size: 13px;
-  font-weight: 700;
-  margin-right: 5px;
+  gap: 2px;
+  padding: 6px;
+  transform: translateX(-50%);
+  border: 1px solid var(--glass-line);
+  border-radius: 18px;
+  background: var(--glass);
+  backdrop-filter: blur(14px);
 }
 .aquarium-quick-actions button {
-  min-width: 42px;
-  min-height: 42px;
-  padding: 0 10px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
   border: 0;
-  border-radius: 12px;
-  background: #e4f9ff;
-  color: #103653;
-  font-size: 23px;
-  font-weight: 700;
-  cursor: pointer;
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--text);
   touch-action: manipulation;
+}
+.aquarium-quick-actions button:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.16);
 }
 .aquarium-quick-actions button:disabled {
   opacity: 0.4;
-  cursor: not-allowed;
-}
-.aquarium-quick-actions button:focus-visible {
-  outline: 3px solid #ffdd74;
-  outline-offset: 2px;
 }
 .aquarium-quick-actions .aquarium-quick-actions__delete {
-  background: #ffe0e0;
-}
-.aquarium-quick-actions .aquarium-quick-actions__close {
-  background: transparent;
-  color: white;
+  color: var(--danger);
 }
 .aquarium-quick-actions__divider {
   width: 1px;
-  height: 25px;
-  background: rgba(255, 255, 255, 0.25);
-}
-@media (max-width: 700px) {
-  .aquarium-quick-actions {
-    top: calc(72px + env(safe-area-inset-top));
-    gap: 4px;
-    padding: 7px;
-    max-width: calc(100vw - 16px);
-  }
-  .aquarium-quick-actions__label {
-    display: none;
-  }
-  .aquarium-quick-actions button {
-    min-width: 40px;
-    min-height: 44px;
-    padding: 0 7px;
-  }
+  height: 24px;
+  margin: 0 6px;
+  background: var(--glass-line);
 }

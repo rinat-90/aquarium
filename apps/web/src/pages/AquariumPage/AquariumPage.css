@@ -4,204 +4,91 @@
   height: 100dvh;
   min-height: 500px;
   overflow: hidden;
-  background: #061b2b;
-  color: #fff;
+  background: var(--wall);
+  color: var(--text);
 }
-
-.aquarium-page__scene {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-}
-
-.aquarium-page__hud {
-  position: relative;
-  z-index: 10;
-  pointer-events: none;
-}
-
-.aquarium-page__hud button,
-.aquarium-page__hud select {
-  pointer-events: auto;
-}
-
 .aquarium-page__status {
   position: fixed;
-  top: 90px;
+  top: 84px;
   left: 20px;
   z-index: 110;
+  max-width: 340px;
   padding: 12px 16px;
-  border-radius: 12px;
-  background: rgba(5, 29, 49, 0.9);
-  color: white;
+  border-radius: var(--radius-control);
+  background: var(--glass);
 }
-
-.aquarium-page__error {
-  position: fixed;
-  top: 90px;
+.aquarium-page__status--error {
   right: 20px;
-  z-index: 110;
-  max-width: 320px;
-  padding: 12px 16px;
-  border: 1px solid rgba(255, 100, 100, 0.3);
-  border-radius: 12px;
-  background: #451e2a;
-  color: #ffe1e1;
+  left: auto;
+  background: #46201f;
+  color: #ffd9d5;
 }
 
-@media (max-width: 600px) {
-  .aquarium-page__status {
-    top: 80px;
-    left: 12px;
-  }
-
-  .aquarium-page__error {
-    top: 80px;
-    right: 12px;
-    left: 12px;
-    max-width: none;
-  }
-}
-
+/* The phone view is an ordinary page that scrolls. */
 @media (max-width: 767px) {
   .aquarium-page {
-    position: relative;
-    width: 100%;
-    min-height: 100dvh;
     height: auto;
+    min-height: 100dvh;
     overflow: visible;
   }
 }
 
-@media (max-width: 767px) {
-  html,
-  body,
-  #root {
-    min-height: 100%;
-    height: auto;
-  }
-
-  body {
-    overflow-y: auto !important;
-  }
-
-  .aquarium-page {
-    position: relative;
-    width: 100%;
-    min-height: 100dvh;
-    height: auto !important;
-    overflow: visible !important;
-  }
-}
-
-/* A gentle next step for an aquarium with no fish. */
+/* The next step for an aquarium with no fish. */
 .finny-first-fish {
   position: fixed;
-  z-index: 35;
-  left: 50%;
   /* Clear of the action bar at the bottom. */
-  bottom: 132px;
-  transform: translateX(-50%);
-  width: min(640px, calc(100vw - 32px));
-  box-sizing: border-box;
+  bottom: 124px;
+  left: 50%;
+  z-index: 35;
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 14px 16px;
-  border: 1px solid #62c9ec;
-  border-radius: 18px;
-  background: #092d49;
-  color: #fff;
-  box-shadow: 0 12px 38px rgb(0 0 0 / 38%);
-}
-.finny-first-fish__icon {
-  font-size: 32px;
-  flex: none;
-}
-.finny-first-fish__copy {
-  flex: 1;
-  min-width: 0;
+  gap: 28px;
+  padding: 16px 16px 16px 24px;
+  transform: translateX(-50%);
+  border-radius: var(--radius-panel);
+  background: var(--wall);
+  box-shadow: var(--shadow-float);
+  white-space: nowrap;
 }
 .finny-first-fish h2 {
-  margin: 0 0 4px;
-  font-size: 17px;
+  margin: 0 0 2px;
+  font-size: 18px;
+  font-weight: 650;
 }
 .finny-first-fish p {
   margin: 0;
-  color: #c3e2ef;
-  font-size: 13px;
-  line-height: 1.4;
+  color: var(--muted);
 }
-.finny-first-fish button {
-  flex: none;
-  padding: 12px 14px;
-  border: 0;
-  border-radius: 11px;
-  background: #32adf2;
-  color: #fff;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 800;
-  cursor: pointer;
-}
-.finny-first-fish button:focus-visible {
-  outline: 3px solid white;
-  outline-offset: 3px;
-}
-/* First fish: lightweight celebration over the live aquarium. */
+
+/* The first fish arrives: a card low on the screen, so the fish stays in view. */
 .finny-first-fish-celebration {
   position: fixed;
   inset: 0;
   /* Above the phone viewer, which opens together with the first fish. */
   z-index: 10002;
   display: grid;
-  place-items: center;
-  padding: 20px;
-  background: rgba(8, 31, 56, 0.67);
+  align-items: end;
+  justify-items: center;
+  padding: 20px 20px max(24px, env(safe-area-inset-bottom));
+  background: linear-gradient(transparent 30%, rgba(4, 14, 19, 0.75));
 }
 .finny-first-fish-celebration__card {
-  width: min(100%, 470px);
-  padding: clamp(24px, 5vw, 40px);
-  border-radius: 28px;
-  background: #fff;
-  color: #123a5b;
-  text-align: center;
-  box-shadow: 0 20px 80px rgba(0, 22, 44, 0.25);
-}
-.finny-first-fish-celebration__mascot {
-  display: block;
-  font-size: 52px;
-  margin-bottom: 14px;
+  width: min(100%, 520px);
+  padding: 28px;
+  border-radius: var(--radius-window);
+  background: var(--wall);
+  box-shadow: var(--shadow-float);
 }
 .finny-first-fish-celebration__card h2 {
-  font-size: clamp(24px, 4vw, 32px);
-  line-height: 1.15;
-  margin: 0 0 12px;
+  margin: 0 0 8px;
+  font-size: 28px;
+  font-weight: 680;
 }
 .finny-first-fish-celebration__card p {
-  margin: 0 0 24px;
-  line-height: 1.5;
+  margin: 0 0 22px;
+  color: var(--muted);
 }
 .finny-first-fish-celebration__actions {
   display: grid;
   gap: 10px;
-}
-.finny-first-fish-celebration__actions button {
-  min-height: 46px;
-  border: 2px solid #b9e3f4;
-  border-radius: 14px;
-  background: #edf9ff;
-  color: #145078;
-  font: inherit;
-  font-weight: 750;
-  cursor: pointer;
-}
-.finny-first-fish-celebration__actions button:focus-visible {
-  outline: 3px solid #ffad46;
-  outline-offset: 3px;
-}
-.finny-first-fish-celebration__actions .finny-first-fish-celebration__primary {
-  background: #087bd1;
-  border-color: #087bd1;
-  color: white;
 }

@@ -1,71 +1,17 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { preloadMainPages } from '../app/page-loaders';
+import { Icon, type IconName } from '../components/ui/Icon';
 import { authClient } from '../lib/auth-client.ts';
+import '../components/ui/ui.css';
 import './AppLayout.css';
 
-type NavIconName = 'waves' | 'fish' | 'radio-tower' | 'user-round';
-
-function NavIcon({ name }: { name: NavIconName }) {
-  const paths: Record<NavIconName, ReactNode> = {
-    waves: (
-      <>
-        <path d="M2 6c.6 0 1.1.3 1.5.7a4.2 4.2 0 0 0 6 0 2 2 0 0 1 3 0 4.2 4.2 0 0 0 6 0c.4-.4.9-.7 1.5-.7" />
-        <path d="M2 12c.6 0 1.1.3 1.5.7a4.2 4.2 0 0 0 6 0 2 2 0 0 1 3 0 4.2 4.2 0 0 0 6 0c.4-.4.9-.7 1.5-.7" />
-        <path d="M2 18c.6 0 1.1.3 1.5.7a4.2 4.2 0 0 0 6 0 2 2 0 0 1 3 0 4.2 4.2 0 0 0 6 0c.4-.4.9-.7 1.5-.7" />
-      </>
-    ),
-    fish: (
-      <>
-        <path d="M6.5 12c2.4-4 5.8-6 9.5-6 2.5 0 4.5 2.7 5 6-.5 3.3-2.5 6-5 6-3.7 0-7.1-2-9.5-6Z" />
-        <path d="M6.5 12 2 7v10l4.5-5Z" />
-        <path d="M13 9.5h.01" strokeWidth="3" strokeLinecap="round" />
-      </>
-    ),
-    'radio-tower': (
-      <>
-        <path d="M4.9 19.1a10 10 0 0 1 0-14.2" />
-        <path d="M7.8 16.2a6 6 0 0 1 0-8.4" />
-        <path d="M19.1 4.9a10 10 0 0 1 0 14.2" />
-        <path d="M16.2 7.8a6 6 0 0 1 0 8.4" />
-        <circle cx="12" cy="12" r="2" />
-        <path d="m12 14 0 8" />
-        <path d="m9 22 3-8 3 8" />
-      </>
-    ),
-    'user-round': (
-      <>
-        <circle cx="12" cy="8" r="5" />
-        <path d="M20 21a8 8 0 0 0-16 0" />
-      </>
-    ),
-  };
-
-  return (
-    <svg
-      className="aquariums-mobile-nav__svg"
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.9"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      focusable="false"
-    >
-      {paths[name]}
-    </svg>
-  );
-}
-
 // The header shows these on wide screens and the bottom bar on narrow ones.
-const navItems: { to: string; icon: NavIconName; label: string }[] = [
-  { to: '/aquariums', icon: 'waves', label: 'Aquariums' },
-  { to: '/fish/create', icon: 'fish', label: 'Create Fish' },
-  { to: '/tv/manage', icon: 'radio-tower', label: 'TV' },
-  { to: '/profile', icon: 'user-round', label: 'Profile' },
+const navItems: { to: string; icon: IconName; label: string }[] = [
+  { to: '/aquariums', icon: 'aquarium', label: 'Aquariums' },
+  { to: '/fish/create', icon: 'fish', label: 'Add fish' },
+  { to: '/tv/manage', icon: 'tv', label: 'TV' },
+  { to: '/profile', icon: 'user', label: 'Profile' },
 ];
 
 type SessionUser = {
@@ -84,54 +30,34 @@ export function AppLayout() {
   useEffect(() => preloadMainPages(), []);
 
   return (
-    <div className="aquariums-layout">
-      <header className="aquariums-topbar">
-        <Link className="aquariums-topbar__brand" to="/aquariums" aria-label="Drawarium home">
-          <img
-            className="aquariums-topbar__brand-logo"
-            src="/drawarium-header.webp"
-            alt="Drawarium"
-          />
+    <div className="app-layout">
+      <header className="app-bar">
+        <Link className="app-bar__brand" to="/aquariums" aria-label="Drawarium home">
+          <img src="/drawarium-header.webp" alt="Drawarium" width={720} height={195} />
         </Link>
-        <nav className="aquariums-topbar__nav" aria-label="Main navigation">
+        <nav className="app-bar__nav" aria-label="Main navigation">
           {navItems
             .filter((item) => item.to !== '/profile')
             .map((item) => (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                className={({ isActive }) =>
-                  `aquariums-topbar__nav-item${isActive ? ' is-active' : ''}`
-                }
-              >
-                <NavIcon name={item.icon} />
+              <NavLink key={item.to} to={item.to} className="app-bar__link">
+                <Icon name={item.icon} />
                 {item.label}
               </NavLink>
             ))}
         </nav>
-        <Link className="aquariums-account" to="/profile" aria-label={`Profile: ${displayName}`}>
-          <span className="aquariums-account__avatar" aria-hidden="true">
-            {displayName.charAt(0).toUpperCase()}
-          </span>
+        <Link className="app-bar__avatar" to="/profile" aria-label={`Profile: ${displayName}`}>
+          {displayName.charAt(0).toUpperCase()}
         </Link>
       </header>
       {/* This element scrolls, so a new one per page starts each page at the top. */}
-      <main key={pathname} className="aquariums-content">
+      <main key={pathname} className="app-content">
         <Outlet />
       </main>
-      <nav className="aquariums-mobile-nav" aria-label="Main navigation">
+      <nav className="app-tabs" aria-label="Main navigation">
         {navItems.map((item) => (
-          <NavLink
-            key={item.to}
-            to={item.to}
-            className={({ isActive }) =>
-              `aquariums-mobile-nav__item${isActive ? ' is-active' : ''}`
-            }
-          >
-            <span className="aquariums-mobile-nav__icon">
-              <NavIcon name={item.icon} />
-            </span>
-            <span>{item.label}</span>
+          <NavLink key={item.to} to={item.to} className="app-tabs__item">
+            <Icon name={item.icon} size={24} />
+            {item.label}
           </NavLink>
         ))}
       </nav>

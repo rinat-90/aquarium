@@ -5,15 +5,35 @@ import { aquariumApi } from '../../lib/aquarium-api';
 const TvQrScanner = lazy(() =>
   import('./TvQrScanner').then((module) => ({ default: module.TvQrScanner })),
 );
+import { AquariumWindow } from '../../components/AquariumWindow/AquariumWindow';
+import { Button } from '../../components/ui/Button';
+import { ConfirmModal } from '../../components/ui/ConfirmModal';
+import { Icon } from '../../components/ui/Icon';
 import './TvManagerPage.css';
 
 type TvSession = Awaited<ReturnType<typeof tvPairingApi.sessions>>['sessions'][number];
 
 type Aquarium = Awaited<ReturnType<typeof aquariumApi.list>>[number];
 
+/** A TV showing the person's own aquarium: what they will get. */
+function TvPicture({ aquarium }: { aquarium: Aquarium | undefined }) {
+  return (
+    <div className="tv-picture" aria-hidden="true">
+      <div className="tv-picture__screen">
+        <AquariumWindow
+          aquarium={aquarium ?? { appearance: null, themeId: 'sunny-reef', fish: [] }}
+          sizes="(max-width: 900px) 100vw, 640px"
+          eager
+        />
+      </div>
+    </div>
+  );
+}
+
 export function TvManagerPage() {
   const navigate = useNavigate();
   const [scannerOpen, setScannerOpen] = useState(false);
+  const [disconnectOpen, setDisconnectOpen] = useState(false);
 
   const [sessions, setSessions] = useState<TvSession[]>([]);
   const [aquariums, setAquariums] = useState<Aquarium[]>([]);
@@ -59,8 +79,6 @@ export function TvManagerPage() {
 
   const selectedSession = sessions.find((session) => session.id === selectedSessionId);
 
-  const currentAquarium = aquariums.find((aquarium) => aquarium.id === selectedSession?.aquariumId);
-
   async function handleSwitchAquarium(aquariumId: string) {
     if (!selectedSession || actionPending) return;
     if (selectedSession.aquariumId === aquariumId) return;
@@ -79,191 +97,133 @@ export function TvManagerPage() {
     }
   }
 
-  async function handleEndBroadcast() {
-    if (!selectedSession || actionPending) return;
+  async function handleDisconnect() {
+    if (!selectedSession) return;
 
-    if (!window.confirm('Disconnect this TV? You can scan its code again later.')) return;
-
-    setActionPending(true);
-    setError(null);
-
-    try {
-      await tvPairingApi.revoke(selectedSession.id);
-      await load();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to disconnect the TV.');
-    } finally {
-      setActionPending(false);
-    }
+    await tvPairingApi.revoke(selectedSession.id);
+    await load();
   }
 
   const tvAddress = `${window.location.host}/tv`;
 
   return (
-    <main className="tv-manager">
-      <header className="tv-manager__header">
-        <div className="tv-manager__header-icon">📺</div>
-
-        <div className="tv-manager__header-content">
-          <h1>TV</h1>
-          <p>Watch your aquarium on the big screen</p>
-        </div>
+    <div className="tv-manager">
+      <header className="page-head">
+        <h1>{sessions.length > 0 ? 'On your TV' : 'Watch on your TV'}</h1>
       </header>
 
+      {error && (
+        <div className="tv-manager__error" role="alert">
+          <p className="ui-error">{error}</p>
+          <Button variant="secondary" onClick={() => void load()}>
+            Try again
+          </Button>
+        </div>
+      )}
+
       {loading ? (
-        <p>Loading TV connections...</p>
+        <p className="page-note" role="status">
+          Looking for your TV…
+        </p>
+      ) : sessions.length === 0 ? (
+        <section className="tv-connect">
+          <TvPicture aquarium={aquariums.find((item) => item.isDefault) ?? aquariums[0]} />
+          <div>
+            <ol>
+              <li>
+                Open <strong>{tvAddress}</strong> in the browser on your TV.
+              </li>
+              <li>Scan the code that appears there.</li>
+              <li>Choose the aquarium to show.</li>
+            </ol>
+            <Button onClick={() => setScannerOpen(true)}>
+              <Icon name="camera" size={20} />
+              Scan the TV code
+            </Button>
+            <p className="tv-connect__hint">Your phone's camera app can scan it too.</p>
+          </div>
+        </section>
       ) : (
         <>
-          {error && (
-            <div className="tv-manager__error" role="alert">
-              <p>{error}</p>
-              <button type="button" onClick={() => void load()}>
-                Retry
-              </button>
+          {sessions.length > 1 && (
+            <div className="tv-manager__choice">
+              <label className="ui-label" htmlFor="tv-session">
+                Which TV?
+              </label>
+              <select
+                id="tv-session"
+                className="ui-native-select"
+                value={selectedSessionId}
+                onChange={(event) => {
+                  setSelectedSessionId(event.target.value);
+                }}
+              >
+                <option value="">Choose a TV</option>
+                {sessions.map((session, index) => (
+                  <option key={session.id} value={session.id}>
+                    TV {index + 1}:{' '}
+                    {aquariums.find((item) => item.id === session.aquariumId)?.name ??
+                      'Unknown aquarium'}
+                  </option>
+                ))}
+              </select>
             </div>
           )}
 
-          {sessions.length === 0 ? (
-            <section className="tv-manager__card tv-manager__empty">
-              <div className="tv-manager__icon">📺</div>
+          {selectedSession && (
+            <>
+              <p className="tv-manager__description">Tap an aquarium to show it on the TV.</p>
+              <div className="tv-choices">
+                {aquariums.map((aquarium) => {
+                  const onTv = selectedSession.aquariumId === aquarium.id;
 
-              <h2>Connect Your TV</h2>
-
-              <ol>
-                <li>
-                  In your TV's browser, open <strong>{tvAddress}</strong>
-                </li>
-                <li>Scan the code you see on the TV.</li>
-                <li>Tap the aquarium you want to watch.</li>
-              </ol>
-
-              <button
-                type="button"
-                className="tv-manager__primary"
-                onClick={() => setScannerOpen(true)}
-              >
-                📷 Scan TV code
-              </button>
-
-              <small>Your phone's camera app can scan it too.</small>
-            </section>
-          ) : (
-            <section className="tv-manager__card tv-manager__control">
-              {sessions.length === 1 ? (
-                <div className="tv-manager__status">
-                  <span className="tv-manager__status-dot" />
-                  TV connected
-                </div>
-              ) : (
-                <div className="tv-manager__section">
-                  <label htmlFor="tv-session">Choose a TV</label>
-
-                  <select
-                    id="tv-session"
-                    value={selectedSessionId}
-                    onChange={(event) => {
-                      setSelectedSessionId(event.target.value);
-                    }}
-                  >
-                    <option value="">Choose a TV</option>
-
-                    {sessions.map((session, index) => (
-                      <option key={session.id} value={session.id}>
-                        TV {index + 1}:{' '}
-                        {aquariums.find((item) => item.id === session.aquariumId)?.name ??
-                          'Unknown Aquarium'}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
-
-              {selectedSession ? (
-                <>
-                  <div className="tv-manager__section">
-                    <span className="tv-manager__label">On TV now</span>
-
+                  return (
                     <button
+                      key={aquarium.id}
                       type="button"
-                      className="tv-manager__current"
-                      onClick={() =>
-                        navigate(`/aquariums/${encodeURIComponent(selectedSession.aquariumId)}`)
-                      }
-                    >
-                      <span className="tv-manager__fish-icon">🐠</span>
-
-                      <span className="tv-manager__current-info">
-                        <strong>{currentAquarium?.name ?? 'My Aquarium'}</strong>
-                        <small>Open Aquarium</small>
-                      </span>
-
-                      <span aria-hidden="true">›</span>
-                    </button>
-                  </div>
-
-                  <div className="tv-manager__section">
-                    <h2>Show another aquarium</h2>
-
-                    <p className="tv-manager__description">Tap an aquarium to put it on this TV.</p>
-
-                    <div className="tv-manager__aquarium-list">
-                      {aquariums.map((aquarium) => {
-                        const onTv = selectedSession.aquariumId === aquarium.id;
-
-                        return (
-                          <button
-                            key={aquarium.id}
-                            type="button"
-                            className={[
-                              'tv-manager__aquarium-option',
-                              onTv ? 'tv-manager__aquarium-option--selected' : '',
-                            ].join(' ')}
-                            aria-pressed={onTv}
-                            disabled={actionPending}
-                            onClick={() => void handleSwitchAquarium(aquarium.id)}
-                          >
-                            <span className="tv-manager__fish-icon">🐠</span>
-
-                            <span className="tv-manager__aquarium-info">
-                              <strong>{aquarium.name}</strong>
-
-                              {onTv && <small className="tv-manager__on-tv">On TV</small>}
-                            </span>
-
-                            <span className="tv-manager__radio">{onTv ? '✓' : ''}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  <div className="tv-manager__actions">
-                    <button
-                      type="button"
-                      className="tv-manager__primary"
-                      onClick={() => setScannerOpen(true)}
-                    >
-                      📷 Connect another TV
-                    </button>
-
-                    <button
-                      type="button"
-                      className="tv-manager__end"
+                      className={`tv-choices__item${onTv ? ' is-on-tv' : ''}`}
+                      aria-pressed={onTv}
                       disabled={actionPending}
-                      onClick={() => void handleEndBroadcast()}
+                      onClick={() => void handleSwitchAquarium(aquarium.id)}
                     >
-                      Disconnect TV
+                      <AquariumWindow aquarium={aquarium} sizes="(max-width: 720px) 50vw, 300px" />
+                      <span className="tv-choices__label">
+                        <strong>{aquarium.name}</strong>
+                        {onTv && <span className="tv-choices__on">On TV now</span>}
+                      </span>
                     </button>
-                  </div>
-                </>
-              ) : (
-                <p className="tv-manager__description">
-                  Choose a TV above to change what it shows.
-                </p>
-              )}
-            </section>
+                  );
+                })}
+              </div>
+            </>
           )}
+
+          <div className="tv-manager__actions">
+            <Button variant="secondary" onClick={() => setScannerOpen(true)}>
+              <Icon name="camera" size={20} />
+              Connect another TV
+            </Button>
+            {selectedSession && (
+              <Button
+                variant="danger"
+                disabled={actionPending}
+                onClick={() => setDisconnectOpen(true)}
+              >
+                Disconnect this TV
+              </Button>
+            )}
+          </div>
         </>
+      )}
+
+      {disconnectOpen && (
+        <ConfirmModal
+          title="Disconnect this TV?"
+          message="The TV stops showing your aquarium. To use it again, scan its code."
+          confirmLabel="Disconnect"
+          onConfirm={handleDisconnect}
+          onClose={() => setDisconnectOpen(false)}
+        />
       )}
 
       {scannerOpen && (
@@ -277,6 +237,6 @@ export function TvManagerPage() {
           />
         </Suspense>
       )}
-    </main>
+    </div>
   );
 }
