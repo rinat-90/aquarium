@@ -15,8 +15,11 @@ import {
 import { prisma } from '@aquarium/database';
 
 import { auth } from './lib/auth.js';
+import { flushErrorAlerts, reportServerError, startErrorAlerts } from './lib/error-alerts.js';
+import { sendEmail } from './lib/mailer.js';
 import { startDrawingSync } from './lib/sync-drawings.js';
 import { aquariumRoutes } from './routes/aquariums.js';
+import { errorReportRoutes } from './routes/error-reports.js';
 import { fishRoutes } from './routes/fish.js';
 import { fishTextureRoutes } from './routes/fish-textures.js';
 import { tvPairingRoutes } from './routes/tv-pairing.js';
@@ -25,6 +28,13 @@ import { onboardingRoutes } from './routes/onboarding.js';
 
 const app = Fastify({
   logger: true,
+});
+
+// Without ERROR_ALERT_EMAIL, problems only go to the log.
+const alertEmail = process.env.ERROR_ALERT_EMAIL;
+startErrorAlerts({
+  send: alertEmail ? (email) => sendEmail({ to: alertEmail, ...email }) : undefined,
+  log: (details, message) => app.log.warn(details, message),
 });
 
 // Allowed frontend origins.
@@ -69,6 +79,7 @@ app.setErrorHandler((error, request, reply) => {
 
   if (statusCode >= 500) {
     request.log.error(error);
+    reportServerError(error, `${request.method} ${request.routeOptions.url ?? 'unknown address'}`);
   } else {
     request.log.warn({ err: error }, 'Request failed');
   }
@@ -136,6 +147,14 @@ async function start() {
 
         const response = await auth.handler(webRequest);
 
+        // Better Auth answers with 500 instead of throwing.
+        if (response.status >= 500) {
+          reportServerError(
+            new Error(`Sign-in service answered ${response.status}`),
+            `${request.method} ${url.pathname}`,
+          );
+        }
+
         reply.code(response.status);
 
         // Forward response headers except Set-Cookie,
@@ -174,6 +193,7 @@ async function start() {
     await app.register(tvPairingRoutes);
     await app.register(contentRoutes);
     await app.register(onboardingRoutes);
+    await app.register(errorReportRoutes);
 
     // Start API server.
     await app.listen({
@@ -186,6 +206,7 @@ async function start() {
     startDrawingSync(app.log);
   } catch (error) {
     app.log.error(error);
+    reportServerError(error, 'server start');
     process.exitCode = 1;
 
     await shutdown();
@@ -208,6 +229,7 @@ async function shutdown() {
     app.log.error(error, 'Failed to close Fastify');
     process.exitCode = 1;
   } finally {
+    await flushErrorAlerts();
     await prisma.$disconnect();
   }
 }
@@ -218,6 +240,13 @@ process.once('SIGINT', () => {
 
 process.once('SIGTERM', () => {
   void shutdown();
+});
+
+// The server cannot be trusted after this, so it still stops, but not silently.
+process.on('uncaughtException', (error) => {
+  app.log.fatal(error);
+  reportServerError(error, 'server crash');
+  void flushErrorAlerts().finally(() => process.exit(1));
 });
 
 void start();

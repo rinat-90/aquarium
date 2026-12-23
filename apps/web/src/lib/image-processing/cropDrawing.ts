@@ -1,3 +1,4 @@
+import { PhotoProblem } from './photoProblem';
 export type DrawingCrop = {
   image: string;
   x: number;
@@ -82,7 +83,7 @@ export async function cropDrawingWithBounds(imageUrl: string, padding = 12): Pro
   }
 
   if (maxX < minX || maxY < minY) {
-    throw new Error('No drawing detected');
+    throw new PhotoProblem('No drawing detected');
   }
 
   const safePadding = Math.max(0, Math.floor(padding));

@@ -1,3 +1,4 @@
+import { PhotoProblem } from './photoProblem';
 import type { DrawingCrop } from './cropDrawing';
 
 export async function createFishSilhouette(
@@ -142,7 +143,7 @@ export async function createFishSilhouette(
   const mainBody = regions[0];
 
   if (!mainBody || mainBody.length < total * 0.003) {
-    throw new Error('Could not detect a sufficiently closed fish outline.');
+    throw new PhotoProblem('Could not detect a sufficiently closed fish outline.');
   }
 
   // Select the fish body.
@@ -470,7 +471,7 @@ export async function createFishSilhouette(
   }
 
   if (maxX < minX || maxY < minY) {
-    throw new Error('No visible fish found');
+    throw new PhotoProblem('No visible fish found');
   }
 
   const padding = 12;

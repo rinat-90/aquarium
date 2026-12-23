@@ -1,6 +1,7 @@
 import type { FastifyBaseLogger } from 'fastify';
 import { prisma } from '@aquarium/database';
 
+import { reportServerError } from './error-alerts.js';
 import { drawingBucket, readTextureFromDisk, TEXTURE_KEY_PATTERN } from './texture-storage.js';
 
 const SYNC_INTERVAL_MS = 24 * 60 * 60 * 1000;
@@ -42,10 +43,15 @@ export async function syncDrawingsToBucket(log: FastifyBaseLogger) {
       } else if (!data) {
         result.missing += 1;
         log.warn({ paintKey }, 'Fish texture is missing from both the disk and the bucket');
+        reportServerError(
+          new Error('A drawing is missing from the disk and the bucket'),
+          'drawing copies',
+        );
       }
     } catch (error) {
       result.failed += 1;
       log.warn({ err: error, paintKey }, 'Could not copy fish texture to the bucket');
+      reportServerError(error, 'drawing copies');
     }
   }
 
@@ -57,6 +63,7 @@ export function startDrawingSync(log: FastifyBaseLogger) {
   const run = () =>
     void syncDrawingsToBucket(log).catch((error: unknown) => {
       log.error({ err: error }, 'Drawing sync failed');
+      reportServerError(error, 'drawing copies');
     });
 
   run();

@@ -9,6 +9,7 @@ import { TvPairingScreen, type TvDisplayCredentials } from './TvPairingScreen';
 import { tvPairingApi, TvApiError } from '../../lib/tv-pairing-api';
 import { createTvSocket } from '../../lib/tv-socket';
 import { loadFishTexture } from '../../lib/fishTextures';
+import { reportError } from '../../lib/report-error';
 import { modelForSpecies } from '../../lib/mapApiFish';
 import type { CreatedFish } from '../../types/fish';
 import type { ApiFish } from '../../lib/aquarium-api';
@@ -91,6 +92,7 @@ async function mapDisplayFish(item: ApiFish, token: string): Promise<CreatedFish
         fishId: item.id,
         error,
       });
+      reportError(error);
 
       if (item.species === 'drawn') {
         return null;
@@ -283,6 +285,7 @@ export function TvAquariumPage() {
           return;
         }
 
+        reportError(err);
         setError(message);
       } finally {
         if (active && id === requestId) {

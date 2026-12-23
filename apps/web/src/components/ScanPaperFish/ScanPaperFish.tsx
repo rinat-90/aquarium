@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router';
 import { AQUARIUM_CAPACITY, createFish } from '../../lib/create-fish';
 import { FISH_NAME_MAX_LENGTH } from '../../lib/fish-name';
 import { fishApi } from '../../lib/aquarium-api';
+import { reportError } from '../../lib/report-error';
 
 import { removePaperBackground } from '../../lib/image-processing/removePaperBackground';
 import { cropDrawingWithBounds } from '../../lib/image-processing/cropDrawing';
@@ -13,6 +14,7 @@ import {
   detectFishOrientation,
   type FishOrientation,
 } from '../../lib/image-processing/detectFishOrientation';
+import { PhotoProblem } from '../../lib/image-processing/photoProblem';
 import { flipFishImage } from '../../lib/image-processing/flipFishImage';
 
 import { GuidedFishCamera } from './GuidedFishCamera';
@@ -131,6 +133,7 @@ export function ScanPaperFish({ aquariumId, onSaved, variant = 'default' }: Scan
       setProcessedImage(silhouetteResult);
     } catch (err) {
       console.error('[ScanPaperFish] Processing failed:', err);
+      if (!(err instanceof PhotoProblem)) reportError(err);
 
       const message = err instanceof Error ? `${err.name}: ${err.message}` : String(err);
 

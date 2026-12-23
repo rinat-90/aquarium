@@ -2,6 +2,7 @@ import { mkdir, readFile, unlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { FastifyBaseLogger } from 'fastify';
 
+import { reportServerError } from './error-alerts.js';
 import { createDrawingBucket } from './drawing-bucket.js';
 
 /**
@@ -43,6 +44,7 @@ export async function saveTexture(key: string, data: Buffer, log: FastifyBaseLog
     await drawingBucket?.put(key, data);
   } catch (error) {
     log.warn({ err: error }, 'Could not copy fish texture to the bucket');
+    reportServerError(error, 'drawing copies');
   }
 }
 
