@@ -43,6 +43,12 @@
 .aquarium-remote__loading {
   background: var(--raised);
 }
+.aquarium-remote__watch .aquarium-window {
+  transition: filter 600ms ease;
+}
+.aquarium-remote__watch.is-evening .aquarium-window {
+  filter: brightness(0.55) saturate(0.85);
+}
 .aquarium-remote__watch-label {
   position: absolute;
   right: 14px;
@@ -98,7 +104,10 @@
 .aquarium-remote__tv {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 10px;
   color: var(--live);
   font-weight: 600;
+}
+.aquarium-remote__tv span {
+  flex: 1;
 }

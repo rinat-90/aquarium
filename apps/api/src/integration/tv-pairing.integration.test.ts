@@ -252,6 +252,24 @@ describe('TV pairing HTTP routes with real PostgreSQL and Better Auth', () => {
     ]);
   });
 
+  it('tells the TV about evening mode and sound', async () => {
+    const owner = await register();
+    const paired = await pair(owner.cookie, owner.aquarium.id);
+    const look = async () =>
+      (
+        await app.inject({
+          url: '/api/tv/display/fish',
+          headers: { authorization: `Bearer ${paired.token}` },
+        })
+      ).json();
+    expect(await look()).toMatchObject({ eveningMode: false, tvSound: true });
+    await prisma.aquarium.update({
+      where: { id: owner.aquarium.id },
+      data: { eveningMode: true, tvSound: false },
+    });
+    expect(await look()).toMatchObject({ eveningMode: true, tvSound: false });
+  });
+
   it('revokes a TV session and invalidates its bearer token', async () => {
     const owner = await register();
     const paired = await pair(owner.cookie, owner.aquarium.id);

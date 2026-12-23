@@ -11,6 +11,13 @@ export async function findGuestAquarium(code: unknown) {
   if (typeof code !== 'string' || !GUEST_CODE_PATTERN.test(code)) return null;
   return prisma.aquarium.findUnique({
     where: { guestCode: code },
-    select: { id: true, name: true, ownerId: true, appearance: true, guestCode: true },
+    select: {
+      id: true,
+      name: true,
+      ownerId: true,
+      appearance: true,
+      guestCode: true,
+      eveningMode: true,
+    },
   });
 }

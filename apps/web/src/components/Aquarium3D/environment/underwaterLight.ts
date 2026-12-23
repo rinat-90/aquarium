@@ -7,6 +7,8 @@ export const underwaterUniforms = {
   uCausticStrength: { value: 0.5 },
   /** 1 draws the fine texture of corals and stone, 0 skips it. */
   uSurfaceDetail: { value: 1 },
+  /** How much brighter glowing plants and corals are than by day. */
+  uGlow: { value: 1 },
 };
 
 export function updateUnderwaterLight(elapsed: number) {

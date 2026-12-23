@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { socket } from '../../lib/socket';
 
-import { aquariumApi, fishApi } from '../../lib/aquarium-api';
+import { aquariumApi, fishApi, type AquariumAmbience } from '../../lib/aquarium-api';
 
 import { ThreeAquariumView } from '../../components/Aquarium3D/ThreeAquariumView';
 import { AquariumAppearanceEditor } from '../../components/AquariumAppearanceEditor/AquariumAppearanceEditor';
@@ -26,6 +26,8 @@ import { saveAquariumAppearance } from '../../lib/save-aquarium-appearance';
 import { FALLBACK_THEMES, fetchPublishedThemes } from '../../lib/content-themes';
 import type { AquariumTheme } from '../../features/aquarium-customization/themeRegistry';
 
+import { useOwnSound } from '../../features/ambience/useOwnSound';
+import { useWaterSound } from '../../features/ambience/useWaterSound';
 import { AquariumRemote } from '../../components/AquariumRemote/AquariumRemote';
 
 import { MobileAquariumViewer } from '../../components/AquariumRemote/MobileAquariumViewer';
@@ -48,6 +50,7 @@ export function AquariumPage() {
     error: aquariumError,
     notFound,
     refreshAquariums,
+    changeAmbience,
   } = useAquarium(aquariumId);
 
   // Loads alongside the aquarium list, not after it.
@@ -201,6 +204,15 @@ export function AquariumPage() {
 
     return () => media.removeEventListener('change', update);
   }, []);
+
+  const evening = aquarium?.eveningMode;
+  const [ownSound, setOwnSound] = useOwnSound();
+  const waterSound = useWaterSound({
+    // The phone's remote is no aquarium to listen to.
+    on: ownSound && (!isMobile || mobileViewerOpen),
+    appearance,
+    evening: evening ?? false,
+  });
 
   const [renamedAquarium, setRenamedAquarium] = useState<{
     id: string;
@@ -413,6 +425,16 @@ export function AquariumPage() {
     await refreshAquariums();
   };
 
+  const handleAmbience = (changes: AquariumAmbience) => {
+    if (!aquarium) return;
+    setError(null);
+    changeAmbience(aquarium.id, changes).catch(() => {
+      setError("Couldn't save that. Check your connection and try again.");
+    });
+  };
+  const handleEvening = (eveningMode: boolean) => handleAmbience({ eveningMode });
+  const handleTvSound = (tvSound: boolean) => handleAmbience({ tvSound });
+
   useEffect(() => {
     if (!aquarium?.id) return;
 
@@ -581,6 +603,10 @@ export function AquariumPage() {
             onTv={broadcastStatus === 'live'}
             viewRef={viewRef}
             onTouch={sendTouch}
+            evening={evening}
+            onWaterSound={waterSound.play}
+            sound={ownSound}
+            onSound={setOwnSound}
             onClose={() => setMobileViewerOpen(false)}
           />
         ) : aquariumId ? (
@@ -611,6 +637,10 @@ export function AquariumPage() {
             isBroadcasting={broadcastStatus === 'live'}
             onDecorate={() => setAppearanceOpen(true)}
             guestsAllowed={Boolean(aquarium?.guestCode)}
+            evening={evening ?? false}
+            onEvening={handleEvening}
+            tvSound={aquarium?.tvSound ?? true}
+            onTvSound={handleTvSound}
           />
         ) : null
       ) : (
@@ -630,6 +660,10 @@ export function AquariumPage() {
             onFeed={handleFeedFish}
             onSettings={() => setSettingsOpen(true)}
             onDecorate={() => setAppearanceOpen(true)}
+            evening={evening ?? false}
+            onEvening={handleEvening}
+            sound={ownSound}
+            onSound={setOwnSound}
           />
 
           <ThreeAquariumView
@@ -637,6 +671,9 @@ export function AquariumPage() {
             onTouch={sendTouch}
             createdFish={fish}
             appearance={appearance}
+            // Colors are chosen by daylight.
+            evening={appearanceOpen ? false : evening}
+            onSound={waterSound.play}
             decorationEditing={appearanceOpen}
             onDecorationMove={handleDecorationMove}
             onFishSelect={(selectedFish) => {
@@ -754,6 +791,8 @@ export function AquariumPage() {
         onEndBroadcast={handleSettingsEndBroadcast}
         guestCode={aquarium?.guestCode ?? null}
         onSetGuests={handleSetGuests}
+        tvSound={aquarium?.tvSound ?? true}
+        onTvSound={handleTvSound}
       />
 
       <FishPanel

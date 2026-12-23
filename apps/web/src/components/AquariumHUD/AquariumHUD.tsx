@@ -12,6 +12,10 @@ type AquariumHUDProps = {
   onDecorate: () => void;
   onViewFish: () => void;
   onFeed: () => void;
+  evening: boolean;
+  onEvening: (on: boolean) => void;
+  sound: boolean;
+  onSound: (on: boolean) => void;
 };
 
 export function AquariumHUD({
@@ -25,6 +29,10 @@ export function AquariumHUD({
   onDecorate,
   onViewFish,
   onFeed,
+  evening,
+  onEvening,
+  sound,
+  onSound,
 }: AquariumHUDProps) {
   return (
     <div className="aquarium-hud">
@@ -44,7 +52,29 @@ export function AquariumHUD({
         </div>
 
         <button
-          className="aquarium-hud__icon-button aquarium-hud__settings"
+          className="aquarium-hud__icon-button aquarium-hud__first-setting"
+          type="button"
+          onClick={() => onSound(!sound)}
+          aria-label="Water sounds"
+          aria-pressed={sound}
+          title={sound ? 'Turn sound off' : 'Turn sound on'}
+        >
+          <Icon name={sound ? 'sound' : 'soundOff'} />
+        </button>
+
+        <button
+          className="aquarium-hud__icon-button"
+          type="button"
+          onClick={() => onEvening(!evening)}
+          aria-label="Evening mode"
+          aria-pressed={evening}
+          title="Evening mode"
+        >
+          <Icon name="moon" />
+        </button>
+
+        <button
+          className="aquarium-hud__icon-button"
           type="button"
           onClick={onSettings}
           aria-label="Aquarium settings"

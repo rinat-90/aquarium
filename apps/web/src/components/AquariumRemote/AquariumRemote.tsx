@@ -3,6 +3,7 @@ import type { ComponentProps } from 'react';
 import { AquariumWindow } from '../AquariumWindow/AquariumWindow';
 import { Button } from '../ui/Button';
 import { Icon } from '../ui/Icon';
+import { SwitchRow } from '../ui/SwitchRow';
 import './AquariumRemote.css';
 
 type RemoteFish = {
@@ -29,6 +30,10 @@ type AquariumRemoteProps = {
   isBroadcasting: boolean;
   onDecorate: () => void;
   guestsAllowed: boolean;
+  evening: boolean;
+  onEvening: (on: boolean) => void;
+  tvSound: boolean;
+  onTvSound: (on: boolean) => void;
 };
 
 export function AquariumRemote({
@@ -48,6 +53,10 @@ export function AquariumRemote({
   isBroadcasting,
   onDecorate,
   guestsAllowed,
+  evening,
+  onEvening,
+  tvSound,
+  onTvSound,
 }: AquariumRemoteProps) {
   const empty = fish.length === 0;
 
@@ -73,7 +82,11 @@ export function AquariumRemote({
         </button>
       </header>
 
-      <button type="button" className="aquarium-remote__watch" onClick={onWatch}>
+      <button
+        type="button"
+        className={`aquarium-remote__watch${evening ? ' is-evening' : ''}`}
+        onClick={onWatch}
+      >
         {picture ? (
           <AquariumWindow aquarium={picture} sizes="100vw" eager />
         ) : (
@@ -110,6 +123,7 @@ export function AquariumRemote({
       </div>
 
       <div className="aquarium-remote__list">
+        <SwitchRow icon="moon" label="Evening mode" on={evening} onChange={onEvening} />
         {!empty && (
           <button type="button" onClick={onViewFish}>
             <Icon name="list" />
@@ -134,6 +148,15 @@ export function AquariumRemote({
       {isBroadcasting && (
         <div className="aquarium-remote__tv">
           <span>On TV now</span>
+          <button
+            type="button"
+            className="ui-icon-button"
+            onClick={() => onTvSound(!tvSound)}
+            aria-label="Sound on TV"
+            aria-pressed={tvSound}
+          >
+            <Icon name={tvSound ? 'sound' : 'soundOff'} />
+          </button>
           <Button variant="secondary" onClick={onEndBroadcast} disabled={endingBroadcast}>
             {endingBroadcast ? 'Pausing…' : 'Pause'}
           </Button>

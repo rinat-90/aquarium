@@ -172,6 +172,8 @@ export async function tvPairingRoutes(app: FastifyInstance) {
         id: true,
         appearance: true,
         guestCode: true,
+        eveningMode: true,
+        tvSound: true,
       },
     });
     if (!aquarium) return reply.code(403).send({ error: 'Aquarium access revoked' });
@@ -183,6 +185,8 @@ export async function tvPairingRoutes(app: FastifyInstance) {
       aquariumId: aquarium.id,
       appearance: aquarium.appearance,
       guestCode: aquarium.guestCode,
+      eveningMode: aquarium.eveningMode,
+      tvSound: aquarium.tvSound,
       fish,
     };
   });

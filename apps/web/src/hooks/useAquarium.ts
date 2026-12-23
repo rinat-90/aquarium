@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { aquariumApi, type ApiAquarium } from '../lib/aquarium-api';
+import { aquariumApi, type AquariumAmbience, type ApiAquarium } from '../lib/aquarium-api';
 import { socket } from '../lib/socket';
 
 export function useAquarium(aquariumId?: string) {
@@ -18,6 +18,25 @@ export function useAquarium(aquariumId?: string) {
       return items;
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load aquariums');
+      throw err;
+    }
+  }, []);
+
+  /** Shows the change at once and takes it back when it cannot be saved. */
+  const changeAmbience = useCallback(async (id: string, changes: AquariumAmbience) => {
+    const show = (shown: AquariumAmbience) =>
+      setAquariums((items) => items.map((item) => (item.id === id ? { ...item, ...shown } : item)));
+
+    show(changes);
+    try {
+      await aquariumApi.setAmbience(id, changes);
+    } catch (err) {
+      // Both are on or off.
+      show(
+        Object.fromEntries(
+          Object.entries(changes).map(([setting, value]) => [setting, !value]),
+        ) as AquariumAmbience,
+      );
       throw err;
     }
   }, []);
@@ -84,5 +103,6 @@ export function useAquarium(aquariumId?: string) {
     /** The list loaded, and this aquarium is not in it. */
     notFound: !loading && !error && !aquarium,
     refreshAquariums,
+    changeAmbience,
   };
 }

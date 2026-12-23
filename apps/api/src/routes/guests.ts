@@ -83,6 +83,7 @@ export async function guestRoutes(app: FastifyInstance) {
       id: aquarium.id,
       name: aquarium.name,
       appearance: aquarium.appearance,
+      eveningMode: aquarium.eveningMode,
       isOwner: user?.id === aquarium.ownerId,
       fish,
     };

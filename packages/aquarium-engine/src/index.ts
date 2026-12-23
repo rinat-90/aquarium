@@ -58,6 +58,8 @@ export class Aquarium {
 
   private elapsedTime = 0;
 
+  private calm = 0;
+
   private foodSeekProgress = new Map<
     string,
     {
@@ -89,6 +91,14 @@ export class Aquarium {
    */
   setVisibleWater(far: SwimArea, near: SwimArea) {
     this.visibleWater = { far, near };
+  }
+
+  /**
+   * From 0, the usual pace, to 1, a quiet evening: fish drift more than they
+   * swim. They still come for food, only without a rush.
+   */
+  setCalm(calm: number) {
+    this.calm = calm;
   }
 
   /** Where the middle of a fish may be at this distance from the camera. */
@@ -569,6 +579,8 @@ export class Aquarium {
       targetSpeed *= this.getSwimPulse(fish.id);
     }
 
+    targetSpeed *= 1 - this.calm * (fish.behavior === 'seeking-food' ? 0.3 : 0.5);
+
     /*
      * Slow down when approaching food.
      */
@@ -927,7 +939,7 @@ export class Aquarium {
       const idleDuration =
         (isAngelfish ? 2.5 : isGuppy ? 0.7 : 1.2) + Math.random() * (isGuppy ? 1.2 : 2.5);
 
-      activity.idleUntil = this.elapsedTime + idleDuration;
+      activity.idleUntil = this.elapsedTime + idleDuration * (1 + this.calm);
 
       activity.nextIdleAt =
         activity.idleUntil + (isAngelfish ? 7 : isGuppy ? 5 : 11) + Math.random() * 10;

@@ -6,6 +6,7 @@ import { guestLink } from '../../lib/guest-api';
 import { Button } from '../ui/Button';
 import { ConfirmModal } from '../ui/ConfirmModal';
 import { Icon } from '../ui/Icon';
+import { SwitchRow } from '../ui/SwitchRow';
 import '../FishPanel/FishPanel.css';
 import './AquariumSettingsPanel.css';
 
@@ -34,6 +35,8 @@ type AquariumSettingsPanelProps = {
   /** Null while guests are not allowed. */
   guestCode: string | null;
   onSetGuests: (open: boolean) => Promise<void>;
+  tvSound: boolean;
+  onTvSound: (on: boolean) => void;
 };
 
 export function AquariumSettingsPanel({
@@ -49,6 +52,8 @@ export function AquariumSettingsPanel({
   onEndBroadcast,
   guestCode,
   onSetGuests,
+  tvSound,
+  onTvSound,
 }: AquariumSettingsPanelProps) {
   const titleId = useId();
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -285,6 +290,12 @@ export function AquariumSettingsPanel({
             <p className={broadcastStatus === 'live' ? 'aquarium-settings__live' : undefined}>
               {BROADCAST_TEXT[broadcastStatus]}
             </p>
+            {broadcastKnown && broadcastStatus !== 'offline' && (
+              <>
+                <SwitchRow label="Water sounds" on={tvSound} onChange={onTvSound} />
+                {tvSound && <p>If the TV is silent, press any button on its remote once.</p>}
+              </>
+            )}
             {broadcastKnown && (
               <Button
                 variant="secondary"

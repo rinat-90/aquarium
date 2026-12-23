@@ -76,6 +76,11 @@ const PATHS = {
   ),
   turnLeft: <path d="M4 12a8 8 0 1 0 2.5-5.8M4 3.5V8h4.5" />,
   turnRight: <path d="M20 12a8 8 0 1 1-2.5-5.8M20 3.5V8h-4.5" />,
+  moon: <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" />,
+  sound: (
+    <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4ZM15.5 9a4.2 4.2 0 0 1 0 6M18.2 6.3a8 8 0 0 1 0 11.4" />
+  ),
+  soundOff: <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4ZM16 9.5l5 5M21 9.5l-5 5" />,
   undo: <path d="M8.5 5 4 9.5 8.5 14M4 9.5h10a5.5 5.5 0 0 1 0 11h-3" />,
   flip: <path d="M12 3v18M8.5 7 3 17h5.5V7ZM15.5 7 21 17h-5.5V7Z" />,
   trash: <path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13" />,

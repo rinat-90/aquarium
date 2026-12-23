@@ -120,6 +120,20 @@ describe('letting guests in', () => {
 });
 
 describe('what a guest sees', () => {
+  it('follows evening mode, which the owner saves without touching the rest', async () => {
+    const code = await letGuestsIn();
+    const save = (payload: object) =>
+      app.inject({ method: 'PATCH', url: `/aquariums/${home}`, payload });
+    expect((await look(code)).json().eveningMode).toBe(false);
+
+    expect((await save({ eveningMode: true })).statusCode).toBe(200);
+    expect(mocks.notify).toHaveBeenCalledWith(home);
+    expect((await look(code)).json()).toMatchObject({ name: 'Party', eveningMode: true });
+
+    expect((await save({ eveningMode: 'yes' })).statusCode).toBe(400);
+    expect((await save({})).statusCode).toBe(400);
+  });
+
   it('shows this aquarium only, without the owner', async () => {
     const code = await letGuestsIn();
     await prisma.fish.createMany({

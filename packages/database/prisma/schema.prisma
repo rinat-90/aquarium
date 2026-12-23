@@ -25,18 +25,22 @@ model User {
 }
 
 model Aquarium {
-  id         String   @id @default(cuid())
-  name       String   @default("My Aquarium")
-  ownerId    String
-  themeId    String?
-  appearance Json     @default("{}")
-  isDefault  Boolean  @default(false)
+  id          String    @id @default(cuid())
+  name        String    @default("My Aquarium")
+  ownerId     String
+  themeId     String?
+  appearance  Json      @default("{}")
+  isDefault   Boolean   @default(false)
   /// Lets anyone who has it draw fish here without an account. Null: no guests.
-  guestCode  String?  @unique
+  guestCode   String?   @unique
+  /// Dims the light and slows the fish, on every screen that shows it.
+  eveningMode Boolean   @default(false)
+  /// Water sounds on the TV. Other screens remember their own choice.
+  tvSound     Boolean   @default(true)
   /// When the owner last opened or changed it. Guests and TVs do not count.
-  lastUsedAt DateTime?
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  lastUsedAt  DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
 
   owner User   @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   fish  Fish[]

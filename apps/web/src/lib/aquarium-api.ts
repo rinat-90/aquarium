@@ -35,12 +35,18 @@ export type ApiAquarium = {
   isDefault: boolean;
   /** Opens this aquarium to guests. Null while guests are not allowed. */
   guestCode: string | null;
+  /** Dim light and slow fish on every screen. */
+  eveningMode: boolean;
+  /** Water sounds on the TV. */
+  tvSound: boolean;
   /** When the owner last opened or changed it, on any device. */
   lastUsedAt: string | null;
   createdAt: string;
   updatedAt: string;
   fish: ApiFish[];
 };
+
+export type AquariumAmbience = Partial<Pick<ApiAquarium, 'eveningMode' | 'tvSound'>>;
 
 export type CreateFishInput = {
   name: string;
@@ -83,6 +89,13 @@ export const aquariumApi = {
     apiFetch<ApiAquarium>(`/aquariums/${encodeURIComponent(id)}`, {
       method: 'PATCH',
       body: JSON.stringify({ name }),
+    }),
+
+  /** Reaches the TV and every other open screen at once. */
+  setAmbience: (id: string, changes: AquariumAmbience) =>
+    apiFetch<ApiAquarium>(`/aquariums/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(changes),
     }),
 
   // Safely delete an aquarium.

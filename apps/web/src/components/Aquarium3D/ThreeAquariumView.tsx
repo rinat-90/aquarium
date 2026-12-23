@@ -25,6 +25,7 @@ import { addUnderwaterLightToObject } from './environment/underwaterLight';
 import { reportError } from '../../lib/report-error';
 import { toFishSpecies } from '../../config/fishSpecies';
 import type { CreatedFish } from '../../types/fish.ts';
+import type { WaterEffect } from '../../features/ambience/synthesizeWater';
 import type { AquariumTouch, AquariumViewHandle } from '../../types/aquarium-touch';
 
 import { createFishIntroductions, planShot } from './fishIntroduction';
@@ -69,6 +70,10 @@ type ThreeAquariumViewProps = {
   aquariumId?: string | null;
   /** Says which new fish is at the glass now, and null when it leaves. */
   onIntroduction?: (fish: CreatedFish | null) => void;
+  /** Dim light and slow fish. Undefined while it is not known yet. */
+  evening?: boolean;
+  /** Something happened in the water that can be heard. */
+  onSound?: (effect: WaterEffect) => void;
   /** Disable touching fish and water on display-only screens. */
   interactive?: boolean;
   /** Show renderer performance statistics. */
@@ -177,6 +182,8 @@ export function ThreeAquariumView({
   onFishSelect,
   aquariumId,
   onIntroduction,
+  evening,
+  onSound,
   interactive = true,
   showDebugStats = import.meta.env.DEV,
   embedded = false,
@@ -215,6 +222,15 @@ export function ThreeAquariumView({
   useEffect(() => {
     environmentRef.current?.setAppearance(appearance ?? DEFAULT_AQUARIUM_CUSTOMIZATION);
   }, [appearance]);
+
+  const eveningRef = useRef(evening);
+  useEffect(() => {
+    environmentRef.current?.setEvening(evening ?? false, eveningRef.current === undefined);
+    eveningRef.current = evening;
+  }, [evening]);
+
+  const onSoundRef = useRef(onSound);
+  onSoundRef.current = onSound;
 
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -715,6 +731,7 @@ export function ThreeAquariumView({
       sandCaustics,
     });
     environmentRef.current = environment;
+    environment.setEvening(eveningRef.current ?? false, true);
     environment.setQuality(GRAPHICS_LEVELS[graphicsQuality.getLevel()].quality);
     environment.setSelectedDecoration(selectedDecorationId);
 
@@ -857,6 +874,7 @@ export function ThreeAquariumView({
     };
 
     feedFromToolbarRef.current = () => {
+      onSoundRef.current?.('splash');
       // Drop a small cluster from the upper water surface.
       const centerX = (Math.random() - 0.5) * tankWidth * 0.55;
       for (let i = 0; i < 6; i += 1) {
@@ -889,6 +907,7 @@ export function ThreeAquariumView({
         if (!rendered?.view.group.visible) return;
         aquarium.touchFish(touch.fishId);
         showSparkles(touch.fishId, rendered.view.group.position);
+        onSoundRef.current?.('bubble');
         return;
       }
 
@@ -903,6 +922,7 @@ export function ThreeAquariumView({
         );
       }
       showSparkles(`touch-${nextTouchRing}`, point);
+      onSoundRef.current?.('plop');
       nextTouchRing = (nextTouchRing + 1) % TOUCH_RINGS;
     };
     showTouchRef.current = showTouch;
@@ -1044,6 +1064,9 @@ export function ThreeAquariumView({
     // Reuse this collection across frames to avoid per-frame allocations.
     const existingFoodIds = new Set<string>();
 
+    /** The new fish whose dive was heard. */
+    let heardFishId: string | null = null;
+
     let previewReady = false;
     let lastFrameAt = -Infinity;
 
@@ -1108,6 +1131,8 @@ export function ThreeAquariumView({
       if (graphicsQuality.isMeasuringScreen()) return;
 
       environment.update(deltaTime, elapsed);
+      const calm = environment.getEvening();
+      aquarium.setCalm(calm);
 
       /*
        * Update the real 3D simulation.
@@ -1175,6 +1200,10 @@ export function ThreeAquariumView({
         view.group.position.set(position.x, position.y, position.z);
 
         if (introduced?.diving) {
+          if (heardFishId !== fish.id) {
+            heardFishId = fish.id;
+            onSoundRef.current?.('dive');
+          }
           // Air from the surface, torn off along the body.
           const length = 1.4 * fish.size;
           underwaterEffects.releaseBubble(
@@ -1208,7 +1237,7 @@ export function ThreeAquariumView({
          */
         // Add up the clock frame by frame. Multiplying the total time by the
         // current speed makes the tail jump, more so the longer the tank is open.
-        rendered.swimClock += deltaTime * (2.2 + speedRatio * 3.6);
+        rendered.swimClock += deltaTime * (2.2 * (1 - calm * 0.35) + speedRatio * 3.6);
         view.update(
           rendered.swimClock,
 
