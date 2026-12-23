@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { chooseAquarium } from '../lib/choose-aquarium';
+import { fishName } from '../lib/fish-name';
 import { loginPath, safeRedirect } from '../lib/safe-redirect';
 
 describe('safeRedirect', () => {
@@ -49,5 +50,15 @@ describe('chooseAquarium', () => {
     expect(chooseAquarium(aquariums, 'gone')).toBe('b');
     expect(chooseAquarium([aquariums[0]], null)).toBe('a');
     expect(chooseAquarium([], null)).toBe('');
+  });
+});
+
+describe('fishName', () => {
+  it('uses the typed name without spaces around it', () => {
+    expect(fishName('  Bubbles ', 2)).toBe('Bubbles');
+  });
+
+  it.each([undefined, '', '   '])('numbers the fish when the name is %j', (typed) => {
+    expect(fishName(typed, 2)).toBe('Fish 3');
   });
 });
