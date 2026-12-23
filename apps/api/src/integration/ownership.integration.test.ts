@@ -102,18 +102,21 @@ describe('API ownership with real PostgreSQL', () => {
     );
   });
 
-  it('cannot rename or delete another user’s fish', async () => {
+  it('cannot rename, release or delete another user’s fish', async () => {
     const update = await app.inject({
       method: 'PATCH',
       url: `/fish/${bobFish.id}`,
       payload: { name: 'Stolen' },
     });
-    const deletion = await app.inject({ method: 'DELETE', url: `/fish/${bobFish.id}` });
+    const release = await app.inject({ method: 'DELETE', url: `/fish/${bobFish.id}` });
+    const deletion = await app.inject({ method: 'DELETE', url: `/fish/${bobFish.id}/permanent` });
     expect(update.statusCode).toBe(404);
+    expect(release.statusCode).toBe(404);
     expect(deletion.statusCode).toBe(404);
-    expect((await prisma.fish.findUniqueOrThrow({ where: { id: bobFish.id } })).name).toBe(
-      'Bob Fish',
-    );
+    expect(await prisma.fish.findUniqueOrThrow({ where: { id: bobFish.id } })).toMatchObject({
+      name: 'Bob Fish',
+      aquariumId: bobTank.id,
+    });
   });
 
   it('cannot create a fish in another user’s aquarium', async () => {
@@ -158,10 +161,10 @@ describe('API ownership with real PostgreSQL', () => {
     expect(await prisma.fish.count({ where: { id: bobFish.id } })).toBe(1);
   });
 
-  it('permanently deletes an owned aquarium with its fish and moves the default', async () => {
+  it('deletes an owned aquarium, keeps its fish in the album and moves the default', async () => {
     const other = await prisma.aquarium.create({ data: { name: 'Other', ownerId: alice.id } });
-    const doomed = await prisma.fish.create({
-      data: { name: 'Doomed', ownerId: alice.id, aquariumId: aliceTank.id },
+    const homeless = await prisma.fish.create({
+      data: { name: 'Homeless', ownerId: alice.id, aquariumId: aliceTank.id },
     });
     const kept = await prisma.fish.create({
       data: { name: 'Kept', ownerId: alice.id, aquariumId: other.id },
@@ -174,7 +177,9 @@ describe('API ownership with real PostgreSQL', () => {
 
     expect(response.statusCode).toBe(204);
     expect(await prisma.aquarium.count({ where: { id: aliceTank.id } })).toBe(0);
-    expect(await prisma.fish.count({ where: { id: doomed.id } })).toBe(0);
+    expect(
+      (await prisma.fish.findUniqueOrThrow({ where: { id: homeless.id } })).aquariumId,
+    ).toBeNull();
     expect(await prisma.fish.count({ where: { id: kept.id } })).toBe(1);
     expect((await prisma.aquarium.findUniqueOrThrow({ where: { id: other.id } })).isDefault).toBe(
       true,

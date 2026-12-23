@@ -341,9 +341,9 @@ export function AquariumPage() {
     );
   };
 
-  // Failures go back to the dialog that asked, so the person sees them there.
-  const handleReleaseFish = async (fishId: string) => {
-    await fishApi.remove(fishId);
+  // Failures go back to the panel that asked, so the person sees them there.
+  const handleMoveToAlbum = async (fishId: string) => {
+    await fishApi.moveToAlbum(fishId);
 
     setFish((current) => current.filter((item) => item.id !== fishId));
     setSelectedFishId(null);
@@ -770,7 +770,7 @@ export function AquariumPage() {
           navigate(`/fish/create?aquariumId=${encodeURIComponent(aquarium.id)}`);
         }}
         onUpdate={handleUpdateFish}
-        onRelease={handleReleaseFish}
+        onMoveToAlbum={handleMoveToAlbum}
         onMove={handleMoveFish}
         aquariums={aquariums}
         currentAquariumId={aquarium?.id ?? ''}

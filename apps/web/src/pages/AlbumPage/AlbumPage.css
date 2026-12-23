@@ -1,0 +1,113 @@
+.album-filter {
+  width: min(100%, 320px);
+}
+
+.album-month {
+  max-width: 1240px;
+  margin: 0 auto 40px;
+}
+.album-month h2 {
+  margin: 0 0 14px;
+  font-size: 19px;
+  font-weight: 650;
+}
+.album-month ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(46%, 210px), 1fr));
+  gap: 24px clamp(14px, 1.8vw, 24px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.album-fish {
+  display: grid;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  color: var(--muted);
+  font-size: 14px;
+  text-align: left;
+}
+.album-fish > strong,
+.album-fish > span:not(.album-sheet) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.album-fish > strong {
+  margin-top: 10px;
+  color: var(--text);
+  font-size: 17px;
+  font-weight: 600;
+}
+
+/* The drawings lie on paper, as they did when they were made. */
+.album-sheet {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  padding: 7%;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--paper);
+  transition: background-color 140ms ease;
+}
+.album-fish:hover .album-sheet {
+  background: #fff;
+}
+.album-sheet > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  object-fit: contain;
+}
+/* These two pictures of 3D fish have wide empty edges. */
+.album-sheet__model,
+.album-sheet > .fish-panel__image {
+  transform: scale(1.35);
+}
+.album-sheet__model {
+  position: relative;
+  height: 100%;
+  min-height: 0;
+  aspect-ratio: 1;
+}
+.album-sheet__model .fish-sprite {
+  position: relative;
+}
+.album-sheet__missing {
+  color: #52646c;
+  font-size: 14px;
+  text-align: center;
+}
+
+.album-details {
+  display: grid;
+  gap: 18px;
+}
+.album-details p {
+  margin: 0;
+}
+.album-details .album-sheet {
+  max-height: 46dvh;
+}
+
+.album-empty {
+  max-width: 480px;
+  margin: 14vh auto 0;
+  text-align: center;
+}
+.album-empty h2 {
+  margin: 0 0 8px;
+  font-size: 26px;
+  font-weight: 650;
+}
+.album-empty p {
+  margin: 0 0 24px;
+  color: var(--muted);
+}

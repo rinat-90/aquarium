@@ -9,6 +9,7 @@ import './AppLayout.css';
 // The header shows these on wide screens and the bottom bar on narrow ones.
 const navItems: { to: string; icon: IconName; label: string }[] = [
   { to: '/aquariums', icon: 'aquarium', label: 'Aquariums' },
+  { to: '/album', icon: 'album', label: 'Album' },
   { to: '/fish/create', icon: 'fish', label: 'Add fish' },
   { to: '/tv/manage', icon: 'tv', label: 'TV' },
   { to: '/profile', icon: 'user', label: 'Profile' },

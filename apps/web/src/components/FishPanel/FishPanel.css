@@ -63,6 +63,13 @@
   width: 100%;
 }
 
+.fish-panel__moved {
+  margin: 0 0 14px;
+}
+.fish-panel__moved a {
+  color: var(--selected);
+}
+
 .fish-panel__list {
   display: grid;
   margin: 0 -12px;

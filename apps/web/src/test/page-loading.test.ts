@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  loadAlbumPage,
   loadAquariumPage,
   loadAquariumsPage,
   loadCreateFishPage,
@@ -17,6 +18,7 @@ describe('page loading', () => {
     rememberSignedIn(false);
     expect(pageLoaderFor('/aquariums/')).toBe(loadAquariumsPage);
     expect(pageLoaderFor('/aquariums/abc')).toBe(loadAquariumPage);
+    expect(pageLoaderFor('/album')).toBe(loadAlbumPage);
     expect(pageLoaderFor('/fish/create')).toBe(loadCreateFishPage);
     expect(pageLoaderFor('/login')).toBe(loadSignInPage);
     expect(pageLoaderFor('/signup')).toBe(loadSignInPage);

@@ -1,12 +1,12 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { Link } from 'react-router';
 
 import type { CreatedFish } from '../../types/fish';
 import type { ApiAquarium } from '../../lib/aquarium-api';
 import { FISH_SPECIES, toFishSpecies } from '../../config/fishSpecies';
 import { Fish3DPreview } from '../Fish3D/Fish3DPreview';
 import { Button } from '../ui/Button';
-import { ConfirmModal } from '../ui/ConfirmModal';
 import { Icon } from '../ui/Icon';
 import { Select } from '../ui/Select';
 import { FishListThumbnail } from './FishListThumbnail';
@@ -23,7 +23,7 @@ type FishPanelProps = {
   onClose: () => void;
   onAddFish: () => void;
   onUpdate: (id: string, changes: { name: string } | { artist: string | null }) => Promise<void>;
-  onRelease: (id: string) => Promise<void>;
+  onMoveToAlbum: (id: string) => Promise<void>;
   onMove: (id: string, aquariumId: string) => Promise<void>;
   aquariums: ApiAquarium[];
   currentAquariumId: string;
@@ -110,7 +110,7 @@ type FishDetailsProps = {
   onBack: () => void;
   onUpdate: FishPanelProps['onUpdate'];
   onMove: FishPanelProps['onMove'];
-  onRelease: FishPanelProps['onRelease'];
+  onMoveToAlbum: FishPanelProps['onMoveToAlbum'];
 };
 
 function FishDetails({
@@ -120,10 +120,9 @@ function FishDetails({
   onBack,
   onUpdate,
   onMove,
-  onRelease,
+  onMoveToAlbum,
 }: FishDetailsProps) {
   const [destinationId, setDestinationId] = useState('');
-  const [confirmingRelease, setConfirmingRelease] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -131,7 +130,6 @@ function FishDetails({
 
   useEffect(() => {
     setDestinationId('');
-    setConfirmingRelease(false);
     setError(null);
   }, [fish.id, currentAquariumId]);
 
@@ -170,6 +168,18 @@ function FishDetails({
     } catch (error) {
       setError(error instanceof Error ? error.message : 'Failed to move fish.');
     } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleMoveToAlbum() {
+    setBusy(true);
+    setError(null);
+
+    try {
+      await onMoveToAlbum(fish.id);
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'The fish could not be moved. Try again.');
       setBusy(false);
     }
   }
@@ -229,8 +239,9 @@ function FishDetails({
       )}
 
       <section className="fish-panel__section">
-        <Button variant="danger" disabled={busy} onClick={() => setConfirmingRelease(true)}>
-          Release fish
+        <Button variant="secondary" disabled={busy} onClick={() => void handleMoveToAlbum()}>
+          <Icon name="album" size={18} />
+          Move to album
         </Button>
       </section>
 
@@ -238,16 +249,6 @@ function FishDetails({
         <p className="ui-error" role="alert">
           {error}
         </p>
-      )}
-
-      {confirmingRelease && (
-        <ConfirmModal
-          title={`Release ${fish.name}?`}
-          message="This fish will be gone for good."
-          confirmLabel="Release fish"
-          onConfirm={() => onRelease(fish.id)}
-          onClose={() => setConfirmingRelease(false)}
-        />
       )}
     </div>
   );
@@ -261,7 +262,7 @@ export function FishPanel({
   onClose,
   onAddFish,
   onUpdate,
-  onRelease,
+  onMoveToAlbum,
   onMove,
   aquariums,
   currentAquariumId,
@@ -269,6 +270,13 @@ export function FishPanel({
   const titleId = useId();
   const closeRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLElement>(null);
+
+  // The fish that just left, so nobody thinks it is lost.
+  const [movedToAlbum, setMovedToAlbum] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open || selectedFishId) setMovedToAlbum(null);
+  }, [open, selectedFishId]);
 
   const selectedFish = fish.find((item) => item.id === selectedFishId) ?? null;
 
@@ -367,6 +375,11 @@ export function FishPanel({
         </header>
 
         <div className="fish-panel__body">
+          {movedToAlbum && !selectedFish && (
+            <p className="fish-panel__moved" role="status">
+              {movedToAlbum} is in <Link to="/album">the album</Link> now.
+            </p>
+          )}
           {selectedFish ? (
             <FishDetails
               key={selectedFish.id}
@@ -376,7 +389,10 @@ export function FishPanel({
               onBack={() => onSelectFish(null)}
               onUpdate={onUpdate}
               onMove={onMove}
-              onRelease={onRelease}
+              onMoveToAlbum={async (id) => {
+                await onMoveToAlbum(id);
+                setMovedToAlbum(selectedFish.name);
+              }}
             />
           ) : fish.length === 0 ? (
             <div className="fish-panel__empty">

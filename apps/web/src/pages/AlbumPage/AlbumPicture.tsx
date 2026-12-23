@@ -1,0 +1,85 @@
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+
+import { ModelSprite } from '../../components/AquariumWindow/FishSprite';
+import { toFishSpecies } from '../../config/fishSpecies';
+import type { ApiFish } from '../../lib/aquarium-api';
+import { mapApiFish } from '../../lib/mapApiFish';
+import type { CreatedFish } from '../../types/fish';
+
+// Only a painted 3D fish needs the 3D code. Most albums open without it.
+const PaintedFish = lazy(() =>
+  import('../../components/FishPanel/FishListThumbnail').then((module) => ({
+    default: module.FishListThumbnail,
+  })),
+);
+
+/** One fish on a sheet of paper. Its drawing is downloaded when it comes into view. */
+export function AlbumPicture({ fish }: { fish: ApiFish }) {
+  const sheetRef = useRef<HTMLSpanElement>(null);
+  const [inView, setInView] = useState(false);
+  const [loaded, setLoaded] = useState<CreatedFish | null>(null);
+  const [missing, setMissing] = useState(fish.species === 'drawn' && !fish.paintKey);
+
+  const needsDownload = Boolean(fish.paintKey);
+
+  useEffect(() => {
+    const sheet = sheetRef.current;
+    if (!needsDownload || !sheet) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setInView(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '300px' },
+    );
+    observer.observe(sheet);
+    return () => observer.disconnect();
+  }, [needsDownload]);
+
+  useEffect(() => {
+    if (!inView) return;
+    let cancelled = false;
+    mapApiFish(fish).then(
+      (result) => {
+        if (!cancelled) setLoaded(result);
+      },
+      (error: unknown) => {
+        console.warn('Could not load a drawing for the album:', error);
+        if (!cancelled) setMissing(true);
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [fish, inView]);
+
+  return (
+    <span ref={sheetRef} className="album-sheet">
+      {missing ? (
+        <span className="album-sheet__missing">This picture could not be loaded</span>
+      ) : loaded?.type === 'drawn' ? (
+        <img src={loaded.image} alt="" />
+      ) : loaded ? (
+        <Suspense fallback={null}>
+          <PaintedFish
+            species={toFishSpecies(loaded.model)}
+            bodyColor={loaded.bodyColor}
+            finColor={loaded.finColor}
+            paintImage={loaded.paintImage}
+          />
+        </Suspense>
+      ) : needsDownload ? null : (
+        <span className="album-sheet__model">
+          <ModelSprite
+            species={toFishSpecies(fish.species)}
+            bodyColor={fish.bodyColor}
+            finColor={fish.finColor}
+          />
+        </span>
+      )}
+    </span>
+  );
+}

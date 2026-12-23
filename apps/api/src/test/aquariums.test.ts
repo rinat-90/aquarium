@@ -84,6 +84,7 @@ beforeEach(() => {
   );
   mocks.raw.mockResolvedValue([{ id: user.id }]);
   mocks.fishDeleteMany.mockResolvedValue({ count: 2 });
+  mocks.fishUpdateMany.mockResolvedValue({ count: 2 });
   mocks.fishFindMany.mockResolvedValue([]);
   mocks.tvCount.mockResolvedValue(0);
   mocks.aquariumCount.mockResolvedValue(1);
@@ -445,20 +446,19 @@ describe('DELETE aquarium fish', () => {
     expect(mocks.notify).not.toHaveBeenCalled();
   });
 
-  it('deletes only fish belonging to the owned aquarium and notifies its viewers', async () => {
+  it('moves only the fish of the owned aquarium to the album and notifies its viewers', async () => {
     mocks.findFirst.mockResolvedValue({ id: aquarium.id });
     const response = await request();
     expect(response.statusCode).toBe(204);
-    expect(mocks.fishDeleteMany).toHaveBeenCalledWith({
+    expect(mocks.fishUpdateMany).toHaveBeenCalledWith({
       where: { aquariumId: aquarium.id, ownerId: user.id },
+      data: { aquariumId: null },
     });
     expect(mocks.notify).toHaveBeenCalledExactlyOnceWith(aquarium.id);
   });
 });
 
 describe('permanent aquarium deletion', () => {
-  const paintKey = '11111111-2222-3333-4444-555555555555.png';
-
   async function request() {
     const app = makeApp();
     try {
@@ -474,14 +474,14 @@ describe('permanent aquarium deletion', () => {
     expect(mocks.transaction).not.toHaveBeenCalled();
   });
 
-  it('deletes the fish, their drawings and the aquarium, then moves the default', async () => {
+  it('deletes the aquarium but not its fish or drawings, then moves the default', async () => {
     mocks.findMany.mockResolvedValue([aquarium, second]);
-    mocks.fishFindMany.mockResolvedValue([{ paintKey }, { paintKey: null }]);
 
     expect((await request()).statusCode).toBe(204);
 
-    expect(mocks.fishDeleteMany).toHaveBeenCalledWith({
+    expect(mocks.fishUpdateMany).toHaveBeenCalledWith({
       where: { aquariumId: 'tank-1', ownerId: user.id },
+      data: { aquariumId: null },
     });
     expect(mocks.aquariumDeleteMany).toHaveBeenCalledWith({
       where: { id: 'tank-1', ownerId: user.id },
@@ -490,7 +490,7 @@ describe('permanent aquarium deletion', () => {
       where: { id: 'tank-2', ownerId: user.id },
       data: { isDefault: true },
     });
-    expect(mocks.unlink).toHaveBeenCalledExactlyOnceWith(expect.stringContaining(paintKey));
+    expect(mocks.unlink).not.toHaveBeenCalled();
     expect(mocks.notify).toHaveBeenCalledExactlyOnceWith('tank-1');
   });
 

@@ -23,7 +23,8 @@ export function PrivacyPage() {
         <li>
           <strong>Your fish:</strong> the drawings, their names, colors and sizes, and who drew them
           if you fill that in. The TV shows that name when it introduces a new fish. It is optional,
-          and a nickname works just as well as a child&apos;s real name.
+          and a nickname works just as well as a child&apos;s real name. A fish that leaves its
+          aquarium stays in your album until you delete it there.
         </li>
         <li>
           <strong>Your sign-ins and TVs:</strong> the internet address and browser of each device
@@ -51,9 +52,9 @@ export function PrivacyPage() {
       </p>
       <p>
         Guests don&apos;t need to give us an email address. We keep the fish they draw, its name
-        and, if they fill it in, who drew it. All of it is part of your aquarium, and you can delete
-        it like any other fish. Other guests don&apos;t see who drew a fish on their phones, but the
-        TV shows it to everyone in the room.
+        and, if they fill it in, who drew it. All of it is part of your aquarium and your album, and
+        you can delete it like any other fish. Other guests don&apos;t see who drew a fish on their
+        phones, but the TV shows it to everyone in the room.
       </p>
 
       <h2>Children</h2>
@@ -93,9 +94,10 @@ export function PrivacyPage() {
 
       <h2>Deleting your data</h2>
       <p>
-        You can delete a fish or an aquarium in the app at any time. Its drawings are deleted with
-        it. To delete your whole account, or to get a copy of your data, write to <ContactLink />{' '}
-        from the address you signed up with. Backups keep deleted data for up to four more weeks.
+        You can delete a fish for good in the album at any time. Its drawing is deleted with it.
+        Deleting an aquarium keeps its fish in the album. To delete your whole account, or to get a
+        copy of your data, write to <ContactLink /> from the address you signed up with. Backups
+        keep deleted data for up to four more weeks.
       </p>
 
       <h2>Changes and questions</h2>

@@ -14,6 +14,12 @@ const PATHS = {
       <path d="M16.5 10.5h.01" strokeWidth="2.8" />
     </>
   ),
+  album: (
+    <>
+      <path d="M12 6.5C10 5 7 4.5 3 4.5v13.5c4 0 7 .5 9 2 2-1.5 5-2 9-2V4.5c-4 0-7 .5-9 2Z" />
+      <path d="M12 6.5V20" />
+    </>
+  ),
   tv: (
     <>
       <rect x="2.5" y="4.5" width="19" height="12.5" rx="2" />

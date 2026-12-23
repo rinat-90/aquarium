@@ -88,6 +88,7 @@ describe('fish HTTP routes', () => {
     ['POST', '/fish'],
     ['PATCH', '/fish/fish-1'],
     ['DELETE', '/fish/fish-1'],
+    ['DELETE', '/fish/fish-1/permanent'],
   ] as const)('requires authentication for %s %s', async (method, url) => {
     mocks.getUser.mockResolvedValue(null);
     const response = await request({
@@ -318,8 +319,23 @@ describe('fish HTTP routes', () => {
     expect(mocks.notify).not.toHaveBeenCalled();
   });
 
-  it('deletes an owned fish and notifies the aquarium', async () => {
+  it('releases a fish into the album and notifies the aquarium', async () => {
+    mocks.fishDeleteMany.mockResolvedValue({ count: 0 });
     const response = await request({ method: 'DELETE', url: '/fish/fish-1' });
+    expect(response.statusCode).toBe(204);
+    expect(mocks.fishUpdateMany).toHaveBeenCalledWith({
+      where: { id: 'fish-1', ownerId: owner.id },
+      data: { aquariumId: null },
+    });
+    // Only a drawn fish without a drawing may go.
+    expect(mocks.fishDeleteMany).toHaveBeenCalledExactlyOnceWith({
+      where: { id: 'fish-1', ownerId: owner.id, species: 'drawn', paintKey: null },
+    });
+    expect(mocks.notify).toHaveBeenCalledWith('tank-1');
+  });
+
+  it('deletes a fish for good and notifies the aquarium', async () => {
+    const response = await request({ method: 'DELETE', url: '/fish/fish-1/permanent' });
     expect(response.statusCode).toBe(204);
     expect(mocks.fishDeleteMany).toHaveBeenCalledWith({
       where: { id: 'fish-1', ownerId: owner.id },
@@ -327,17 +343,25 @@ describe('fish HTTP routes', () => {
     expect(mocks.notify).toHaveBeenCalledWith('tank-1');
   });
 
-  it('does not delete a fish owned by someone else', async () => {
-    mocks.fishFindFirst.mockResolvedValue(null);
-    const response = await request({ method: 'DELETE', url: '/fish/other-fish' });
-    expect(response.statusCode).toBe(404);
-    expect(mocks.fishDeleteMany).not.toHaveBeenCalled();
-  });
+  it.each(['/fish/other-fish', '/fish/other-fish/permanent'])(
+    'does not touch a fish owned by someone else: DELETE %s',
+    async (url) => {
+      mocks.fishFindFirst.mockResolvedValue(null);
+      const response = await request({ method: 'DELETE', url });
+      expect(response.statusCode).toBe(404);
+      expect(mocks.fishDeleteMany).not.toHaveBeenCalled();
+      expect(mocks.fishUpdateMany).not.toHaveBeenCalled();
+    },
+  );
 
-  it('returns 404 when deleteMany affects zero rows', async () => {
-    mocks.fishDeleteMany.mockResolvedValue({ count: 0 });
-    const response = await request({ method: 'DELETE', url: '/fish/fish-1' });
-    expect(response.statusCode).toBe(404);
-    expect(mocks.notify).not.toHaveBeenCalled();
-  });
+  it.each(['/fish/fish-1', '/fish/fish-1/permanent'])(
+    'returns 404 when the fish is gone in the meantime: DELETE %s',
+    async (url) => {
+      mocks.fishDeleteMany.mockResolvedValue({ count: 0 });
+      mocks.fishUpdateMany.mockResolvedValue({ count: 0 });
+      const response = await request({ method: 'DELETE', url });
+      expect(response.statusCode).toBe(404);
+      expect(mocks.notify).not.toHaveBeenCalled();
+    },
+  );
 });

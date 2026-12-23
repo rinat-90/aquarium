@@ -38,6 +38,7 @@ const TvPairPage = lazy(() =>
 const GuestPage = lazy(() =>
   import('../pages/GuestPage/GuestPage').then((module) => ({ default: module.GuestPage })),
 );
+const AlbumPage = lazy(loadAlbumPage);
 const CreateFishPage = lazy(loadCreateFishPage);
 const ScanFishPage = lazy(() =>
   import('../pages/ScanFishPage/ScanFishPage').then((module) => ({ default: module.ScanFishPage })),
@@ -78,6 +79,7 @@ const NativeAquariumPreview = lazy(() =>
 );
 import { ErrorPage } from '../pages/ErrorPage/ErrorPage';
 import {
+  loadAlbumPage,
   loadAquariumPage,
   loadAquariumsPage,
   loadAuthLayout,
@@ -171,6 +173,10 @@ const routes: RouteObject[] = [
           {
             path: '/aquariums',
             element: lazyPage(<AquariumsPage />),
+          },
+          {
+            path: '/album',
+            element: lazyPage(<AlbumPage />),
           },
           {
             path: '/fish/create',

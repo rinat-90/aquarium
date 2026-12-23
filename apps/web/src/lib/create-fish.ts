@@ -60,7 +60,7 @@ export async function createFish(
 
     if (createdId) {
       try {
-        await fishApi.remove(createdId);
+        await fishApi.deletePermanently(createdId);
       } catch {
         // Preserve the original error.
       }

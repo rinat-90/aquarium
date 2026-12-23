@@ -20,6 +20,7 @@ export type ApiFish = {
   /** Who made it. Null when nobody said. */
   artist: string | null;
   ownerId: string;
+  /** Null for a fish that is only in the album. */
   aquariumId: string | null;
   createdAt: string;
   updatedAt: string;
@@ -105,13 +106,13 @@ export const aquariumApi = {
       body: JSON.stringify({ open }),
     }),
 
-  // Release all fish while keeping the aquarium and TV broadcast.
+  // Move all fish to the album, keeping the aquarium and TV broadcast.
   releaseAllFish: (id: string) =>
     apiFetch<void>(`/aquariums/${encodeURIComponent(id)}/fish`, {
       method: 'DELETE',
     }),
 
-  // Permanently delete aquarium and its fish.
+  // Permanently delete the aquarium. Its fish move to the album.
   deletePermanently: (id: string) =>
     apiFetch<void>(`/aquariums/${encodeURIComponent(id)}/permanent`, {
       method: 'DELETE',
@@ -136,9 +137,12 @@ export const fishApi = {
       body: JSON.stringify(data),
     }),
 
-  // Delete an individual fish, not an aquarium.
-  remove: (id: string) =>
-    apiFetch<void>(`/fish/${encodeURIComponent(id)}`, {
+  /** The fish leaves its aquarium. The album still has it. */
+  moveToAlbum: (id: string) => fishApi.update(id, { aquariumId: null }),
+
+  /** Delete a fish and its drawing for good. */
+  deletePermanently: (id: string) =>
+    apiFetch<void>(`/fish/${encodeURIComponent(id)}/permanent`, {
       method: 'DELETE',
     }),
 
@@ -165,13 +169,4 @@ export const fishApi = {
 
     return response.blob();
   },
-
-  // Atomically remove all fish belonging to this aquarium.
-  releaseAllFish: (id: string) =>
-    apiFetch<void>(`/aquariums/${encodeURIComponent(id)}/fish`, { method: 'DELETE' }),
-
-  // Permanently delete the aquarium and its contents.
-  // Backend must reject active broadcasts with HTTP 409.
-  deletePermanently: (id: string) =>
-    apiFetch<void>(`/aquariums/${encodeURIComponent(id)}/permanent`, { method: 'DELETE' }),
 };
