@@ -12,6 +12,8 @@ type AquariumSettingsPanelProps = {
   name: string;
   fishCount: number;
   onRename: (name: string) => Promise<void>;
+  isDefault: boolean;
+  onMakeDefault: () => Promise<void>;
   broadcastStatus: BroadcastStatus;
   onReleaseAll: () => Promise<void>;
   onDelete: () => Promise<void>;
@@ -25,6 +27,8 @@ export function AquariumSettingsPanel({
   name,
   fishCount,
   onRename,
+  isDefault,
+  onMakeDefault,
   broadcastStatus,
   onReleaseAll,
   onDelete,
@@ -122,18 +126,43 @@ export function AquariumSettingsPanel({
 
   const canSave = trimmedName.length > 0 && trimmedName !== name && !saving;
 
-  async function handleSaveName() {
-    if (!canSave) return;
+  /** Returns whether the name is saved, so that Done can keep the panel open. */
+  async function handleSaveName(): Promise<boolean> {
+    if (saving || !trimmedName) return false;
+    if (trimmedName === name) return true;
 
     setSaving(true);
     setError(null);
 
     try {
       await onRename(trimmedName);
+      return true;
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to rename aquarium.');
+      return false;
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function handleDone() {
+    if (await handleSaveName()) onClose();
+    else if (!trimmedName) setError('Please enter an aquarium name.');
+  }
+
+  const [defaultBusy, setDefaultBusy] = useState(false);
+  const [defaultError, setDefaultError] = useState<string | null>(null);
+
+  async function handleMakeDefault() {
+    setDefaultBusy(true);
+    setDefaultError(null);
+
+    try {
+      await onMakeDefault();
+    } catch (err) {
+      setDefaultError(err instanceof Error ? err.message : 'Could not set the default aquarium.');
+    } finally {
+      setDefaultBusy(false);
     }
   }
 
@@ -270,6 +299,26 @@ export function AquariumSettingsPanel({
             {error && (
               <p className="fish-panel__error" role="alert">
                 {error}
+              </p>
+            )}
+          </section>
+
+          <section className="fish-panel__section">
+            <h3>Default Aquarium</h3>
+            <p>New fish go to your default aquarium unless you choose another.</p>
+
+            <button
+              type="button"
+              className="fish-panel__secondary"
+              disabled={isDefault || defaultBusy}
+              onClick={() => void handleMakeDefault()}
+            >
+              {isDefault ? '✓ This is your default' : 'Make Default'}
+            </button>
+
+            {defaultError && (
+              <p className="fish-panel__error" role="alert">
+                {defaultError}
               </p>
             )}
           </section>
@@ -441,7 +490,12 @@ export function AquariumSettingsPanel({
         </div>
 
         <footer className="fish-panel__footer">
-          <button type="button" className="fish-panel__primary" onClick={onClose}>
+          <button
+            type="button"
+            className="fish-panel__primary"
+            disabled={saving}
+            onClick={() => void handleDone()}
+          >
             Done
           </button>
         </footer>

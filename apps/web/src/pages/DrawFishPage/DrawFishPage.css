@@ -89,7 +89,7 @@
 @media (max-width: 720px) {
   .draw-fish-page {
     min-height: 0;
-    padding: 12px 0 100px;
+    padding: 12px 12px 100px;
     background: transparent;
   }
 
@@ -204,7 +204,6 @@
     margin: 0;
   }
 
-  .draw-fish-page .fish-editor__capacity-ok,
   .draw-fish-page .fish-editor__capacity-full {
     font-size: 11px;
   }

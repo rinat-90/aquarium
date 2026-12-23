@@ -3,6 +3,8 @@ import { useNavigate, useSearchParams } from 'react-router';
 
 import { aquariumApi, type ApiAquarium } from '../../lib/aquarium-api';
 
+import { chooseAquarium } from '../../lib/choose-aquarium';
+
 import './CreateFishPage.css';
 
 export function CreateFishPage() {
@@ -12,7 +14,7 @@ export function CreateFishPage() {
   const aquariumId = searchParams.get('aquariumId');
 
   const [aquariums, setAquariums] = useState<ApiAquarium[]>([]);
-  const [selectedAquariumId, setSelectedAquariumId] = useState(aquariumId ?? '');
+  const [selectedAquariumId, setSelectedAquariumId] = useState(aquariumId);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -47,17 +49,14 @@ export function CreateFishPage() {
     };
   }, []);
 
-  // Keep the selected aquarium synchronized with the URL
-  // when navigating from an aquarium.
+  // Follow the address when it names another aquarium.
   useEffect(() => {
     if (aquariumId) {
       setSelectedAquariumId(aquariumId);
     }
   }, [aquariumId]);
 
-  const validAquariumId = aquariums.some((aquarium) => aquarium.id === selectedAquariumId)
-    ? selectedAquariumId
-    : '';
+  const validAquariumId = chooseAquarium(aquariums, selectedAquariumId);
 
   const canCreate = !loading && !!validAquariumId;
 
@@ -97,45 +96,46 @@ export function CreateFishPage() {
         </div>
       </header>
 
-      <section className="create-fish-destination">
-        <label htmlFor="create-fish-aquarium">Choose Aquarium</label>
+      {/* With a single aquarium there is nothing to choose. */}
+      {(loading || error || aquariums.length !== 1) && (
+        <section className="create-fish-destination">
+          {loading ? (
+            <p>Loading your aquariums...</p>
+          ) : aquariums.length > 1 ? (
+            <>
+              <label htmlFor="create-fish-aquarium">Your fish will live in</label>
 
-        <p>Where should your new fish live?</p>
+              <select
+                id="create-fish-aquarium"
+                value={validAquariumId}
+                onChange={(event) => {
+                  setSelectedAquariumId(event.target.value);
+                }}
+              >
+                {aquariums.map((aquarium) => (
+                  <option key={aquarium.id} value={aquarium.id}>
+                    {aquarium.name}
+                  </option>
+                ))}
+              </select>
+            </>
+          ) : !error ? (
+            <div className="create-fish-empty">
+              <p>You don't have any aquariums yet. Create one before adding fish.</p>
 
-        {loading ? (
-          <p>Loading your aquariums...</p>
-        ) : aquariums.length > 0 ? (
-          <select
-            id="create-fish-aquarium"
-            value={validAquariumId}
-            onChange={(event) => {
-              setSelectedAquariumId(event.target.value);
-            }}
-          >
-            <option value="">Select an aquarium</option>
+              <button type="button" onClick={() => navigate('/aquariums')}>
+                Go to My Aquariums →
+              </button>
+            </div>
+          ) : null}
 
-            {aquariums.map((aquarium) => (
-              <option key={aquarium.id} value={aquarium.id}>
-                {aquarium.name}
-              </option>
-            ))}
-          </select>
-        ) : !error ? (
-          <div className="create-fish-empty">
-            <p>You don't have any aquariums yet. Create one before adding fish.</p>
-
-            <button type="button" onClick={() => navigate('/aquariums')}>
-              Go to My Aquariums →
-            </button>
-          </div>
-        ) : null}
-
-        {error && (
-          <p className="create-fish-error" role="alert">
-            {error}
-          </p>
-        )}
-      </section>
+          {error && (
+            <p className="create-fish-error" role="alert">
+              {error}
+            </p>
+          )}
+        </section>
+      )}
 
       <div className="create-fish-options">
         <button
@@ -159,7 +159,7 @@ export function CreateFishPage() {
           <div className="create-fish-card__content">
             <h2>Draw Your Fish</h2>
 
-            <p>Draw your own fish, give it a name, and watch it swim in your aquarium.</p>
+            <p>Draw your own fish and watch it swim in your aquarium.</p>
 
             <span className="create-fish-card__action">Start Drawing →</span>
           </div>

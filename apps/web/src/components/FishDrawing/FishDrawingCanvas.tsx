@@ -88,6 +88,7 @@ export function FishDrawingCanvas({
   const [templateLoading, setTemplateLoading] = useState(false);
   const [templateError, setTemplateError] = useState<string | null>(null);
   const [, setFillNotice] = useState<string | null>(null);
+  const [blankDrawing, setBlankDrawing] = useState(false);
 
   const [isDrawing, setIsDrawing] = useState(false);
 
@@ -491,6 +492,8 @@ export function FishDrawingCanvas({
       return;
     }
 
+    setBlankDrawing(false);
+
     const position = getPosition(event);
     if (tool === 'bucket') {
       fillRegion(position.x, position.y);
@@ -672,6 +675,7 @@ export function FishDrawingCanvas({
     });
 
     if (!image) {
+      setBlankDrawing(true);
       return;
     }
 
@@ -857,6 +861,9 @@ export function FishDrawingCanvas({
                     className={!templateId ? 'is-active' : ''}
                     onClick={() => {
                       setTemplateId(null);
+                      // The free-draw guide looks right.
+                      setHeadDirection('right');
+                      setBlankDrawing(false);
                       setOutlinePreview(null);
                     }}
                   >
@@ -867,6 +874,7 @@ export function FishDrawingCanvas({
                     className={templateId ? 'is-active' : ''}
                     onClick={() => {
                       setTemplateId('goldfish');
+                      setBlankDrawing(false);
                       setHeadDirection(TEMPLATE_HEAD_DIRECTION.goldfish);
                       setOutlinePreview(null);
                     }}
@@ -936,19 +944,17 @@ export function FishDrawingCanvas({
               <div className="fish-editor__section">
                 <h2>Tools</h2>
                 <div className="fish-editor__tool-grid">
-                  <button
-                    type="button"
-                    className={tool === 'bucket' ? 'is-active' : ''}
-                    onClick={() => setTool('bucket')}
-                    disabled={!templateId || templateLoading || !!templateError}
-                    title={
-                      templateId
-                        ? 'Tap an enclosed section to fill it'
-                        : 'Choose a fish template to use Fill'
-                    }
-                  >
-                    🪣 Fill
-                  </button>
+                  {templateId && (
+                    <button
+                      type="button"
+                      className={tool === 'bucket' ? 'is-active' : ''}
+                      onClick={() => setTool('bucket')}
+                      disabled={templateLoading || !!templateError}
+                      title="Tap an enclosed section to fill it"
+                    >
+                      🪣 Fill
+                    </button>
+                  )}
                   <button
                     type="button"
                     className={tool === 'eraser' ? 'is-active' : ''}
@@ -967,7 +973,8 @@ export function FishDrawingCanvas({
             </>
           )}
 
-          {mode === 'draw' && (
+          {/* Templates already know which way they look. */}
+          {mode === 'draw' && !templateId && (
             <div className="fish-editor__section">
               <h2>Which way is your fish looking?</h2>
               <div className="fish-editor__segmented" role="group" aria-label="Fish head direction">
@@ -1009,13 +1016,18 @@ export function FishDrawingCanvas({
               <span>Small</span>
               <span>Big</span>
             </div>
-            <p className={hasCapacity ? 'fish-editor__capacity-ok' : 'fish-editor__capacity-full'}>
-              {hasCapacity
-                ? `${remainingCapacity.toFixed(1)} space left · this fish uses ${fishCapacityCost.toFixed(1)}`
-                : 'Not enough aquarium space. Choose a smaller fish.'}
-            </p>
+            {!hasCapacity && (
+              <p className="fish-editor__capacity-full">
+                Not enough aquarium space. Choose a smaller fish.
+              </p>
+            )}
           </div>
           <div className="fish-editor__actions">
+            {blankDrawing && (
+              <p role="alert" className="fish-editor__blank">
+                Your page is still empty. Draw a fish first!
+              </p>
+            )}
             <button type="button" className="fish-editor__cancel" onClick={onCancel}>
               Cancel
             </button>

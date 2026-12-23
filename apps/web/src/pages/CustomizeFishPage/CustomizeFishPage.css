@@ -89,7 +89,7 @@
 @media (max-width: 720px) {
   .customize-fish-page {
     min-height: 0;
-    padding: 12px 0 100px;
+    padding: 12px 12px 100px;
     background: transparent;
   }
 

@@ -1,6 +1,6 @@
 import { lazy, Suspense, type ReactNode } from 'react';
 
-import { createBrowserRouter, Navigate, type RouteObject } from 'react-router';
+import { createBrowserRouter, Navigate, useParams, type RouteObject } from 'react-router';
 
 const ForgotPasswordPage = lazy(() =>
   import('../pages/ForgotPasswordPage/ForgotPasswordPage').then((module) => ({
@@ -32,11 +32,6 @@ const AquariumsPage = lazy(() =>
 );
 const AquariumPage = lazy(() =>
   import('../pages/AquariumPage/AquariumPage').then((module) => ({ default: module.AquariumPage })),
-);
-const EditAquariumPage = lazy(() =>
-  import('../pages/EditAquariumPage/EditAquariumPage').then((module) => ({
-    default: module.EditAquariumPage,
-  })),
 );
 const TvAquariumPage = lazy(() =>
   import('../pages/TvAquariumPage/TvAquariumPage').then((module) => ({
@@ -84,6 +79,11 @@ const NativeAquariumPreview = lazy(() =>
 );
 import { ErrorPage } from '../pages/ErrorPage/ErrorPage';
 import { ProtectedRoute } from './ProtectedRoute';
+
+function OldEditorRedirect() {
+  const { id = '' } = useParams<{ id: string }>();
+  return <Navigate to={`/aquariums/${encodeURIComponent(id)}`} replace />;
+}
 
 // A page-specific boundary keeps a failed or slow chunk from blanking the app.
 function lazyPage(page: ReactNode) {
@@ -177,10 +177,10 @@ const routes: RouteObject[] = [
         ],
       },
 
-      // Standalone aquarium management workspace (no AppLayout sidebar).
+      // The former separate editor. Everything it did is on the aquarium page.
       {
         path: '/aquariums/edit/:id',
-        element: lazyPage(<EditAquariumPage />),
+        element: <OldEditorRedirect />,
       },
 
       // Full-screen aquarium editor.

@@ -105,13 +105,6 @@ export function AquariumCard({ aquarium, isBroadcasting = false }: AquariumCardP
           >
             <span aria-hidden="true">▷</span> Open
           </Link>
-          <Link
-            className="aquarium-card__action aquarium-card__action--edit"
-            to={`/aquariums/edit/${encodeURIComponent(aquarium.id)}`}
-            aria-label={`Edit ${aquarium.name}`}
-          >
-            <span aria-hidden="true">⚙</span> Edit
-          </Link>
         </div>
       </div>
     </article>
