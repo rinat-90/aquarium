@@ -20,6 +20,7 @@ const {
   notifyAquariumChanged,
   switchTvDisplayAquarium,
   disconnectTvDisplaySession,
+  disconnectGuests,
   setTvDisplayPaused,
 } = await import('../realtime/socket.js');
 
@@ -77,13 +78,15 @@ async function createDisplay(ownerId: string, aquariumId: string, paused = false
   return { token, session };
 }
 
-async function connect(options: { cookie?: string; displayToken?: string } = {}) {
+async function connect(
+  options: { cookie?: string; displayToken?: string; guestCode?: string } = {},
+) {
   const socket = connectClient(socketURL, {
     transports: ['websocket'],
     reconnection: false,
     timeout: 3000,
     extraHeaders: options.cookie ? { cookie: options.cookie } : undefined,
-    auth: options.displayToken ? { displayToken: options.displayToken } : undefined,
+    auth: { displayToken: options.displayToken, guestCode: options.guestCode },
     autoConnect: false,
   });
   clients.push(socket);
@@ -401,5 +404,51 @@ describe('Socket.IO with real PostgreSQL and Better Auth', () => {
       Array.from({ length: 160 }, () => join(phone, 'aquarium:join', aquarium.id)),
     );
     expect(results.filter((result) => result.ok)).toHaveLength(150);
+  });
+
+  it('lets a guest touch only the aquarium of the code, and nothing more', async () => {
+    const parent = await createParent();
+    const guestCode = randomBytes(12).toString('base64url');
+    const aquarium = await prisma.aquarium.create({
+      data: { ownerId: parent.user.id, guestCode },
+    });
+    const other = await createAquarium(parent.user.id);
+    const display = await createDisplay(parent.user.id, aquarium.id);
+    const tv = await connect({ displayToken: display.token });
+    expect(await join(tv, 'tv:join')).toEqual({ ok: true });
+
+    // Even the owner's own browser is only a guest with a guest code.
+    const guest = await connect({ guestCode, cookie: parent.cookie });
+    expect(await guest.timeout(2000).emitWithAck('guest:join')).toEqual({ ok: true });
+    expect(await join(guest, 'aquarium:join', other.id)).toEqual({ ok: false });
+    expect(await guest.timeout(2000).emitWithAck('aquarium:feed', aquarium.id)).toEqual({
+      ok: false,
+    });
+
+    const touched = waitForEvent<{ touch: object }>(tv, 'aquarium:touch');
+    const touch = { kind: 'water', x: 0.5, y: 0.5 };
+    guest.emit('aquarium:touch', { aquariumId: other.id, touch: { ...touch, x: 0.1 } });
+    guest.emit('aquarium:touch', { aquariumId: aquarium.id, touch });
+    expect((await touched).touch).toEqual(touch);
+  });
+
+  it('sends guests away and refuses their code once the owner closes', async () => {
+    const parent = await createParent();
+    const guestCode = randomBytes(12).toString('base64url');
+    const aquarium = await prisma.aquarium.create({
+      data: { ownerId: parent.user.id, guestCode },
+    });
+    const guest = await connect({ guestCode });
+    const late = await connect({ guestCode });
+    expect(await guest.timeout(2000).emitWithAck('guest:join')).toEqual({ ok: true });
+
+    await prisma.aquarium.update({ where: { id: aquarium.id }, data: { guestCode: null } });
+    expect(await late.timeout(2000).emitWithAck('guest:join')).toEqual({ ok: false });
+
+    const closed = waitForEvent<void>(guest, 'guest:closed');
+    disconnectGuests(aquarium.id);
+    await closed;
+    await vi.waitFor(() => expect(guest.connected).toBe(false));
+    await expect(connect({ guestCode })).rejects.toThrow('Guests are not allowed');
   });
 });

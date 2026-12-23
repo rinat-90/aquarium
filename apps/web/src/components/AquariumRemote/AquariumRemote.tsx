@@ -28,6 +28,7 @@ type AquariumRemoteProps = {
   endingBroadcast: boolean;
   isBroadcasting: boolean;
   onDecorate: () => void;
+  guestsAllowed: boolean;
 };
 
 export function AquariumRemote({
@@ -46,6 +47,7 @@ export function AquariumRemote({
   endingBroadcast,
   isBroadcasting,
   onDecorate,
+  guestsAllowed,
 }: AquariumRemoteProps) {
   const empty = fish.length === 0;
 
@@ -119,6 +121,12 @@ export function AquariumRemote({
         <button type="button" onClick={onDecorate}>
           <Icon name="decorate" />
           <span>Decorate</span>
+          <Icon name="next" size={18} />
+        </button>
+        <button type="button" onClick={onSettings}>
+          <Icon name="user" />
+          <span>Guests</span>
+          <small>{guestsAllowed ? 'On' : 'Off'}</small>
           <Icon name="next" size={18} />
         </button>
       </div>

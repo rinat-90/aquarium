@@ -36,7 +36,10 @@ vi.mock('@aquarium/database', () => ({
 }));
 vi.mock('../lib/get-authenticated-user.js', () => ({ getAuthenticatedUser: mocks.getUser }));
 vi.mock('../services/aquarium.service.js', () => ({ ensureDefaultAquarium: mocks.ensureDefault }));
-vi.mock('../realtime/socket.js', () => ({ notifyAquariumChanged: mocks.notify }));
+vi.mock('../realtime/socket.js', () => ({
+  notifyAquariumChanged: mocks.notify,
+  disconnectGuests: vi.fn(),
+}));
 
 vi.mock('node:fs/promises', async (importOriginal) => ({
   ...(await importOriginal<typeof import('node:fs/promises')>()),

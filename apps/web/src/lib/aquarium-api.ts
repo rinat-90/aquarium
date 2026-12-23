@@ -15,6 +15,8 @@ export type ApiFish = {
   paintKey: string | null;
   size: number;
   headDirection: 'left' | 'right' | null;
+  /** Drawn by someone who scanned the guest code. */
+  fromGuest: boolean;
   ownerId: string;
   aquariumId: string | null;
   createdAt: string;
@@ -28,6 +30,8 @@ export type ApiAquarium = {
   themeId: string | null;
   appearance: Partial<AquariumCustomization> | null;
   isDefault: boolean;
+  /** Opens this aquarium to guests. Null while guests are not allowed. */
+  guestCode: string | null;
   createdAt: string;
   updatedAt: string;
   fish: ApiFish[];
@@ -88,6 +92,12 @@ export const aquariumApi = {
   setDefault: (id: string) =>
     apiFetch<ApiAquarium>(`/aquariums/${encodeURIComponent(id)}/default`, {
       method: 'PATCH',
+    }),
+
+  setGuests: (id: string, open: boolean) =>
+    apiFetch<{ guestCode: string | null }>(`/aquariums/${encodeURIComponent(id)}/guests`, {
+      method: 'PUT',
+      body: JSON.stringify({ open }),
     }),
 
   // Release all fish while keeping the aquarium and TV broadcast.

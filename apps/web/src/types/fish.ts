@@ -8,6 +8,7 @@ type DrawnFish = {
   name: string;
   createdAt: string;
   headDirection?: 'left' | 'right' | null;
+  fromGuest?: boolean;
 };
 
 type ThreeDFish = {

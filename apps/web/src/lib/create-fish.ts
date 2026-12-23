@@ -5,7 +5,7 @@ import type { FishCreation } from '../components/FishDrawing/FishDrawingCanvas';
 
 export { AQUARIUM_CAPACITY } from '@aquarium/aquarium-engine/capacity';
 
-async function imageToBlob(image: string): Promise<Blob> {
+export async function imageToBlob(image: string): Promise<Blob> {
   const response = await fetch(image);
 
   if (!response.ok) {

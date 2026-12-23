@@ -6,6 +6,7 @@ import { auth } from '../lib/auth.js';
 import { clientIp } from '../lib/client-ip.js';
 import { createCounter } from '../lib/rate-limit.js';
 import { aquariumAppearanceSchema } from '../schemas/aquarium.schema.js';
+import { findGuestAquarium } from '../services/guest.service.js';
 import { aquariumTouchSchema } from '../schemas/touch.schema.js';
 import { reportServerError } from '../lib/error-alerts.js';
 
@@ -23,6 +24,8 @@ let io: Server | undefined;
 const aquariumRoom = (id: string) => `aquarium:${id}`;
 const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
 type JoinResult = { ok: boolean };
+/** The web app stops trying to connect when it reads this. */
+const GUESTS_CLOSED = 'Guests are not allowed';
 
 export function getOnlineTvDisplaySessionIds(): Set<string> {
   const onlineSessionIds = new Set<string>();
@@ -100,6 +103,7 @@ export function initializeSocket(httpServer: HttpServer, webOrigin: string | str
 
     try {
       socket.data.userId = null;
+      socket.data.guestAquariumId = null;
       socket.data.displaySessionId = null;
       socket.data.displayAquariumId = null;
       socket.data.displayExpiresAt = null;
@@ -129,6 +133,15 @@ export function initializeSocket(httpServer: HttpServer, webOrigin: string | str
         socket.data.displayAquariumId = aquarium.id;
         socket.data.displayExpiresAt = session.expiresAt.getTime();
         socket.data.displayPaused = session.pausedAt !== null;
+        return next();
+      }
+
+      // A guest stays a guest here, even when this browser is also signed in.
+      const guestCode: unknown = socket.handshake.auth?.guestCode;
+      if (guestCode !== undefined) {
+        const aquarium = await findGuestAquarium(guestCode);
+        if (!aquarium) return next(new Error(GUESTS_CLOSED));
+        socket.data.guestAquariumId = aquarium.id;
         return next();
       }
 
@@ -199,6 +212,22 @@ export function initializeSocket(httpServer: HttpServer, webOrigin: string | str
         }
       },
     );
+
+    socket.on('guest:join', async (acknowledge?: (result: JoinResult) => void) => {
+      const answer = typeof acknowledge === 'function' ? acknowledge : undefined;
+      const aquariumId = socket.data.guestAquariumId as string | null;
+      if (!aquariumId) return answer?.({ ok: false });
+      try {
+        // The owner may have closed the aquarium to guests since the connection started.
+        const aquarium = await findGuestAquarium(socket.handshake.auth.guestCode);
+        if (aquarium?.id !== aquariumId || !socket.connected) return answer?.({ ok: false });
+        await socket.join(aquariumRoom(aquariumId));
+        answer?.({ ok: true });
+      } catch (error) {
+        reportServerError(error, 'live connection: guest join');
+        answer?.({ ok: false });
+      }
+    });
 
     socket.on('tv:join', async (acknowledge?: (result: JoinResult) => void) => {
       const sessionId = socket.data.displaySessionId as string | null;
@@ -380,11 +409,11 @@ export function initializeSocket(httpServer: HttpServer, webOrigin: string | str
         }
       },
     );
-    // Touches come fast, so there is no database query: only the owner can have
-    // joined this room with a signed-in connection.
+    // Touches come fast, so there is no database query: only the owner and the
+    // guests the owner let in can have joined this room.
     socket.on('aquarium:touch', (payload: unknown) => {
       const parsed = aquariumTouchSchema.safeParse(payload);
-      if (!parsed.success || !socket.data.userId) return;
+      if (!parsed.success || !(socket.data.userId || socket.data.guestAquariumId)) return;
       const room = aquariumRoom(parsed.data.aquariumId);
       if (!socket.rooms.has(room)) return;
       // The sender has already shown it.
@@ -401,6 +430,16 @@ export function initializeSocket(httpServer: HttpServer, webOrigin: string | str
     });
   });
   return io;
+}
+
+/** Guests keep nothing after the owner closes the aquarium to them. */
+export function disconnectGuests(aquariumId: string) {
+  if (!io) return;
+  for (const socket of io.sockets.sockets.values()) {
+    if (socket.data.guestAquariumId !== aquariumId) continue;
+    socket.emit('guest:closed');
+    socket.disconnect(true);
+  }
 }
 
 export function notifyAquariumChanged(aquariumId: string) {

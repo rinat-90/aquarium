@@ -1,0 +1,32 @@
+/* Large enough to scan from a sofa, small enough to leave the tank to the fish.
+   In vw, because TVs report anything from 960 to 3840 pixels across. */
+.guest-invitation {
+  position: fixed;
+  bottom: 2.2vw;
+  left: 2.2vw;
+  z-index: 90;
+  width: 13vw;
+  min-width: 140px;
+  padding: 1vw;
+  box-sizing: border-box;
+  border-radius: 1.2vw;
+  background: #fff;
+  color: #0c222c;
+  text-align: center;
+}
+.guest-invitation svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.guest-invitation p {
+  margin: 0.7vw 0 0;
+  font-size: 1.1vw;
+  font-weight: 650;
+  line-height: 1.2;
+}
+@media (max-width: 1100px) {
+  .guest-invitation p {
+    font-size: 12px;
+  }
+}

@@ -4,11 +4,30 @@ import { toFishSpecies } from '../config/fishSpecies';
 import { loadFishTexture } from './fishTextures';
 import { reportError } from './report-error';
 
-export async function mapApiFish(item: ApiFish): Promise<CreatedFish> {
+/** What it takes to show a fish. Guests get no more than this. */
+export type VisibleFish = Pick<
+  ApiFish,
+  | 'id'
+  | 'name'
+  | 'species'
+  | 'bodyColor'
+  | 'finColor'
+  | 'paintKey'
+  | 'size'
+  | 'headDirection'
+  | 'createdAt'
+> & { fromGuest?: boolean };
+
+type GetTexture = (fishId: string) => Promise<Blob>;
+
+export async function mapApiFish(
+  item: VisibleFish,
+  getTexture: GetTexture = fishApi.getTexture,
+): Promise<CreatedFish> {
   let texture: string | undefined;
 
   if (item.paintKey) {
-    texture = await loadFishTexture(item.paintKey, () => fishApi.getTexture(item.id));
+    texture = await loadFishTexture(item.paintKey, () => getTexture(item.id));
   }
 
   if (item.species === 'drawn') {
@@ -20,6 +39,7 @@ export async function mapApiFish(item: ApiFish): Promise<CreatedFish> {
       name: item.name,
       createdAt: item.createdAt,
       headDirection: item.headDirection,
+      fromGuest: item.fromGuest,
     };
   }
 
@@ -37,10 +57,13 @@ export async function mapApiFish(item: ApiFish): Promise<CreatedFish> {
 }
 
 /** Map a whole aquarium. One drawing that fails to load must not hide the others. */
-export async function mapAquariumFish(items: ApiFish[]): Promise<CreatedFish[]> {
+export async function mapAquariumFish(
+  items: VisibleFish[],
+  getTexture?: GetTexture,
+): Promise<CreatedFish[]> {
   const mapped = await Promise.all(
     items.map((item) =>
-      mapApiFish(item).catch((error: unknown) => {
+      mapApiFish(item, getTexture).catch((error: unknown) => {
         console.error('Failed to load fish drawing', { fishId: item.id, error });
         reportError(error);
         return null;

@@ -29,7 +29,7 @@ type FishPanelProps = {
 };
 
 function getFishType(fish: CreatedFish): string {
-  if (fish.type === 'drawn') return 'Hand-drawn';
+  if (fish.type === 'drawn') return fish.fromGuest ? 'Drawn by a guest' : 'Hand-drawn';
 
   return FISH_SPECIES[toFishSpecies(fish.model)].name;
 }

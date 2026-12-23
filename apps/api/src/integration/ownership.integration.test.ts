@@ -12,6 +12,7 @@ vi.mock('../lib/get-authenticated-user.js', () => ({
   getAuthenticatedUser: mocks.user,
 }));
 vi.mock('../realtime/socket.js', () => ({
+  disconnectGuests: vi.fn(),
   notifyAquariumChanged: mocks.notify,
 }));
 

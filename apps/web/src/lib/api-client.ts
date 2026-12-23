@@ -1,6 +1,6 @@
 const API_URL = window.location.origin;
 
-class ApiError extends Error {
+export class ApiError extends Error {
   public readonly status: number;
 
   constructor(status: number, message: string) {

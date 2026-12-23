@@ -11,9 +11,12 @@ const layoutsAround = (path: string) =>
   (matchRoutes(router.routes, path) ?? []).filter((match) => !match.route.path).length;
 
 describe('routes', () => {
-  it.each(['/native-preview', '/native/draw-fish', '/tv'])('%s needs no web login', (path) => {
-    expect(matchRoutes(router.routes, path)).toHaveLength(1);
-  });
+  it.each(['/native-preview', '/native/draw-fish', '/tv', '/join/abc'])(
+    '%s needs no web login',
+    (path) => {
+      expect(matchRoutes(router.routes, path)).toHaveLength(1);
+    },
+  );
 
   it('keeps the web drawing page behind the login', () => {
     expect(layoutsAround('/fish/create/draw')).toBeGreaterThan(0);

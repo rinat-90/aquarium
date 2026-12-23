@@ -5,7 +5,10 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 
 const mocks = vi.hoisted(() => ({ user: vi.fn() }));
 vi.mock('../lib/get-authenticated-user.js', () => ({ getAuthenticatedUser: mocks.user }));
-vi.mock('../realtime/socket.js', () => ({ notifyAquariumChanged: vi.fn() }));
+vi.mock('../realtime/socket.js', () => ({
+  notifyAquariumChanged: vi.fn(),
+  disconnectGuests: vi.fn(),
+}));
 
 const databaseUrl = process.env.DATABASE_URL;
 if (!databaseUrl || new URL(databaseUrl).pathname !== '/aquarium_test') {
