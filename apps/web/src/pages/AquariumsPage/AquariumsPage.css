@@ -877,7 +877,7 @@
   color: white;
 }
 
-/* Mobile dashboard: breathing room around cards. */
+/* Mobile dashboard: breathing room around cards, without insetting global chrome. */
 @media (max-width: 720px) {
   .aquariums-header {
     margin-bottom: 20px;
