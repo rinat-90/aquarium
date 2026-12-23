@@ -1,5 +1,6 @@
 import { fishApi, type ApiFish } from '../lib/aquarium-api';
 import type { CreatedFish } from '../types/fish';
+import { loadFishTexture } from './fishTextures';
 
 // 'classic', and any species this client does not know yet, use the basic model.
 export function modelForSpecies(species: string): 'basic' | 'angelfish' | 'guppy' | 'finny' {
@@ -10,21 +11,7 @@ export async function mapApiFish(item: ApiFish): Promise<CreatedFish> {
   let texture: string | undefined;
 
   if (item.paintKey) {
-    const blob = await fishApi.getTexture(item.id);
-
-    texture = await new Promise<string>((resolve, reject) => {
-      const reader = new FileReader();
-
-      reader.onload = () => {
-        resolve(reader.result as string);
-      };
-
-      reader.onerror = () => {
-        reject(new Error('Failed to read fish texture'));
-      };
-
-      reader.readAsDataURL(blob);
-    });
+    texture = await loadFishTexture(item.paintKey, () => fishApi.getTexture(item.id));
   }
 
   if (item.species === 'drawn') {
@@ -50,4 +37,17 @@ export async function mapApiFish(item: ApiFish): Promise<CreatedFish> {
     name: item.name,
     createdAt: item.createdAt,
   };
+}
+
+/** Map a whole aquarium. One drawing that fails to load must not hide the others. */
+export async function mapAquariumFish(items: ApiFish[]): Promise<CreatedFish[]> {
+  const mapped = await Promise.all(
+    items.map((item) =>
+      mapApiFish(item).catch((error: unknown) => {
+        console.error('Failed to load fish drawing', { fishId: item.id, error });
+        return null;
+      }),
+    ),
+  );
+  return mapped.filter((fish): fish is CreatedFish => fish !== null);
 }
