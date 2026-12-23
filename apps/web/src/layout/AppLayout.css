@@ -137,9 +137,6 @@
 }
 
 /* Fixed, floating top bar: keep content below it only where it is shown. */
-.aquariums-layout--with-header {
-  padding-top: 86px;
-}
 .aquariums-topbar {
   position: fixed;
   inset: 0 0 auto 0;
@@ -166,9 +163,6 @@
   background: rgba(80, 168, 219, 0.22);
 }
 @media (max-width: 600px) {
-  .aquariums-layout--with-header {
-    padding-top: 76px;
-  }
   .aquariums-topbar {
     margin: 7px 8px 0;
     width: calc(100% - 16px);
@@ -191,9 +185,6 @@ body,
   min-height: 0;
   overflow: hidden;
   background: linear-gradient(160deg, #0a6696 0%, #074b75 45%, #052d4b 100%);
-}
-.aquariums-layout--with-header {
-  padding-top: 0;
 }
 .aquariums-topbar {
   top: 12px;
@@ -219,13 +210,10 @@ body,
   overflow-y: auto;
   overscroll-behavior-y: contain;
 }
-.aquariums-layout--with-header .aquariums-content {
+.aquariums-layout .aquariums-content {
   padding-top: 90px;
 }
 @media (max-width: 600px) {
-  .aquariums-layout--with-header {
-    padding-top: 0;
-  }
   .aquariums-topbar {
     inset: 8px 10px auto;
     margin: 0;
@@ -234,7 +222,7 @@ body,
     border-radius: 14px;
     padding: 8px 16px;
   }
-  .aquariums-layout--with-header .aquariums-content {
+  .aquariums-layout .aquariums-content {
     padding-top: 76px;
   }
 }
@@ -243,7 +231,7 @@ body,
 .aquariums-mobile-nav {
   display: none;
 }
-@media (max-width: 767px) {
+@media (max-width: 1024px) {
   .aquariums-layout {
     --aquariums-bottom-nav-height: 64px;
   }
@@ -319,7 +307,7 @@ body,
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
 }
-.aquariums-layout--with-header .aquariums-content {
+.aquariums-layout .aquariums-content {
   padding-top: 68px;
 }
 /* Use one breakpoint for both bottom navigation and avatar visibility. */
@@ -337,7 +325,7 @@ body,
   .aquariums-account {
     display: none;
   }
-  .aquariums-layout--with-header .aquariums-content {
+  .aquariums-layout .aquariums-content {
     padding-top: 60px;
   }
   .aquariums-layout {
@@ -422,7 +410,7 @@ body,
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.aquariums-layout--with-header .aquariums-content {
+.aquariums-layout .aquariums-content {
   padding-top: 72px;
 }
 .aquariums-topbar__back:focus-visible {
@@ -449,7 +437,7 @@ body,
   .aquariums-account {
     display: none;
   }
-  .aquariums-layout--with-header .aquariums-content {
+  .aquariums-layout .aquariums-content {
     padding-top: 66px;
   }
 }
@@ -501,26 +489,12 @@ body,
 .aquariums-topbar__subtitle-mobile {
   display: none;
 }
-@media (min-width: 1025px) {
-  .aquariums-layout--create-fish .aquariums-topbar {
-    display: none;
-  }
-  .aquariums-layout--create-fish .aquariums-content {
-    padding-top: 0;
-  }
-}
 @media (max-width: 1024px) {
   .aquariums-topbar__subtitle-desktop {
     display: none;
   }
   .aquariums-topbar__subtitle-mobile {
     display: block;
-  }
-  .aquariums-layout--create-fish .aquariums-content {
-    padding-top: 66px;
-  }
-  .aquariums-layout--create-fish .aquariums-topbar {
-    display: flex;
   }
 }
 
@@ -547,13 +521,12 @@ body,
    68px / 66px accounts for header height; the remainder is breathing room.
    Keep these rules last to override earlier legacy padding declarations. */
 @media (min-width: 1025px) {
-  .aquariums-layout--with-header .aquariums-content {
+  .aquariums-layout .aquariums-content {
     padding-top: 92px; /* 68px header + 24px gap */
   }
 }
 @media (max-width: 1024px) {
-  .aquariums-layout--with-header .aquariums-content,
-  .aquariums-layout--create-fish .aquariums-content {
+  .aquariums-layout .aquariums-content {
     padding-top: 86px; /* 66px header + 20px gap */
   }
 }
@@ -585,5 +558,90 @@ body,
   .aquariums-topbar__brand-logo {
     width: 156px;
     height: 46px;
+  }
+}
+
+/* Page shell shared by every page here. Pages style only their own content:
+   their styles stay loaded after leaving them, so a rule for the shell in a
+   page's stylesheet would change the other pages too. */
+.aquariums-layout .aquariums-content {
+  padding-right: 16px;
+  padding-left: 16px;
+}
+@media (min-width: 721px) {
+  .aquariums-layout {
+    --aq-border: #278ac1;
+    --aq-muted: #c3e5f5;
+    position: relative;
+    isolation: isolate;
+  }
+  .aquariums-layout .aquariums-content {
+    padding-right: clamp(24px, 3.5vw, 64px);
+    padding-left: clamp(24px, 3.5vw, 64px);
+  }
+  /* The backdrop sits behind the scrolling area, so it stays still. */
+  .aquariums-layout::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(
+        circle at 91% 24%,
+        transparent 0 5px,
+        rgba(179, 247, 255, 0.48) 6px,
+        transparent 8px
+      ),
+      radial-gradient(
+        circle at 85% 73%,
+        transparent 0 9px,
+        rgba(179, 247, 255, 0.27) 10px,
+        transparent 13px
+      ),
+      radial-gradient(ellipse 60% 45% at 50% -18%, rgba(116, 233, 255, 0.48), transparent 80%),
+      linear-gradient(180deg, #076697 0%, #07517c 30%, #063657 65%, #092b44 100%);
+  }
+}
+@media (min-width: 1025px) {
+  .aquariums-layout .aquariums-content {
+    padding-bottom: 48px;
+  }
+}
+
+/* Main navigation inside the header, where the bottom bar is not shown. */
+.aquariums-topbar__nav {
+  display: none;
+}
+@media (min-width: 1025px) {
+  .aquariums-topbar__nav {
+    display: flex;
+    gap: 6px;
+    margin-right: auto;
+    margin-left: 20px;
+  }
+  .aquariums-topbar__nav-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 16px;
+    border-radius: 12px;
+    color: #b9d3e5;
+    font-size: 15px;
+    font-weight: 650;
+    text-decoration: none;
+  }
+  .aquariums-topbar__nav-item:hover {
+    background: rgba(80, 168, 219, 0.15);
+    color: #fff;
+  }
+  .aquariums-topbar__nav-item.is-active {
+    background: rgba(30, 151, 236, 0.24);
+    color: #fff;
+  }
+  .aquariums-topbar__nav-item:focus-visible {
+    outline: 2px solid #9aeaff;
+    outline-offset: 2px;
   }
 }

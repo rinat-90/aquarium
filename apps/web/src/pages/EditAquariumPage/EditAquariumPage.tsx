@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Link, useBeforeUnload, useBlocker, useParams } from 'react-router';
 import { socket } from '../../lib/socket';
 import { aquariumApi, type ApiAquarium } from '../../lib/aquarium-api';
 import { ThreeAquariumView } from '../../components/Aquarium3D/ThreeAquariumView';
@@ -243,6 +243,23 @@ export function EditAquariumPage() {
         backgroundThemes[appearance.background] ||
         'sunny-reef';
   const hasUnsavedChanges = JSON.stringify(appearance) !== JSON.stringify(savedAppearance);
+
+  // Leaving would drop the unsaved look, so ask first.
+  const leaving = useBlocker(hasUnsavedChanges);
+  useEffect(() => {
+    if (leaving.state !== 'blocked') return;
+    if (window.confirm('Leave without saving your changes?')) leaving.proceed();
+    else leaving.reset();
+  }, [leaving]);
+  useBeforeUnload(
+    useCallback(
+      (event) => {
+        if (hasUnsavedChanges) event.preventDefault();
+      },
+      [hasUnsavedChanges],
+    ),
+  );
+
   const aquariumUrl = `/aquariums/${encodeURIComponent(id ?? '')}`;
 
   if (loading) return <div className="edit-aquarium-loading">Loading your underwater world…</div>;

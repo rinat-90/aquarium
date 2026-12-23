@@ -18,6 +18,11 @@ describe('routes', () => {
   it('keeps the web drawing page behind the login', () => {
     expect(layoutsAround('/fish/create/draw')).toBeGreaterThan(0);
   });
+
+  it('shows our own page for an unknown address', () => {
+    const matches = matchRoutes(router.routes, '/no/such/page');
+    expect(matches?.at(-1)?.route.path).toBe('*');
+  });
 });
 
 describe('modelForSpecies', () => {

@@ -1,29 +1,3 @@
-.aquariums-layout {
-  --aq-background: #061f32;
-  --aq-panel: #0a2940;
-  --aq-border: #1a4765;
-  --aq-text: #f3f8ff;
-  --aq-muted: #a9bfd2;
-  --aq-accent: #2b9ff1;
-
-  display: flex;
-  min-height: 100dvh;
-  background:
-    radial-gradient(ellipse at 60% -15%, #123c58 0%, transparent 55%), var(--aq-background);
-  color: var(--aq-text);
-  font-family:
-    Inter,
-    system-ui,
-    -apple-system,
-    sans-serif;
-}
-
-.aquariums-content {
-  flex: 1;
-  min-width: 0;
-  padding: 42px clamp(24px, 4vw, 64px);
-}
-
 .aquariums-header {
   display: flex;
   justify-content: space-between;
@@ -280,40 +254,6 @@
 }
 
 @media (max-width: 720px) {
-  .aquariums-layout {
-    flex-direction: column;
-  }
-
-  .aquariums-sidebar {
-    width: 100%;
-    min-height: auto;
-    padding: 14px 18px;
-    border-right: 0;
-    border-bottom: 1px solid var(--aq-border);
-  }
-
-  .aquariums-brand {
-    padding: 4px 0 12px;
-  }
-
-  .aquariums-navigation {
-    flex-direction: row;
-    overflow-x: auto;
-  }
-
-  .aquariums-navigation__item {
-    width: auto;
-    white-space: nowrap;
-  }
-
-  .aquariums-sidebar__bottom {
-    display: none;
-  }
-
-  .aquariums-content {
-    padding: 26px 18px;
-  }
-
   .aquariums-header {
     align-items: flex-start;
   }
@@ -344,10 +284,6 @@
 }
 
 @media (max-width: 720px) {
-  .aquariums-content {
-    padding: 24px 16px 100px;
-  }
-
   .aquariums-header {
     flex-direction: row;
     align-items: center;
@@ -510,83 +446,6 @@
 /* Family Aquarium — desktop dashboard visual refresh.
    Append this stylesheet to AquariumsPage.css. Existing mobile behavior remains. */
 @media (min-width: 721px) {
-  .aquariums-layout {
-    --aq-background: #062a47;
-    --aq-panel: #0a2945;
-    --aq-border: #278ac1;
-    --aq-muted: #c3e5f5;
-    background: #06243e;
-  }
-  .aquariums-content {
-    position: relative;
-    isolation: isolate;
-    overflow: hidden;
-    min-height: 100dvh;
-    padding: clamp(35px, 4vw, 60px) clamp(24px, 3.5vw, 64px) 90px;
-    background:
-      radial-gradient(ellipse 60% 45% at 50% -18%, rgba(116, 233, 255, 0.48), transparent 80%),
-      radial-gradient(ellipse 30% 35% at 97% 43%, rgba(0, 153, 193, 0.22), transparent 85%),
-      linear-gradient(180deg, #076697 0%, #07517c 30%, #063657 65%, #092b44 100%);
-  }
-  .aquariums-content::before {
-    content: '';
-    position: absolute;
-    z-index: -1;
-    inset: 0;
-    pointer-events: none;
-    background:
-      radial-gradient(
-        circle at 11% 14%,
-        transparent 0 8px,
-        rgba(179, 247, 255, 0.55) 9px,
-        transparent 11px
-      ),
-      radial-gradient(
-        circle at 73% 10%,
-        transparent 0 12px,
-        rgba(179, 247, 255, 0.42) 13px,
-        transparent 16px
-      ),
-      radial-gradient(
-        circle at 91% 24%,
-        transparent 0 5px,
-        rgba(179, 247, 255, 0.48) 6px,
-        transparent 8px
-      ),
-      radial-gradient(
-        circle at 19% 60%,
-        transparent 0 5px,
-        rgba(179, 247, 255, 0.32) 6px,
-        transparent 8px
-      ),
-      radial-gradient(
-        circle at 85% 73%,
-        transparent 0 9px,
-        rgba(179, 247, 255, 0.27) 10px,
-        transparent 13px
-      ),
-      repeating-linear-gradient(
-        106deg,
-        transparent 0 75px,
-        rgba(151, 241, 255, 0.055) 88px 108px,
-        transparent 125px 195px
-      );
-    mask-image: linear-gradient(#000, rgba(0, 0, 0, 0.3) 90%);
-  }
-  .aquariums-content::after {
-    content: '🪸       🌿';
-    position: absolute;
-    z-index: -1;
-    bottom: -30px;
-    left: 1%;
-    width: 98%;
-    display: flex;
-    justify-content: space-between;
-    font-size: clamp(70px, 9vw, 145px);
-    opacity: 0.55;
-    pointer-events: none;
-    filter: saturate(0.8);
-  }
   .aquariums-header {
     margin-bottom: 30px;
     align-items: flex-start;
@@ -1020,11 +879,6 @@
 
 /* Mobile dashboard: breathing room around cards, without insetting global chrome. */
 @media (max-width: 720px) {
-  .aquariums-layout .aquariums-content {
-    box-sizing: border-box;
-    padding-left: 16px !important;
-    padding-right: 16px !important;
-  }
   .aquariums-header {
     margin-bottom: 20px;
   }
@@ -1251,4 +1105,9 @@
   .finny-welcome__skip {
     margin-left: 0;
   }
+}
+
+/* An aquarium without a theme is plain open water, like its 3D scene. */
+.aquarium-card--none .aquarium-card__water {
+  background: linear-gradient(180deg, #0f7fb5, #07395f 70%, #052a49);
 }
