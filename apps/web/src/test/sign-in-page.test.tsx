@@ -3,8 +3,12 @@ import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const useSession = vi.hoisted(() => vi.fn());
+const signUp = vi.hoisted(() => vi.fn());
+const sendVerificationEmail = vi.hoisted(() => vi.fn());
 const tank = vi.hoisted(() => ({ opened: 0, fish: [] as { name: string }[] }));
-vi.mock('../lib/auth-client', () => ({ authClient: { useSession } }));
+vi.mock('../lib/auth-client', () => ({
+  authClient: { useSession, signUp: { email: signUp }, sendVerificationEmail },
+}));
 vi.mock('../components/WelcomeTank/WelcomeTank', async () => {
   const { useEffect } = await import('react');
   return {
@@ -56,6 +60,26 @@ describe('sign-in page', () => {
     fireEvent.click(await screen.findByRole('link', { name: 'Create an account' }));
     await screen.findByRole('heading', { name: 'Create an account' });
     expect(tank.opened).toBe(1);
+  });
+
+  it('brings a new person back to the TV they were connecting', async () => {
+    signUp.mockResolvedValue({ data: {}, error: null });
+    sendVerificationEmail.mockResolvedValue({ data: {}, error: null });
+    const callbackURL = `${window.location.origin}/tv/pair/abc`;
+
+    open('/signup?redirect=%2Ftv%2Fpair%2Fabc');
+    fireEvent.change(await screen.findByLabelText('Your name'), { target: { value: 'Ann' } });
+    fireEvent.change(screen.getByLabelText('Email address'), { target: { value: 'a@b.test' } });
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'long-enough' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Resend verification email' }));
+    expect(signUp).toHaveBeenCalledWith(expect.objectContaining({ callbackURL }));
+    expect(sendVerificationEmail).toHaveBeenCalledWith({ email: 'a@b.test', callbackURL });
+    expect(screen.getByRole('link', { name: "I've verified my email" })).toHaveAttribute(
+      'href',
+      '/tv/pair/abc',
+    );
   });
 
   it('has the fish that the visitor drew', async () => {

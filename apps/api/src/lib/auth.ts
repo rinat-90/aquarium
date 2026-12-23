@@ -1,6 +1,7 @@
 import { betterAuth } from 'better-auth';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
 import { prisma } from '@aquarium/database';
+import { verificationReturnUrl } from './verification-return-url.js';
 import { sendWelcomeEmail, sendPasswordResetEmail, sendVerificationEmail } from './auth-emails.js';
 
 const isProduction = process.env.NODE_ENV === 'production';
@@ -67,17 +68,21 @@ export const auth = betterAuth({
         await sendWelcomeEmail(user.email, user.name);
       } catch (error) {
         // A welcome email failure must never prevent successful verification.
-        console.error('Failed to send Family Aquarium welcome email:', error);
+        console.error('Failed to send Drawarium welcome email:', error);
       }
     },
     sendOnSignUp: true,
     autoSignInAfterVerification: true,
     sendVerificationEmail: async ({ user, url }) => {
-      const webUrl = (process.env.WEB_APP_URL ?? 'http://localhost:5173').replace(/\/$/, '');
-
       const verificationUrl = new URL(url);
 
-      verificationUrl.searchParams.set('callbackURL', `${webUrl}/aquariums`);
+      verificationUrl.searchParams.set(
+        'callbackURL',
+        verificationReturnUrl(
+          verificationUrl.searchParams.get('callbackURL'),
+          process.env.WEB_APP_URL ?? 'http://localhost:5173',
+        ),
+      );
 
       await sendVerificationEmail(user.email, user.name, verificationUrl.toString());
     },

@@ -7,6 +7,15 @@ type EmailOptions = {
   html?: string;
 };
 
+/**
+ * The hosting settings say which address sends the emails. The name people see
+ * in their inbox is always the product's.
+ */
+export function fromDrawarium(sender: string): string {
+  const address = /<([^<>]+)>/.exec(sender)?.[1] ?? sender;
+  return `Drawarium <${address.trim()}>`;
+}
+
 const emailProvider = process.env.EMAIL_PROVIDER ?? 'smtp';
 
 async function sendWithResend(options: EmailOptions) {
@@ -27,7 +36,7 @@ async function sendWithResend(options: EmailOptions) {
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({
-      from,
+      from: fromDrawarium(from),
       to: [options.to],
       subject: options.subject,
       text: options.text,
@@ -68,7 +77,7 @@ async function sendWithSmtp(options: EmailOptions) {
   });
 
   return transporter.sendMail({
-    from: process.env.SMTP_FROM ?? 'Family Aquarium <hello@aquarium.local>',
+    from: fromDrawarium(process.env.SMTP_FROM ?? 'hello@aquarium.local'),
     ...options,
   });
 }

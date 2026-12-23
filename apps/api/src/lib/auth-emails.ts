@@ -31,7 +31,7 @@ export async function sendPasswordResetEmail(email: string, name: string, resetU
 
   await sendEmail({
     to: email,
-    subject: 'Reset your Family Aquarium password',
+    subject: 'Reset your Drawarium password',
     text: [
       `Hi ${name},`,
       '',
@@ -41,7 +41,7 @@ export async function sendPasswordResetEmail(email: string, name: string, resetU
       'This link expires in 1 hour.',
       'If you did not request this, you can ignore this email.',
       '',
-      'Family Aquarium',
+      'Drawarium',
     ].join('\n'),
     html: `
       <!DOCTYPE html>
@@ -57,7 +57,7 @@ export async function sendPasswordResetEmail(email: string, name: string, resetU
               <td align="center" style="padding-bottom:24px;">
                 <div style="font-size:40px;">🐠</div>
                 <div style="font-size:26px;font-weight:700;color:#07567b;">
-                  Family Aquarium
+                  Drawarium
                 </div>
                 <div style="font-size:13px;color:#5d8295;padding-top:6px;">
                   A little ocean full of imagination
@@ -73,7 +73,7 @@ export async function sendPasswordResetEmail(email: string, name: string, resetU
                   Hi ${safeName},
                 </p>
                 <p style="font-size:15px;line-height:1.7;color:#476779;">
-                  We received a request to reset your Family Aquarium password.
+                  We received a request to reset your Drawarium password.
                   Click the button below to create a new one.
                 </p>
                 <table role="presentation" cellpadding="0" cellspacing="0" style="margin:28px 0;">
@@ -112,18 +112,18 @@ export async function sendVerificationEmail(email: string, name: string, verific
 
   await sendEmail({
     to: email,
-    subject: 'Verify your Family Aquarium email',
+    subject: 'Verify your Drawarium email',
     text: [
       `Hi ${name},`,
       '',
-      'Family Aquarium email verification',
+      'Drawarium email verification',
       'Please verify your email address.',
       '',
       `Verify your email: ${verificationUrl}`,
       '',
       'If you did not request this verification, you can ignore this email.',
       '',
-      'Family Aquarium',
+      'Drawarium',
     ].join('\n'),
     html: `
       <!DOCTYPE html>
@@ -133,7 +133,7 @@ export async function sendVerificationEmail(email: string, name: string, verific
           <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="max-width:520px;margin:0 auto;">
             <tr><td align="center" style="padding-bottom:24px;">
               <div style="font-size:40px;">🐠</div>
-              <div style="font-size:26px;font-weight:700;color:#07567b;">Family Aquarium</div>
+              <div style="font-size:26px;font-weight:700;color:#07567b;">Drawarium</div>
               <div style="font-size:13px;color:#5d8295;padding-top:6px;">A little ocean full of imagination</div>
             </td></tr>
             <tr><td style="background:#ffffff;border-radius:20px;padding:36px 32px;">
@@ -166,23 +166,23 @@ export async function sendEmailChangeConfirmation(
   const safeUrl = escapeHtml(confirmationUrl);
   await sendEmail({
     to: currentEmail,
-    subject: 'Confirm your Family Aquarium email change',
+    subject: 'Confirm your Drawarium email change',
     text: [
       `Hi ${name},`,
       '',
-      `We received a request to change your Family Aquarium email to ${newEmail}.`,
+      `We received a request to change your Drawarium email to ${newEmail}.`,
       'Approve this change using the link below:',
       confirmationUrl,
       '',
       'After approval, check your new email address for a verification link.',
       'If you did not request this, do not approve the change.',
       '',
-      'Family Aquarium',
+      'Drawarium',
     ].join('\n'),
     html: `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /></head>
       <body style="margin:0;padding:40px 16px;background:#eaf5fa;font-family:Arial,Helvetica,sans-serif;color:#123c57">
         <table role="presentation" width="100%" style="max-width:520px;margin:0 auto;border-spacing:0">
-          <tr><td align="center" style="padding:0 0 24px"><div style="font-size:40px">🐠</div><div style="font-size:26px;font-weight:700;color:#07567b">Family Aquarium</div></td></tr>
+          <tr><td align="center" style="padding:0 0 24px"><div style="font-size:40px">🐠</div><div style="font-size:26px;font-weight:700;color:#07567b">Drawarium</div></td></tr>
           <tr><td style="background:#fff;border-radius:20px;padding:36px 32px"><h1 style="font-size:24px;margin:0 0 18px">Confirm your email change</h1>
             <p style="line-height:1.6">Hi ${safeName},</p><p style="line-height:1.7;color:#476779">Someone requested to change your account email to <strong>${safeEmail}</strong>.</p>
             <p style="line-height:1.7;color:#476779">Approve this request to continue. You'll then receive a verification link at the new address.</p>
@@ -207,11 +207,11 @@ export async function sendWelcomeEmail(email: string, name: string) {
 
   await sendEmail({
     to: email,
-    subject: 'Welcome to Family Aquarium! 🐠',
+    subject: 'Welcome to Drawarium! 🐠',
     text: [
       `Hi ${name},`,
       '',
-      'Your email is verified. Welcome to Family Aquarium!',
+      'Your email is verified. Welcome to Drawarium!',
       '',
       'Here is how to get started:',
       '1. Create your first aquarium.',
@@ -222,17 +222,17 @@ export async function sendWelcomeEmail(email: string, name: string) {
       `Open My Aquarium: ${aquariumUrl}`,
       '',
       'Have fun creating your own little underwater world!',
-      'Family Aquarium',
+      'Drawarium',
     ].join('\n'),
     html: `
       <!DOCTYPE html>
       <html lang="en">
-        <head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>Welcome to Family Aquarium</title></head>
+        <head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>Welcome to Drawarium</title></head>
         <body style="margin:0;padding:40px 16px;background:#eaf5fa;font-family:Arial,Helvetica,sans-serif;color:#123c57;">
           <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="max-width:520px;margin:0 auto;">
             <tr><td align="center" style="padding-bottom:24px;">
               <div style="font-size:40px;">🐠</div>
-              <div style="font-size:26px;font-weight:700;color:#07567b;">Family Aquarium</div>
+              <div style="font-size:26px;font-weight:700;color:#07567b;">Drawarium</div>
               <div style="font-size:13px;color:#5d8295;padding-top:6px;">A little ocean full of imagination</div>
             </td></tr>
             <tr><td style="background:#ffffff;border-radius:20px;padding:36px 32px;">
@@ -253,7 +253,7 @@ export async function sendWelcomeEmail(email: string, name: string) {
               </table>
               <p style="font-size:13px;line-height:1.6;color:#6c8998;">Made for little artists and big imaginations. Have fun creating together!</p>
             </td></tr>
-            <tr><td align="center" style="padding:24px;font-size:12px;color:#7194a5;">Family Aquarium</td></tr>
+            <tr><td align="center" style="padding:24px;font-size:12px;color:#7194a5;">Drawarium</td></tr>
           </table>
         </body>
       </html>

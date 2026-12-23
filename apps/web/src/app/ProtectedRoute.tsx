@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router';
 import { authClient } from '../lib/auth-client';
-import { loginPath } from '../lib/safe-redirect';
+import { loginPath, verifyEmailPath } from '../lib/safe-redirect';
 import { rememberSignedIn } from '../lib/signed-in-hint';
 
 export function ProtectedRoute() {
@@ -26,9 +26,7 @@ export function ProtectedRoute() {
   }
 
   if (!session.user.emailVerified) {
-    return (
-      <Navigate to={`/verify-email?email=${encodeURIComponent(session.user.email)}`} replace />
-    );
+    return <Navigate to={verifyEmailPath(session.user.email, pathname + search)} replace />;
   }
 
   return <Outlet />;

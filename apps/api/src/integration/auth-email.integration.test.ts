@@ -74,7 +74,7 @@ async function createAccount() {
 
 async function verify(account: { email: string }) {
   const url = extractUrl(
-    mailTo(account.email, 'Verify your Family Aquarium email'),
+    mailTo(account.email, 'Verify your Drawarium email'),
     /Verify your email:\s*(\S+)/,
   );
   const response = await followVerificationLink(url);
@@ -112,12 +112,26 @@ describe('Email verification and recovery (real PostgreSQL, mocked delivery)', (
     const user = await prisma.user.findUniqueOrThrow({ where: { email: account.email } });
     expect(user.emailVerified).toBe(false);
     const url = extractUrl(
-      mailTo(account.email, 'Verify your Family Aquarium email'),
+      mailTo(account.email, 'Verify your Drawarium email'),
       /Verify your email:\s*(\S+)/,
     );
     expect(url.pathname).toContain('/verify-email');
     expect(url.searchParams.get('token')).toBeTruthy();
     expect(url.searchParams.get('callbackURL')).toContain('/aquariums');
+  });
+
+  it('leads back to the TV code that the person came with', async () => {
+    const email = `auth-email-${randomUUID()}@example.test`;
+    emailsToClean.add(email);
+    const signup = await request('sign-up/email', {
+      email,
+      password: 'SecureTestPassword123!',
+      name: 'Test Parent',
+      callbackURL: 'http://localhost:5173/tv/pair/abc',
+    });
+    expect(signup.status).toBe(200);
+    const response = await verify({ email });
+    expect(response.headers.get('location')).toBe('http://localhost:5173/tv/pair/abc');
   });
 
   it('does not allow an unverified account to sign in', async () => {
@@ -134,9 +148,9 @@ describe('Email verification and recovery (real PostgreSQL, mocked delivery)', (
     await verify(account);
     const user = await prisma.user.findUniqueOrThrow({ where: { email: account.email } });
     expect(user.emailVerified).toBe(true);
-    expect(
-      messages().filter((mail) => mail.subject.includes('Welcome to Family Aquarium')),
-    ).toHaveLength(1);
+    expect(messages().filter((mail) => mail.subject.includes('Welcome to Drawarium'))).toHaveLength(
+      1,
+    );
   });
 
   it('rejects an invalid verification token', async () => {
@@ -160,7 +174,7 @@ describe('Email verification and recovery (real PostgreSQL, mocked delivery)', (
     });
     expect(start.status).toBe(200);
     const resetUrl = extractUrl(
-      mailTo(account.email, 'Reset your Family Aquarium password'),
+      mailTo(account.email, 'Reset your Drawarium password'),
       /Reset your password:\s*(\S+)/,
     );
     const token = resetUrl.searchParams.get('token');

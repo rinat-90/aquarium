@@ -184,6 +184,33 @@ describe('TV pairing HTTP routes with real PostgreSQL and Better Auth', () => {
     expect(response.statusCode).toBe(410);
   });
 
+  it('holds a scanned code while someone creates an account', async () => {
+    const { code, expiresAt } = await challenge();
+    const url = `/api/tv/pairing/${code}/hold`;
+    expect((await app.inject({ method: 'POST', url })).statusCode).toBe(200);
+    const where = { codeHash: hash(code) };
+    const held = await prisma.tvPairingSession.findUniqueOrThrow({ where });
+    expect(held.status).toBe('pending');
+    expect(held.expiresAt.getTime()).toBeGreaterThan(Date.parse(expiresAt) + 20 * 60_000);
+
+    // Not forever.
+    await prisma.tvPairingSession.update({
+      where,
+      data: { createdAt: new Date(Date.now() - 2 * 60 * 60_000) },
+    });
+    expect((await app.inject({ method: 'POST', url })).statusCode).toBe(409);
+  });
+
+  it('does not revive an expired code', async () => {
+    const { code } = await challenge();
+    await prisma.tvPairingSession.update({
+      where: { codeHash: hash(code) },
+      data: { expiresAt: new Date(Date.now() - 1000) },
+    });
+    const response = await app.inject({ method: 'POST', url: `/api/tv/pairing/${code}/hold` });
+    expect(response.statusCode).toBe(409);
+  });
+
   it('requires a valid bearer token for TV fish data', async () => {
     const owner = await register();
     const paired = await pair(owner.cookie, owner.aquarium.id);

@@ -50,6 +50,11 @@ export type PairingResult =
 export const tvPairingApi = {
   create: () => request<{ code: string; expiresAt: string }>('/api/tv/pairing', { method: 'POST' }),
   poll: (code: string) => request<PairingResult>(`/api/tv/pairing/${encodeURIComponent(code)}`),
+  /** Keeps the code on the TV valid while someone signs in or creates an account. */
+  hold: (code: string) =>
+    request<{ ok: boolean }>(`/api/tv/pairing/${encodeURIComponent(code)}/hold`, {
+      method: 'POST',
+    }),
   approve: (code: string, aquariumId: string) =>
     request<{ ok: boolean }>(`/api/tv/pairing/${encodeURIComponent(code)}/approve`, {
       method: 'POST',
