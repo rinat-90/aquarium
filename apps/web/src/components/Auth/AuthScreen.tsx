@@ -3,7 +3,7 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router';
 import { authClient } from '../../lib/auth-client';
 import { firstFishName, readFirstFish } from '../../lib/first-fish';
 import { safeRedirect } from '../../lib/safe-redirect';
-import { AuthLayout } from './AuthLayout';
+import { wasSignedIn } from '../../lib/signed-in-hint';
 
 export function AuthScreen() {
   const location = useLocation();
@@ -14,6 +14,7 @@ export function AuthScreen() {
 
   const isSignUp = location.pathname === '/signup';
 
+  const [expectSession] = useState(wasSignedIn);
   const [firstFish] = useState(readFirstFish);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -22,8 +23,13 @@ export function AuthScreen() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  if (isPending) {
-    return <div className="page-loading">Loading…</div>;
+  // Only someone who was signed in here has a reason to wait for the answer.
+  if (isPending && expectSession) {
+    return (
+      <p className="auth-lead" role="status">
+        Loading…
+      </p>
+    );
   }
 
   if (session) {
@@ -74,7 +80,7 @@ export function AuthScreen() {
   };
 
   return (
-    <AuthLayout>
+    <>
       <h1>{isSignUp ? 'Create an account' : 'Sign in'}</h1>
       <p className="auth-lead">
         {isSignUp && firstFish
@@ -163,6 +169,6 @@ export function AuthScreen() {
           {isSignUp ? 'Sign in' : 'Create an account'}
         </Link>
       </p>
-    </AuthLayout>
+    </>
   );
 }

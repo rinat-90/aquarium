@@ -1,15 +1,15 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router';
 
 import { ModelSprite } from '../../components/AquariumWindow/FishSprite';
 import { Button } from '../../components/ui/Button';
 import { Icon } from '../../components/ui/Icon';
+import { RESIDENTS, visitorFish } from '../../components/WelcomeTank/welcomeFish';
+import { WelcomeTank } from '../../components/WelcomeTank/WelcomeTank';
 import { AQUARIUM_THEMES } from '../../features/aquarium-customization/themeRegistry';
 import { authClient } from '../../lib/auth-client';
 import { firstFishName, readFirstFish, saveFirstFish, type FirstFish } from '../../lib/first-fish';
 import { rememberSignedIn, wasSignedIn } from '../../lib/signed-in-hint';
-import { HeroTank } from './HeroTank';
-import { RESIDENTS, visitorFish } from './landingFish';
 import '../../components/ui/ui.css';
 import './LandingPage.css';
 
@@ -19,6 +19,15 @@ const TryDrawing = lazy(() =>
 
 // The richest looks first. The TV above already shows the last one.
 const PLACES_TO_LIVE = [...AQUARIUM_THEMES.slice(0, -1).reverse(), AQUARIUM_THEMES.at(-1)!];
+
+/** To the right of the words. */
+const FISH_PLACES: CSSProperties[] = [
+  { left: '60%', top: '27%', width: '15%' },
+  { left: '82%', top: '42%', width: '9%' },
+  { left: '40%', top: '56%', width: '10%' },
+  { left: '88%', top: '20%', width: '9%' },
+  { left: '66%', top: '48%', width: '17%' },
+];
 
 /** What a visitor without an account sees first. Everyone else goes to their aquariums. */
 export function LandingPage() {
@@ -86,7 +95,7 @@ function Landing() {
   return (
     <div className="landing">
       <section className="landing-hero">
-        <HeroTank fish={fish} />
+        <WelcomeTank fish={fish} places={FISH_PLACES} />
 
         <header className="landing-bar">
           <img src="/drawarium-header.webp" alt="Drawarium" width={720} height={195} />

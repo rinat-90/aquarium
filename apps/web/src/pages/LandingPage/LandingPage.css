@@ -28,36 +28,8 @@
   overflow: hidden;
   isolation: isolate;
 }
-.landing-tank,
-.landing-tank__scene,
-.landing-tank__last-frame,
-.landing-tank__live {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-.landing-tank {
-  z-index: -1;
-  background: linear-gradient(#1478a8, #0a3d5f 74%, #c9b586 75%, #a08a5d);
-}
-.landing-tank__scene {
-  object-fit: cover;
-  object-position: center 70%;
-}
-.landing-tank__live {
-  opacity: 0;
-}
-.landing-tank__live.is-ready {
-  opacity: 1;
-  transition: opacity 900ms ease;
-}
-/* A finger can still scroll the page from the water. */
-.landing-tank__live canvas {
-  touch-action: pan-y !important;
-}
 /* Keeps the words readable in front of bright water and passing fish. */
-.landing-tank::after {
+.landing-hero .welcome-tank::after {
   position: absolute;
   inset: 0;
   background: radial-gradient(
@@ -121,21 +93,6 @@
   gap: 8px;
   margin-top: 28px;
 }
-.landing-tank__hint {
-  position: absolute;
-  bottom: max(20px, env(safe-area-inset-bottom));
-  left: 50%;
-  z-index: 2;
-  margin: 0;
-  padding: 8px 16px;
-  border-radius: 999px;
-  background: var(--glass);
-  font-size: 15px;
-  white-space: nowrap;
-  transform: translateX(-50%);
-  pointer-events: none;
-}
-
 .landing-section {
   padding: clamp(72px, 11vw, 150px) var(--edge) 0;
 }
@@ -279,7 +236,7 @@
 }
 
 @media (max-width: 760px) {
-  .landing-tank::after {
+  .landing-hero .welcome-tank::after {
     background: linear-gradient(rgba(4, 30, 48, 0.5), rgba(4, 30, 48, 0.42) 48%, transparent 66%);
   }
   .landing-paper__steps {

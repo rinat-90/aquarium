@@ -4,6 +4,7 @@ import {
   loadAquariumsPage,
   loadCreateFishPage,
   loadLandingPage,
+  loadSignInPage,
   pageLoaderFor,
 } from '../app/page-loaders';
 import { rememberSignedIn } from '../lib/signed-in-hint';
@@ -17,6 +18,8 @@ describe('page loading', () => {
     expect(pageLoaderFor('/aquariums/')).toBe(loadAquariumsPage);
     expect(pageLoaderFor('/aquariums/abc')).toBe(loadAquariumPage);
     expect(pageLoaderFor('/fish/create')).toBe(loadCreateFishPage);
+    expect(pageLoaderFor('/login')).toBe(loadSignInPage);
+    expect(pageLoaderFor('/signup')).toBe(loadSignInPage);
     expect(pageLoaderFor('/tv')).toBeNull();
     expect(pageLoaderFor('/aquariums/edit/abc')).toBeNull();
   });

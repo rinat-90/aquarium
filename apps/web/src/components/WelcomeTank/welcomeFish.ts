@@ -4,17 +4,17 @@ import { AQUARIUM_THEMES } from '../../features/aquarium-customization/themeRegi
 import type { FirstFish } from '../../lib/first-fish';
 import type { CreatedFish } from '../../types/fish';
 
-export const HERO_THEME = AQUARIUM_THEMES.find((theme) => theme.id === 'sunken-ship')!;
+export const WELCOME_THEME = AQUARIUM_THEMES.find((theme) => theme.id === 'sunken-ship')!;
 
-export const HERO_APPEARANCE: AquariumCustomization = {
+export const WELCOME_APPEARANCE: AquariumCustomization = {
   ...DEFAULT_AQUARIUM_CUSTOMIZATION,
-  ...HERO_THEME.appearance,
-  themeId: HERO_THEME.id,
+  ...WELCOME_THEME.appearance,
+  themeId: WELCOME_THEME.id,
 };
 
 const BORN = '2026-01-01T00:00:00.000Z';
 
-/** The fish that live on the landing page. The drawn one shows what this is about. */
+/** The fish that live in the aquarium a visitor meets. The drawn one shows what this is about. */
 export const RESIDENTS: CreatedFish[] = [
   {
     id: 'landing-crayon',

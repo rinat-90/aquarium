@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { authClient } from '../../lib/auth-client';
-import { AuthLayout } from '../../components/Auth/AuthLayout';
 
 export function VerifyEmailPage() {
   const [params] = useSearchParams();
@@ -30,7 +29,7 @@ export function VerifyEmailPage() {
   }
 
   return (
-    <AuthLayout>
+    <>
       <h1>Check your email</h1>
       <p className="auth-lead">
         We've sent a verification link to your inbox. Open it to finish signing up.
@@ -64,6 +63,6 @@ export function VerifyEmailPage() {
       <p className="auth-switch">
         <Link to="/aquariums">I've verified my email</Link>
       </p>
-    </AuthLayout>
+    </>
   );
 }
