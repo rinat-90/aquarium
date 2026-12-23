@@ -6,6 +6,10 @@ import { drawingBucket, readTextureFromDisk, TEXTURE_KEY_PATTERN } from './textu
 
 const SYNC_INTERVAL_MS = 24 * 60 * 60 * 1000;
 
+// Until 12 October 2026 the server had no permanent disk, and each deploy erased
+// the drawings. Those are known to be lost, so they are logged without an alert.
+const PERMANENT_DISK_SINCE = new Date('2026-10-12T17:30:00Z');
+
 /**
  * Copy every drawing that is on the disk but not in the bucket yet: drawings
  * made before the bucket existed, and uploads that the bucket missed.
@@ -16,12 +20,12 @@ export async function syncDrawingsToBucket(log: FastifyBaseLogger) {
 
   const fish = await prisma.fish.findMany({
     where: { paintKey: { not: null } },
-    select: { paintKey: true },
+    select: { id: true, createdAt: true, paintKey: true },
   });
 
   const result = { total: 0, copied: 0, missing: 0, failed: 0 };
 
-  for (const { paintKey } of fish) {
+  for (const { id, createdAt, paintKey } of fish) {
     if (!paintKey || !TEXTURE_KEY_PATTERN.test(paintKey)) continue;
     result.total += 1;
 
@@ -42,11 +46,16 @@ export async function syncDrawingsToBucket(log: FastifyBaseLogger) {
         await drawingBucket.remove(paintKey);
       } else if (!data) {
         result.missing += 1;
-        log.warn({ paintKey }, 'Fish texture is missing from both the disk and the bucket');
-        reportServerError(
-          new Error('A drawing is missing from the disk and the bucket'),
-          'drawing copies',
+        log.warn(
+          { fishId: id, createdAt, paintKey },
+          'Fish texture is missing from both the disk and the bucket',
         );
+        if (createdAt >= PERMANENT_DISK_SINCE) {
+          reportServerError(
+            new Error('A drawing is missing from the disk and the bucket'),
+            'drawing copies',
+          );
+        }
       }
     } catch (error) {
       result.failed += 1;
