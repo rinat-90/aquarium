@@ -18,6 +18,7 @@ import { auth } from './lib/auth.js';
 import { clientIp } from './lib/client-ip.js';
 import { registerRateLimit } from './lib/rate-limit.js';
 import { startCleanup } from './services/cleanup.service.js';
+import { startDrawingSync } from './lib/sync-drawings.js';
 import { aquariumRoutes } from './routes/aquariums.js';
 import { fishRoutes } from './routes/fish.js';
 import { fishTextureRoutes } from './routes/fish-textures.js';
@@ -198,6 +199,7 @@ async function start() {
     }
 
     stopCleanup = startCleanup(app.log);
+    startDrawingSync(app.log);
   } catch (error) {
     app.log.error(error);
     process.exitCode = 1;

@@ -10,8 +10,7 @@ import {
   setTvDisplayPaused,
 } from '../realtime/socket.js';
 
-import { readFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { readTexture, TEXTURE_KEY_PATTERN } from '../lib/texture-storage.js';
 
 const PAIRING_TTL_MS = 5 * 60 * 1000;
 const DISPLAY_TTL_MS = 30 * 24 * 60 * 60 * 1000;
@@ -213,19 +212,20 @@ export async function tvPairingRoutes(app: FastifyInstance) {
         });
       }
 
-      const textureKeyPattern =
-        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.png$/i;
-
-      if (!textureKeyPattern.test(fish.paintKey)) {
+      if (!TEXTURE_KEY_PATTERN.test(fish.paintKey)) {
         return reply.code(500).send({
           error: 'Invalid texture key',
         });
       }
 
-      const storageDir = process.env.STORAGE_DIR ?? join(process.cwd(), 'storage', 'fish-textures');
-
       try {
-        const buffer = await readFile(join(storageDir, fish.paintKey));
+        const buffer = await readTexture(fish.paintKey);
+
+        if (!buffer) {
+          return reply.code(404).send({
+            error: 'Texture file not found',
+          });
+        }
 
         return reply.type('image/png').header('Cache-Control', 'private, no-store').send(buffer);
       } catch (error) {

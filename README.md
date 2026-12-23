@@ -66,6 +66,12 @@ WEB_URL=http://localhost:5173,http://YOUR-COMPUTER-IP:5173
 
 `apps/web/server` serves the built site and forwards API requests to `API_PROXY_TARGET`. Set the same long random `PROXY_SECRET` on the web and API services. The web server uses it to tell the API each visitor's address, so that rate limits count visitors separately. Without it, everyone using the website shares one limit.
 
+## Drawings storage
+
+The API keeps every drawing twice: in `STORAGE_DIR` on its disk and in an S3-compatible bucket. If the disk loses a drawing, it is read from the bucket. Drawings the bucket lacks are copied to it when the API starts, and then daily.
+
+The bucket is optional. To use one, set `DRAWINGS_BUCKET_ENDPOINT`, `DRAWINGS_BUCKET_NAME`, `DRAWINGS_BUCKET_ACCESS_KEY_ID` and `DRAWINGS_BUCKET_SECRET_ACCESS_KEY` for the API. `DRAWINGS_BUCKET_REGION` defaults to `auto`. Set `DRAWINGS_BUCKET_URL_STYLE=path` if the server does not support bucket names in the host.
+
 ## Checks
 
 ```bash
