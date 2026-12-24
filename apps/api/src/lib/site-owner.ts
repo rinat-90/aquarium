@@ -4,7 +4,7 @@ export function siteOwnerEmail(): string | undefined {
 }
 
 /**
- * Whether this account may see the visitor numbers. Anyone can type an address when
+ * Whether this account may open the admin area. Anyone can type an address when
  * signing up, so only a confirmed one counts.
  */
 export function isSiteOwner(user: { email: string; emailVerified: boolean } | null): boolean {

@@ -91,6 +91,9 @@ const FeedbackPage = lazy(() =>
 const ProfilePage = lazy(() =>
   import('../pages/ProfilePage/ProfilePage').then((module) => ({ default: module.ProfilePage })),
 );
+const AdminLayout = lazy(() =>
+  import('../pages/AdminPage/AdminLayout').then((module) => ({ default: module.AdminLayout })),
+);
 const VisitorsPage = lazy(() =>
   import('../pages/VisitorsPage/VisitorsPage').then((module) => ({
     default: module.VisitorsPage,
@@ -225,9 +228,15 @@ const routes: RouteObject[] = [
           },
           // Only for the owner of the site. Anyone else gets "page not found".
           {
-            path: '/visitors',
-            element: lazyPage(<VisitorsPage />),
+            path: '/admin',
+            element: lazyPage(<AdminLayout />),
+            children: [
+              { index: true, element: <Navigate to="/admin/visitors" replace /> },
+              { path: 'visitors', element: lazyPage(<VisitorsPage />) },
+            ],
           },
+          // Its former address.
+          { path: '/visitors', element: <Navigate to="/admin/visitors" replace /> },
         ],
       },
 

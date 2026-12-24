@@ -90,7 +90,7 @@ Anyone can write to the site's owner at `/feedback`. The message is emailed to `
 
 The website counts visits, new fish and new accounts by where the visit began, for example a shared fish or a coloring page. The database keeps one total per day and nothing about the visitor: no cookie, address or device.
 
-The site's owner sees them at `/visitors`, linked from the profile. The owner is the account with the confirmed address in `OWNER_EMAIL`, or in `ERROR_ALERT_EMAIL` if that is not set.
+The site's owner sees them at `/admin/visitors`. `/admin`, the area for the site's owner, is linked from their profile. The owner is the account with the confirmed address in `OWNER_EMAIL`, or in `ERROR_ALERT_EMAIL` if that is not set.
 
 ## Packs and payments
 

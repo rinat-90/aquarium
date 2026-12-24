@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useLocation } from 'react-router';
 import {
+  AdminSkeleton,
   AlbumSkeleton,
   AquariumsSkeleton,
   AquariumSkeleton,
@@ -16,7 +17,6 @@ import {
   StudioSkeleton,
   TvManagerSkeleton,
   TvPairSkeleton,
-  VisitorsSkeleton,
 } from '../components/skeletons/PageSkeletons';
 import { AppLayout } from '../layout/AppLayout';
 import { wasSignedIn } from '../lib/signed-in-hint';
@@ -28,7 +28,7 @@ function dashboardSkeleton(path: string): ReactNode {
   if (path === '/fish/create') return <MakeFishSkeleton title="Add a fish" />;
   if (path === '/tv/manage') return <TvManagerSkeleton title="Watch on your TV" />;
   if (path === '/profile') return <ProfileSkeleton />;
-  if (path === '/visitors') return <VisitorsSkeleton title="Visitors" />;
+  if (path === '/admin' || path.startsWith('/admin/')) return <AdminSkeleton path={path} />;
   return null;
 }
 

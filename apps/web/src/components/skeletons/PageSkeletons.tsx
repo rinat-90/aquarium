@@ -206,6 +206,12 @@ export function VisitorsSkeleton({ title }: Titled) {
   );
 }
 
+/** The pages for the owner of the site. Its navigation shows only once the server has said yes. */
+export function AdminSkeleton({ path }: { path: string }) {
+  if (path === '/admin/visitors') return <VisitorsSkeleton title="Visitors" />;
+  return <Loading label="Loading…">{line('8em')}</Loading>;
+}
+
 const editorSection = (key: string, content: ReactNode, className = '') => (
   <div key={key} className={`fish-editor__section ${className}`}>
     <h2>{line('4em')}</h2>
