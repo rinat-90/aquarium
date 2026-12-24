@@ -4,6 +4,7 @@ import { authClient } from '../../lib/auth-client';
 import { firstFishName, readFirstFish } from '../../lib/first-fish';
 import { safeRedirect, verifyEmailPath } from '../../lib/safe-redirect';
 import { wasSignedIn } from '../../lib/signed-in-hint';
+import { countStep } from '../../lib/visit-counts';
 import { AuthFormSkeleton } from '../skeletons/PageSkeletons';
 
 export function AuthScreen() {
@@ -65,6 +66,7 @@ export function AuthScreen() {
       }
 
       if (isSignUp) {
+        countStep('account');
         navigate(verifyEmailPath(email.trim(), redirectTo), { replace: true });
       } else {
         navigate(redirectTo, { replace: true });

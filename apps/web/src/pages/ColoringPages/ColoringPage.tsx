@@ -5,6 +5,7 @@ import {
   findFishTemplate,
   getFishTemplateAssets,
 } from '../../lib/image-processing/fishTemplateRegistry';
+import { countPrint } from '../../lib/visit-counts';
 import { ErrorPage } from '../ErrorPage/ErrorPage';
 import { ColoringLayout } from './ColoringLayout';
 import { ColoringSheet } from './ColoringSheet';
@@ -23,11 +24,19 @@ export function ColoringPage() {
           <h1>{title}</h1>
           <p>{page.about} Yours can be any color you like.</p>
           <div className="coloring__actions">
-            <Button onClick={() => window.print()}>Print it</Button>
+            <Button
+              onClick={() => {
+                countPrint();
+                window.print();
+              }}
+            >
+              Print it
+            </Button>
             <a
               className="ui-button ui-button--secondary"
               href={getFishTemplateAssets(page.id).pdf}
               download={`drawarium-${page.id}.pdf`}
+              onClick={countPrint}
             >
               <Icon name="download" />
               Download PDF

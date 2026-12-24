@@ -86,6 +86,11 @@ const TermsPage = lazy(() =>
 const ProfilePage = lazy(() =>
   import('../pages/ProfilePage/ProfilePage').then((module) => ({ default: module.ProfilePage })),
 );
+const VisitorsPage = lazy(() =>
+  import('../pages/VisitorsPage/VisitorsPage').then((module) => ({
+    default: module.VisitorsPage,
+  })),
+);
 const TvManagerPage = lazy(() =>
   import('../pages/TvManagerPage/TvManagerPage').then((module) => ({
     default: module.TvManagerPage,
@@ -211,6 +216,11 @@ const routes: RouteObject[] = [
           {
             path: '/profile',
             element: lazyPage(<ProfilePage />),
+          },
+          // Only for the owner of the site. Anyone else gets "page not found".
+          {
+            path: '/visitors',
+            element: lazyPage(<VisitorsPage />),
           },
         ],
       },

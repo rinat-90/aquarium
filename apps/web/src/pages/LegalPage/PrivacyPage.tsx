@@ -81,6 +81,15 @@ export function PrivacyPage() {
         you can finish it later. None of this follows you to other sites.
       </p>
 
+      <h2>Counting visits</h2>
+      <p>
+        We count how many visits each part of the site gets in a day, such as the coloring pages or
+        shared fish, and how many of them lead to a fish or an account. We also count how often
+        coloring pages are printed and fish are shared. We keep only these daily totals. They
+        don&apos;t say who visited, from where or with what device, and nothing is stored in your
+        browser for them, so we cannot tell whether two visits were the same person.
+      </p>
+
       <h2>When something breaks</h2>
       <p>
         The app sends us a short error report with the kind of browser and the page it happened on.

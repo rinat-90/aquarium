@@ -1,0 +1,93 @@
+.visitors {
+  max-width: 720px;
+  margin: 0 auto;
+}
+.visitors__period {
+  max-width: 340px;
+  margin-bottom: 32px;
+}
+.visitors__total {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin: 0 0 16px;
+  color: var(--muted);
+}
+.visitors__total strong {
+  color: var(--text);
+  font-size: 30px;
+  font-weight: 650;
+}
+.visitors__chart {
+  display: flex;
+  height: 150px;
+  border-bottom: 1px solid var(--line-strong);
+}
+/* The whole column answers, so a day without visits can be picked too. */
+.visitors__chart > span {
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  justify-content: center;
+  min-width: 0;
+  padding: 0 1px;
+}
+.visitors__chart i {
+  width: 100%;
+  max-width: 24px;
+  border-radius: 4px 4px 0 0;
+  background: var(--muted);
+}
+.visitors__chart .is-picked {
+  background: linear-gradient(rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.07));
+}
+.visitors__chart .is-picked i {
+  background: var(--text);
+}
+.visitors__dates {
+  display: flex;
+  justify-content: space-between;
+  margin: 8px 0 32px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.visitors__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.visitors__table th,
+.visitors__table td {
+  padding: 13px 0 13px 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+}
+.visitors__table th:first-child {
+  padding-left: 0;
+  font-weight: 550;
+  text-align: left;
+}
+.visitors__table thead th,
+.visitors__table thead th:first-child {
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 550;
+  vertical-align: bottom;
+}
+.visitors__more {
+  margin: 28px 0;
+}
+.visitors__more div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 7px 0;
+}
+.visitors__more dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.visitors__note {
+  color: var(--muted);
+  font-size: 14px;
+}

@@ -7,8 +7,10 @@ import App from './App';
 import './index.css';
 import { startInstalledApp } from './lib/installed-app';
 import { startErrorReports } from './lib/report-error';
+import { countVisit } from './lib/visit-counts';
 
 startErrorReports();
+countVisit();
 window.appStarted = true;
 
 createRoot(document.getElementById('root')!).render(
