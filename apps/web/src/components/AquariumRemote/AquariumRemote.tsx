@@ -34,6 +34,8 @@ type AquariumRemoteProps = {
   onEndBroadcast: () => void;
   endingBroadcast: boolean;
   isBroadcasting: boolean;
+  /** Null while it is on a TV, or while that is not known. */
+  onShowOnTv: (() => void) | null;
   onDecorate: () => void;
   guestsAllowed: boolean;
   evening: boolean;
@@ -59,6 +61,7 @@ export function AquariumRemote({
   onEndBroadcast,
   endingBroadcast,
   isBroadcasting,
+  onShowOnTv,
   onDecorate,
   guestsAllowed,
   evening,
@@ -143,6 +146,13 @@ export function AquariumRemote({
           )}
 
           <div className="aquarium-remote__list">
+            {onShowOnTv && (
+              <button type="button" onClick={onShowOnTv}>
+                <Icon name="tv" />
+                <span>Show on TV</span>
+                <Icon name="next" size={18} />
+              </button>
+            )}
             <SwitchRow icon="moon" label="Evening mode" on={evening} onChange={onEvening} />
             {!empty && (
               <button type="button" onClick={onViewFish}>

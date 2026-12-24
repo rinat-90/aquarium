@@ -120,6 +120,27 @@ describe('Email verification and recovery (real PostgreSQL, mocked delivery)', (
     expect(url.searchParams.get('callbackURL')).toContain('/aquariums');
   });
 
+  it('answers a second sign-up with an email instead of silence', async () => {
+    const account = await createAccount();
+    sendEmail.mockClear();
+    const again = { ...account, callbackURL: 'http://localhost:5173/tv/pair/abc' };
+
+    // Not confirmed yet: another link, to the page they want now.
+    expect((await request('sign-up/email', again)).status).toBe(200);
+    await vi.waitFor(() => expect(messages()).toHaveLength(1));
+    const url = extractUrl(
+      mailTo(account.email, 'Verify your Drawarium email'),
+      /Verify your email:\s*(\S+)/,
+    );
+    expect(url.searchParams.get('callbackURL')).toContain('/tv/pair/abc');
+    await verify(account);
+
+    sendEmail.mockClear();
+    expect((await request('sign-up/email', again)).status).toBe(200);
+    await vi.waitFor(() => expect(messages()).toHaveLength(1));
+    expect(mailTo(account.email, 'You already have').text).toContain('/login');
+  });
+
   it('leads back to the TV code that the person came with', async () => {
     const email = `auth-email-${randomUUID()}@example.test`;
     emailsToClean.add(email);

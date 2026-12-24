@@ -194,15 +194,57 @@ export async function sendEmailChangeConfirmation(
   });
 }
 
+/** Somebody signs up again with an address that has an account. The page can't say so to strangers. */
+export async function sendAccountExistsEmail(email: string, name: string, loginUrl: string) {
+  const safeName = escapeHtml(name);
+  const safeUrl = escapeHtml(loginUrl);
+
+  await sendEmail({
+    to: email,
+    subject: 'You already have a Drawarium account',
+    text: [
+      `Hi ${name},`,
+      '',
+      'Somebody tried to sign up for Drawarium with this email. You already have an account, so there is no need for a new one.',
+      '',
+      `Sign in: ${loginUrl}`,
+      '',
+      'If you used Google before, choose "Continue with Google". If you forgot your password, you can set a new one on the same page.',
+      '',
+      "If this wasn't you, you can ignore this email.",
+      '',
+      'Drawarium',
+    ].join('\n'),
+    html: `
+      <!DOCTYPE html>
+      <html lang="en"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>You already have an account</title></head>
+      <body style="margin:0;padding:40px 16px;background:#eaf5fa;font-family:Arial,Helvetica,sans-serif;color:#123c57;">
+        <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="max-width:520px;margin:0 auto;">
+          <tr><td align="center" style="padding-bottom:24px;"><div style="font-size:26px;font-weight:700;color:#07567b;">Drawarium</div></td></tr>
+          <tr><td style="background:#ffffff;border-radius:20px;padding:36px 32px;">
+            <h1 style="font-size:24px;margin:0 0 18px;color:#123c57;">You already have an account</h1>
+            <p style="font-size:16px;line-height:1.6;">Hi ${safeName},</p>
+            <p style="font-size:15px;line-height:1.7;color:#476779;">Somebody tried to sign up for Drawarium with this email. You already have an account, so there is no need for a new one.</p>
+            <table role="presentation" cellpadding="0" cellspacing="0" style="margin:28px 0;"><tr><td style="background:#0786ba;border-radius:12px;"><a href="${safeUrl}" style="display:inline-block;padding:15px 28px;color:#ffffff;text-decoration:none;font-size:16px;font-weight:700;">Sign in</a></td></tr></table>
+            <p style="font-size:15px;line-height:1.7;color:#476779;">If you used Google before, choose “Continue with Google”. If you forgot your password, you can set a new one on the same page.</p>
+            <p style="font-size:13px;line-height:1.6;color:#6c8998;">If this wasn't you, you can ignore this email.</p>
+          </td></tr>
+        </table>
+      </body></html>`,
+  });
+}
+
 /** Sent only after a new account's first successful email verification. */
 export async function sendWelcomeEmail(email: string, name: string) {
   const safeName = escapeHtml(name);
-  const webUrl = (
-    process.env.WEB_APP_URL ??
-    process.env.WEB_URL ??
-    'http://localhost:5173'
-  ).replace(/\/$/, '');
+  const webUrl = (process.env.WEB_APP_URL ?? process.env.WEB_URL ?? 'http://localhost:5173')
+    // For development this can be a list.
+    .split(',')[0]!
+    .trim()
+    .replace(/\/$/, '');
   const aquariumUrl = `${webUrl}/aquariums`;
+  // To be typed with a TV remote.
+  const tvAddress = `${new URL(webUrl).host}/tv`;
   const safeAquariumUrl = escapeHtml(aquariumUrl);
 
   await sendEmail({
@@ -214,10 +256,9 @@ export async function sendWelcomeEmail(email: string, name: string) {
       'Your email is verified. Welcome to Drawarium!',
       '',
       'Here is how to get started:',
-      '1. Create your first aquarium.',
-      '2. Draw a fish or scan a drawing from paper.',
-      '3. Add your fish to the aquarium and watch it swim.',
-      '4. Connect a TV to enjoy your aquarium on the big screen.',
+      '1. Draw a fish on screen, or take a photo of a paper drawing.',
+      '2. Watch it swim in your aquarium.',
+      `3. To see it on a TV, open ${tvAddress} in the TV's browser and scan the code with your phone.`,
       '',
       `Open My Aquarium: ${aquariumUrl}`,
       '',
@@ -239,12 +280,11 @@ export async function sendWelcomeEmail(email: string, name: string) {
               <h1 style="font-size:24px;margin:0 0 18px;color:#123c57;">Welcome to your ocean! 🐠</h1>
               <p style="font-size:16px;line-height:1.6;">Hi ${safeName},</p>
               <p style="font-size:15px;line-height:1.7;color:#476779;">Your email is verified and you're ready to bring your underwater world to life.</p>
-              <p style="font-size:16px;font-weight:700;margin:24px 0 12px;">Get started in four easy steps</p>
+              <p style="font-size:16px;font-weight:700;margin:24px 0 12px;">Get started in three easy steps</p>
               <ol style="font-size:15px;line-height:1.9;color:#476779;padding-left:22px;">
-                <li>Create your first aquarium.</li>
-                <li>Draw a fish or scan one from paper.</li>
-                <li>Add your fish and watch it swim.</li>
-                <li>Connect a TV for a bigger underwater adventure.</li>
+                <li>Draw a fish on screen, or take a photo of a paper drawing.</li>
+                <li>Watch it swim in your aquarium.</li>
+                <li>To see it on a TV, open <strong>${escapeHtml(tvAddress)}</strong> in the TV's browser and scan the code with your phone.</li>
               </ol>
               <table role="presentation" cellpadding="0" cellspacing="0" style="margin:28px 0;">
                 <tr><td style="background:#0786ba;border-radius:12px;">

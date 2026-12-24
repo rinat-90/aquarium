@@ -16,11 +16,17 @@
   width: 100%;
 }
 .tv-pair h1,
+.tv-pair h2,
 .tv-pair p {
   margin: 0;
 }
 .tv-pair h1 {
   font-size: clamp(28px, 5vw, 38px);
+  font-weight: 650;
+}
+.tv-pair h2 {
+  margin-top: 14px;
+  font-size: 22px;
   font-weight: 650;
 }
 .tv-pair p:not(.ui-error) {

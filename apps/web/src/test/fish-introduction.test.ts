@@ -37,6 +37,25 @@ describe('introducing new fish', () => {
     expect(introductions.isWaiting('b') || introductions.isIntroducing('b')).toBe(false);
   });
 
+  it('waits for a drawing that is still loading, so a 3D fish does not come first', () => {
+    const { introductions, captions } = introduceAll([]);
+    introductions.add('drawing', true);
+    introductions.add('3d');
+    introductions.update(3);
+    expect(captions).toEqual([]);
+    introductions.loaded('drawing');
+    introductions.update(0.1);
+    expect(introductions.isIntroducing('drawing')).toBe(true);
+
+    // One that never loads must not hold up the rest.
+    const other = introduceAll([]).introductions;
+    other.add('broken', true);
+    other.add('3d');
+    other.remove('broken');
+    other.update(0.1);
+    expect(other.isIntroducing('3d')).toBe(true);
+  });
+
   it('takes the caption away with a fish that is released', () => {
     const { introductions, captions } = introduceAll(['a', 'b']);
     introductions.update(0);

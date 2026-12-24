@@ -93,7 +93,10 @@ export function WelcomeTank({ fish, places }: Props) {
       {fish.map((item, index) => (
         <StillFish key={item.id} fish={item} place={places[index % places.length]} />
       ))}
-      <canvas ref={lastFrameRef} className="welcome-tank__last-frame" width={0} height={0} />
+      {/* On a screen that gave up, a new fish may not have swum in yet. The still ones are all here. */}
+      {!gaveUp && (
+        <canvas ref={lastFrameRef} className="welcome-tank__last-frame" width={0} height={0} />
+      )}
       {live && (
         <LiveBoundary onFail={giveUp}>
           <Suspense fallback={null}>

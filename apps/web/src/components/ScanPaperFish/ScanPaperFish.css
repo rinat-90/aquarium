@@ -87,6 +87,10 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 16px;
+}
+.scan__facing .ui-segments {
+  flex: 0 1 200px;
 }
 
 .scan__pages {

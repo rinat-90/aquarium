@@ -374,6 +374,7 @@ export function ThreeAquariumView({
           previousSwimmingPositions,
         ));
     if (isNew) arrivingFishRef.current.add(created.id);
+    const introduced = isNew && introductions.add(created.id, true);
 
     // Restore existing fish across the tank instead of stacking them at center.
     // Only genuinely new additions use the default center spawn.
@@ -420,6 +421,7 @@ export function ThreeAquariumView({
       // The fish may have been released while its texture was loading.
       if (!createdFishRef.current.some((item) => item.id === created.id)) {
         view.destroy();
+        introductions.remove(created.id);
         aquarium.removeFish(created.id);
         return;
       }
@@ -489,13 +491,17 @@ export function ThreeAquariumView({
       });
 
       arrivingFishRef.current.delete(created.id);
-      if (isNew && introductions.add(created.id)) {
+      if (introduced) {
+        introductions.loaded(created.id);
         // Out of sight until its turn.
         view.group.visible = false;
       }
     } catch (error) {
       // A fish that is already swimming keeps its old look.
-      if (!shown) aquarium.removeFish(created.id);
+      if (!shown) {
+        introductions.remove(created.id);
+        aquarium.removeFish(created.id);
+      }
 
       console.error('Failed to create 3D fish:', error);
       reportError(error);

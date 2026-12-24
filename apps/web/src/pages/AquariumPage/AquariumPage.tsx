@@ -504,6 +504,19 @@ export function AquariumPage() {
     }
   }
 
+  async function handleShowOnTv() {
+    // That TV is off or was closed. Its page tells how to connect again.
+    if (broadcastStatus === 'disconnected') {
+      navigate('/tv/manage');
+      return;
+    }
+    try {
+      await handleSettingsStartBroadcast();
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'Could not show it on the TV.');
+    }
+  }
+
   async function handleSettingsStartBroadcast() {
     if (!aquarium?.id) throw new Error('No aquarium selected.');
     const id = aquarium.id;
@@ -656,6 +669,11 @@ export function AquariumPage() {
             onEndBroadcast={handleEndBroadcast}
             endingBroadcast={endingBroadcast}
             isBroadcasting={broadcastStatus === 'live'}
+            onShowOnTv={
+              ['offline', 'paused', 'disconnected'].includes(broadcastStatus)
+                ? () => void handleShowOnTv()
+                : null
+            }
             onDecorate={() => setAppearanceOpen(true)}
             guestsAllowed={Boolean(aquarium?.guestCode)}
             evening={evening ?? false}

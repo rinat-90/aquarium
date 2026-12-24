@@ -1,5 +1,6 @@
 import { Icon } from '../ui/Icon';
 import { useEffect, useRef, useState } from 'react';
+import { cameraProblem } from '../../lib/camera-problem';
 import {
   getFishTemplateAssets,
   type FishTemplateId,
@@ -60,7 +61,7 @@ export function GuidedFishCamera({
         }
       } catch (err) {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : 'Unable to access camera.');
+          setError(cameraProblem(err, 'close this and choose a photo'));
         }
       }
     };

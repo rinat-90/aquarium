@@ -3,7 +3,13 @@ import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react
 import { authClient } from '../../lib/auth-client';
 import { firstFishName, readFirstFish } from '../../lib/first-fish';
 import { googleProblem, useGoogleOffered } from '../../lib/google-sign-in';
-import { loginPath, safeRedirect, signupPath, verifyEmailPath } from '../../lib/safe-redirect';
+import {
+  loginPath,
+  safeRedirect,
+  signupPath,
+  verifyEmailPath,
+  withoutLinkError,
+} from '../../lib/safe-redirect';
 import { wasSignedIn } from '../../lib/signed-in-hint';
 import { GoogleButton } from '../GoogleButton/GoogleButton';
 import { countStep } from '../../lib/visit-counts';
@@ -13,7 +19,7 @@ export function AuthScreen() {
   const location = useLocation();
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const redirectTo = safeRedirect(params.get('redirect'));
+  const { path: redirectTo, brokenLink } = withoutLinkError(safeRedirect(params.get('redirect')));
 
   const { data: session, isPending } = authClient.useSession();
 
@@ -27,7 +33,11 @@ export function AuthScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState(() => googleProblem(params.get('error')));
+  const [error, setError] = useState(
+    () =>
+      googleProblem(params.get('error')) ||
+      (brokenLink ? 'That link no longer works. Sign in, and we can send you a new one.' : ''),
+  );
   const [loading, setLoading] = useState(false);
 
   // Only someone who was signed in here has a reason to wait for the answer.
@@ -64,6 +74,12 @@ export function AuthScreen() {
             email,
             password,
           });
+
+      if (result.error?.code === 'EMAIL_NOT_VERIFIED') {
+        // That page can send the link again.
+        navigate(verifyEmailPath(email.trim(), redirectTo));
+        return;
+      }
 
       if (result.error) {
         setError(result.error.message ?? 'Authentication failed');
