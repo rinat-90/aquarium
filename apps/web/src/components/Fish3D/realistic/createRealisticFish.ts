@@ -1,6 +1,6 @@
-import { loadPaint } from '../loadPaint';
 import * as THREE from 'three';
 import type { Fish3DModel } from '../fish3DModel';
+import { createBodyPaint } from './bodyPaint';
 import { buildBody, buildEyes, buildFins, type BodyShape, type FinShape } from './fishGeometry';
 import {
   createEyeMaterial,
@@ -8,6 +8,7 @@ import {
   createSkinMaterial,
   type SwimUniforms,
 } from './fishMaterials';
+import { createGlance } from './glance';
 import { drawFin, drawSkin, type SkinPattern } from './fishTextures';
 
 export type FishKind = {
@@ -53,31 +54,11 @@ function getSharedParts(kind: FishKind): SharedParts {
   return parts;
 }
 
-let blankPaint: THREE.DataTexture | null = null;
-
-/** Stands in for the paint canvas of a fish nobody painted, which then costs no memory. */
-function getBlankPaint() {
-  if (!blankPaint) {
-    blankPaint = new THREE.DataTexture(new Uint8Array(4), 1, 1);
-    blankPaint.needsUpdate = true;
-  }
-  return blankPaint;
-}
-
 export function createRealisticFish(kind: FishKind): Fish3DModel {
   const parts = getSharedParts(kind);
   const group = new THREE.Group();
 
-  const paintCanvas = document.createElement('canvas');
-  paintCanvas.width = 1024;
-  paintCanvas.height = 512;
-  const paintContext = paintCanvas.getContext('2d');
-  if (!paintContext) throw new Error('Could not create fish paint canvas.');
-  const paintTexture = new THREE.CanvasTexture(paintCanvas);
-  paintTexture.colorSpace = THREE.SRGBColorSpace;
-  // The canvas closes around the body, so the brush must not leave a seam.
-  if (kind.body.paintLayout === 'sphere') paintTexture.wrapS = THREE.RepeatWrapping;
-  else paintTexture.wrapT = THREE.RepeatWrapping;
+  const paint = createBodyPaint(kind.body.paintLayout === 'sphere' ? 'around' : 'rings');
 
   const tailEnd = Math.min(...kind.fins.flatMap((fin) => fin.edge.map(([x]) => x)));
   const nose = kind.body.halfLength;
@@ -88,12 +69,11 @@ export function createRealisticFish(kind: FishKind): Fish3DModel {
   };
   const bodyColor = new THREE.Color('#ff8a3d');
   const finColor = new THREE.Color('#ffb347');
-  const uPaint = { value: getBlankPaint() as THREE.Texture };
 
   const skinMaterial = createSkinMaterial(swim, {
     uSkin: { value: parts.skin },
     uAccent: { value: finColor },
-    uPaint,
+    uPaint: paint.uPaint,
   });
   skinMaterial.color = bodyColor;
   const finMaterial = createFinMaterial(swim, {
@@ -115,49 +95,20 @@ export function createRealisticFish(kind: FishKind): Fish3DModel {
   // Slight angle in the creator preview.
   group.rotation.y = -0.18;
 
-  const gazeStart = Math.random() * 100;
-  let disposed = false;
-  let paintLoadVersion = 0;
+  const glance = createGlance(swim.uGaze.value);
 
   return {
     group,
     body,
-    paintCanvas,
-    paintTexture,
-    mirrorPaint: kind.body.paintLayout === 'sphere' ? 'horizontal' : 'vertical',
-    showPaint: () => {
-      uPaint.value = paintTexture;
-    },
+    ...paint.model,
     swim: ({ phase, effort, curl, finPhase }) => {
       swim.uSwim.value.set(phase, effort, curl, finPhase);
-      // The eyes hold still, then glance somewhere else.
-      const glance = finPhase * 0.09 + gazeStart;
-      const step = Math.floor(glance);
-      const move = THREE.MathUtils.smoothstep(glance - step, 0, 0.06);
-      const target = (index: number) => Math.sin(index * 78.23) * 0.16;
-      const x = THREE.MathUtils.lerp(target(step), target(step + 1), move);
-      const y = THREE.MathUtils.lerp(target(step + 0.5), target(step + 1.5), move);
-      swim.uGaze.value.set(x, y * 0.6);
+      glance(finPhase);
     },
     setBodyColor: (color) => bodyColor.set(color),
     setFinColor: (color) => finColor.set(color),
-    setPaintImage: async (image) => {
-      const version = ++paintLoadVersion;
-      uPaint.value = getBlankPaint();
-      paintContext.clearRect(0, 0, paintCanvas.width, paintCanvas.height);
-      if (!image) return;
-      const source = await loadPaint(image);
-      if (!source || disposed || version !== paintLoadVersion) return;
-      paintContext.clearRect(0, 0, paintCanvas.width, paintCanvas.height);
-      paintContext.drawImage(source, 0, 0, paintCanvas.width, paintCanvas.height);
-      paintTexture.needsUpdate = true;
-      uPaint.value = paintTexture;
-    },
     dispose: () => {
-      if (disposed) return;
-      disposed = true;
-      paintLoadVersion += 1;
-      paintTexture.dispose();
+      paint.dispose();
       skinMaterial.dispose();
       finMaterial.dispose();
       eyeMaterial.dispose();

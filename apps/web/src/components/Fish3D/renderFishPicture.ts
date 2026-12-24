@@ -2,6 +2,7 @@ import * as THREE from 'three';
 
 import type { FishSpeciesId } from '../../config/fishSpecies';
 import { createFishModel } from './createFishModel';
+import { framingOf } from './framing';
 
 export type FishLook = {
   species: FishSpeciesId;
@@ -52,7 +53,7 @@ export async function renderFishPicture(
 
     const bounds = new THREE.Box3().setFromObject(model.group);
     const sphere = bounds.getBoundingSphere(new THREE.Sphere());
-    const radius = Math.max(0.1, sphere.radius) * (species === 'guppy' ? 1.22 : 1.32);
+    const radius = Math.max(0.1, sphere.radius) * framingOf(species).picture;
     const camera = new THREE.OrthographicCamera(-radius, radius, radius, -radius, 0.1, 200);
     camera.position.set(
       sphere.center.x,

@@ -8,6 +8,9 @@ const speciesSchema = z.enum([
   'guppy',
   'clownfish',
   'blue-tang',
+  'turtle',
+  'jellyfish',
+  'seahorse',
   'finny',
   'drawn',
 ]);

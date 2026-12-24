@@ -8,6 +8,7 @@ import './Fish3DPreview.css';
 import type { FishSpeciesId } from '../../config/fishSpecies';
 import { createFishModel } from './createFishModel';
 import type { Fish3DModel } from './fish3DModel';
+import { framingOf } from './framing';
 import { mirrorPaintPoint, type PaintPoint } from './mirrorPaintPoint';
 
 type Fish3DPreviewProps = {
@@ -20,6 +21,10 @@ type Fish3DPreviewProps = {
   species?: FishSpeciesId;
   onPaintChange?: (paintImage: string | null) => void;
 };
+
+/** How fast the tail beats here, in radians a second. */
+const STROKE_SPEED = 5.5;
+const CALM_STROKE_SPEED: Partial<Record<FishSpeciesId, number>> = { turtle: 2.1, jellyfish: 2.7 };
 
 type InteractionMode = 'paint' | 'rotate';
 
@@ -251,10 +256,8 @@ export function Fish3DPreview({
       const sphere = bounds.getBoundingSphere(new THREE.Sphere());
       const aspect = width / currentHeight;
 
-      // The Guppy has a long tail, so its bounding sphere needs less
-      // visual padding than the other species. A sphere also provides
-      // room for the silhouette as the user rotates it.
-      const padding = selectedSpecies === 'guppy' ? 1.14 : 1.35;
+      // A sphere leaves room for the silhouette as the user rotates it.
+      const padding = framingOf(selectedSpecies).preview;
       const radius = Math.max(sphere.radius, 0.01) * padding;
       const halfHeight = Math.max(radius, radius / aspect);
       const halfWidth = halfHeight * aspect;
@@ -690,6 +693,7 @@ export function Fish3DPreview({
     let lastSeconds: number | null = null;
     let phase = 0;
     let effort = 0.8;
+    const strokeSpeed = CALM_STROKE_SPEED[selectedSpecies] ?? STROKE_SPEED;
 
     const animate = (time: number) => {
       const seconds = time * 0.001;
@@ -701,7 +705,7 @@ export function Fish3DPreview({
       } else {
         // The fish holds still for the brush, which paints exactly where it touches.
         effort += ((modeRef.current === 'paint' ? 0 : 0.8) - effort) * (1 - Math.exp(-5 * delta));
-        phase += delta * 5.5;
+        phase += delta * strokeSpeed;
         fish.swim({ phase, effort, curl: 0, finPhase: seconds * 3.2 });
       }
 
@@ -848,9 +852,7 @@ export function Fish3DPreview({
           </div>
         </div>
       )}
-      {editable && mode === 'rotate' && (
-        <p className="fish-3d-preview__hint">Drag the fish to turn it</p>
-      )}
+      {editable && mode === 'rotate' && <p className="fish-3d-preview__hint">Drag to turn it</p>}
     </div>
   );
 }

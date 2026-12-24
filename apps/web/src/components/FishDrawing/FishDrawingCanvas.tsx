@@ -965,14 +965,14 @@ export function FishDrawingCanvas({
                   </div>
                 </div>
                 <div className="fish-editor__section">
-                  <h2>Body</h2>
+                  <h2>{FISH_SPECIES[fishSpecies].bodyLabel ?? 'Body'}</h2>
                   {palette(bodyColor, (next) => {
                     setBodyColor(next);
                     onStarted3D?.();
                   })}
                 </div>
                 <div className="fish-editor__section">
-                  <h2>Fins and tail</h2>
+                  <h2>{FISH_SPECIES[fishSpecies].finLabel ?? 'Fins and tail'}</h2>
                   {palette(finColor, (next) => {
                     setFinColor(next);
                     onStarted3D?.();

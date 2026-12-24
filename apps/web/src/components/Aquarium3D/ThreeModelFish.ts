@@ -23,6 +23,12 @@ type Movement = {
   turnRate: number;
   /** Turns the fish a little towards the glass. */
   towardsViewer: number;
+  /** Tips the back towards the glass, to show the shell of a turtle. */
+  lean?: number;
+  /** Has no front, so it leans to where it drifts instead of turning. */
+  drifts?: boolean;
+  /** How much larger than a fish of the same size it is. */
+  scale?: number;
 };
 
 const MOVEMENT: Record<FishSpeciesId, Movement> = {
@@ -31,6 +37,16 @@ const MOVEMENT: Record<FishSpeciesId, Movement> = {
   guppy: { strokeRate: 2.3, finRate: 1.6, turnRate: 0.95, towardsViewer: 0.08 },
   clownfish: { strokeRate: 2, finRate: 1.9, turnRate: 0.9, towardsViewer: 0.1 },
   'blue-tang': { strokeRate: 1.5, finRate: 1.7, turnRate: 0.85, towardsViewer: 0.08 },
+  turtle: {
+    strokeRate: 0.62,
+    finRate: 0.8,
+    turnRate: 0.5,
+    towardsViewer: 0.3,
+    lean: 0.4,
+    scale: 1.25,
+  },
+  jellyfish: { strokeRate: 0.72, finRate: 0.55, turnRate: 0.5, towardsViewer: 0, drifts: true },
+  seahorse: { strokeRate: 0.6, finRate: 3.4, turnRate: 0.6, towardsViewer: 0.25 },
   // Finny's face is on the front, so show more of it.
   finny: { strokeRate: 2.8, finRate: 1, turnRate: 0.8, towardsViewer: 0.42 },
 };
@@ -48,9 +64,17 @@ export function createThreeModelFish(
   species: FishSpeciesId = 'classic',
 ): ThreeModelFish {
   const { fish: model, finny } = createFishModel(species, bodyColor, finColor, paintImage);
-  const { strokeRate, finRate, turnRate, towardsViewer } = MOVEMENT[species];
+  const {
+    strokeRate,
+    finRate,
+    turnRate,
+    towardsViewer,
+    lean = 0,
+    drifts = false,
+    scale = 1,
+  } = MOVEMENT[species];
 
-  model.group.scale.setScalar(0.38 * size);
+  model.group.scale.setScalar(0.38 * size * scale);
 
   // No two fish of a kind move in step.
   let strokePhase = Math.random() * Math.PI * 2;
@@ -65,6 +89,8 @@ export function createThreeModelFish(
   let yaw = 0;
   let depthTurn = 0;
   let curl = 0;
+  let driftX = 0;
+  let driftZ = 0;
 
   const update: ThreeModelFish['update'] = (
     time,
@@ -94,6 +120,19 @@ export function createThreeModelFish(
     strokePhase = (strokePhase + delta * strokeRate * pace * (0.55 + effort * 0.5)) % (Math.PI * 2);
     finPhase += delta * finRate * pace;
 
+    if (drifts) {
+      driftX += (THREE.MathUtils.clamp(horizontalVelocity ?? 0, -1, 1) - driftX) * ease(0.6);
+      driftZ += (THREE.MathUtils.clamp(depthVelocity, -1, 1) - driftZ) * ease(0.6);
+      // Sways around its own middle, so both painted sides come into view.
+      model.group.rotation.set(
+        0.12 + driftZ * 0.35,
+        Math.sin(time * 0.06 * pace + glideOffset) * 0.7,
+        -driftX * 0.55,
+      );
+      model.swim({ phase: strokePhase, effort, curl: 0, finPhase });
+      return;
+    }
+
     // Changing sides needs a clear sideways speed, so a fish that swims mostly
     // in depth does not flip back and forth.
     if (facing === null) {
@@ -120,7 +159,7 @@ export function createThreeModelFish(
     const turning = delta > 0 ? step / delta / turnRate : 0;
     curl += (turning * TURN_CURL - curl) * ease(2.2);
     // Lean into the turn.
-    model.group.rotation.x = -curl * 0.14;
+    model.group.rotation.x = lean - curl * 0.14;
 
     model.swim({ phase: strokePhase, effort, curl, finPhase });
   };
