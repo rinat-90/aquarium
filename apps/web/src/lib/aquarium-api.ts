@@ -1,8 +1,7 @@
 import { apiFetch } from './api-client';
 import type { FishSpeciesId } from '../config/fishSpecies';
 import type { AquariumCustomization } from '../features/aquarium-customization/types';
-
-const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3001';
+import { API_URL } from './api-url';
 
 type FishSpecies = FishSpeciesId | 'drawn';
 

@@ -1,6 +1,5 @@
 import { io, type Socket } from 'socket.io-client';
-
-const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3001';
+import { API_URL } from './api-url';
 
 /** Guests connect like a TV: with a code of their own instead of a sign-in. */
 export const createGuestSocket = (guestCode: string) => createCodeSocket({ guestCode });

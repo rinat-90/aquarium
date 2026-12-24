@@ -1,6 +1,5 @@
 import type { AquariumCustomization } from '../features/aquarium-customization/types';
-
-const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3001';
+import { API_URL } from './api-url';
 
 export class TvApiError extends Error {
   readonly status: number;
