@@ -3,13 +3,20 @@ import { AQUARIUM_CAPACITY } from '@aquarium/aquarium-engine/capacity';
 import { FishDrawingCanvas } from '../../components/FishDrawing/FishDrawingCanvas';
 import { Icon } from '../../components/ui/Icon';
 import { forgetDrawingDraft } from '../../lib/drawing-draft';
+import type { FishTemplateId } from '../../lib/image-processing/fishTemplateRegistry';
 import type { FirstFish } from '../../lib/first-fish';
 import '../DrawFishPage/DrawFishPage.css';
 
-type Props = { onBack: () => void; onDone: (fish: FirstFish) => void };
+type Props = {
+  onBack: () => void;
+  onDone: (fish: FirstFish) => void;
+  title?: string;
+  /** The coloring page to start with. */
+  startPage?: FishTemplateId;
+};
 
 /** The same drawing page as in the app, before there is an account. */
-export function TryDrawing({ onBack, onDone }: Props) {
+export function TryDrawing({ onBack, onDone, title = 'Draw a fish', startPage }: Props) {
   useEffect(() => {
     window.scrollTo(0, 0);
     // The aquarium with the new fish is at the top too.
@@ -22,7 +29,7 @@ export function TryDrawing({ onBack, onDone }: Props) {
         <button type="button" className="ui-icon-button" onClick={onBack} aria-label="Back">
           <Icon name="back" />
         </button>
-        <h1>Draw a fish</h1>
+        <h1>{title}</h1>
       </header>
       <div className="fish-studio__content">
         <FishDrawingCanvas
@@ -30,6 +37,7 @@ export function TryDrawing({ onBack, onDone }: Props) {
           remainingCapacity={AQUARIUM_CAPACITY}
           askName
           keepDraft
+          startPage={startPage}
           onDone={(creation) => {
             if (creation.type !== 'drawn') return;
             forgetDrawingDraft();

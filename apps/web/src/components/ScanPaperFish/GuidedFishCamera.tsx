@@ -1,6 +1,9 @@
 import { Icon } from '../ui/Icon';
 import { useEffect, useRef, useState } from 'react';
-import type { FishTemplateId } from '../../lib/image-processing/fishTemplateRegistry';
+import {
+  getFishTemplateAssets,
+  type FishTemplateId,
+} from '../../lib/image-processing/fishTemplateRegistry';
 
 type GuidedFishCameraProps = {
   onCapture: (file: File) => void;
@@ -223,7 +226,7 @@ export function GuidedFishCamera({
             }}
           >
             <img
-              src={`/fish-templates/guides/${selectedTemplate}.png`}
+              src={getFishTemplateAssets(selectedTemplate).guide}
               alt=""
               draggable={false}
               style={{

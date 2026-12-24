@@ -5,6 +5,8 @@ import {
   AquariumsSkeleton,
   AquariumSkeleton,
   AuthSkeleton,
+  ColoringPageSkeleton,
+  ColoringPagesSkeleton,
   LegalSkeleton,
   MakeFishSkeleton,
   ProfileSkeleton,
@@ -32,6 +34,12 @@ function fullScreenSkeleton(path: string): ReactNode {
   if (path === '') return wasSignedIn() ? <DashboardSkeleton /> : null;
   if (path === '/privacy') return <LegalSkeleton title="Privacy" />;
   if (path === '/terms') return <LegalSkeleton title="Terms" />;
+  if (path === '/coloring-pages') return <ColoringPagesSkeleton />;
+  if (path.startsWith('/coloring-pages/')) {
+    if (path.endsWith('/scan')) return <ScanSkeleton />;
+    if (path.endsWith('/color')) return <StudioSkeleton title="Color on the screen" />;
+    return <ColoringPageSkeleton />;
+  }
   if (path === '/fish/create/scan') return <ScanSkeleton />;
   if (path === '/fish/create/3d') return <StudioSkeleton title="Paint a 3D fish" mode="color-3d" />;
   if (path === '/fish/create/draw' || path === '/native/draw-fish') {

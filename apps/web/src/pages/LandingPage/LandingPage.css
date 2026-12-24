@@ -165,6 +165,9 @@
   color: var(--muted);
   font-size: 17px;
 }
+.landing-aside a {
+  color: var(--text);
+}
 
 .landing-together {
   display: grid;

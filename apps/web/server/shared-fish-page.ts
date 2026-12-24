@@ -3,7 +3,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { join } from 'node:path';
 
 const API_TIMEOUT_MS = 3000;
-const PREVIEW = /<!-- link preview[^>]*-->[\s\S]*?<!-- \/link preview -->/;
+export const PREVIEW = /<!-- link preview[^>]*-->[\s\S]*?<!-- \/link preview -->/;
 const HOST = /^[a-z0-9.-]+(:\d+)?$/i;
 
 /** The code in the address of a shared fish, or null for any other page. */
@@ -11,7 +11,7 @@ export function sharedFishCode(url: string): string | null {
   return /^\/f\/([A-Za-z0-9_-]{16})\/?(?:\?|$)/.exec(url)?.[1] ?? null;
 }
 
-const escapeHtml = (text: string) =>
+export const escapeHtml = (text: string) =>
   text.replace(/[&<>"']/g, (character) => `&#${character.charCodeAt(0)};`);
 
 /** What messengers read. They do not run the app, so it has to be in the page itself. */

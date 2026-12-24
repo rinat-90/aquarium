@@ -40,8 +40,9 @@ export function PrivacyPage() {
 
       <h2>Drawing without an account</h2>
       <p>
-        A fish drawn on our home page stays in your browser. It is sent to us only if you create an
-        account and choose to put it in your aquarium.
+        A fish made on our home page or from a coloring page, drawn or photographed, stays in your
+        browser. It is sent to us only if you create an account and choose to put it in your
+        aquarium.
       </p>
 
       <h2>Guests</h2>

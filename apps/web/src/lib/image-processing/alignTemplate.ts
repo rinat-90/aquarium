@@ -1,7 +1,7 @@
 /**
  * Finds where a printed coloring page lies in a photo.
  *
- * The printed dashes are matched to dark marks in the photo, so the page is
+ * The printed lines are matched to dark marks in the photo, so the page is
  * found even where it was left uncolored, turned a little or photographed at an
  * angle. Everything here works on plain arrays and needs no canvas.
  */
@@ -24,10 +24,12 @@ const GRID = 320;
 /** Distances above this many grid cells all count as "no line here". */
 const MAX_DISTANCE = 9;
 const ON_LINE = 2;
-/** Share of the printed dashes that must be found in the photo. */
+/** Share of the printed lines that must be found in the photo. */
 const MIN_LINES_FOUND = 0.72;
 /** Share of the coloring that must fall inside the fish. */
 const MIN_COLOR_INSIDE = 0.85;
+/** Share of the coloring on each side that may be something else, such as a name. */
+const STRAY_COLOR = 0.04;
 
 function cornersToHomography(c: Corners, w: number, h: number): Homography {
   const [x0, y0, x1, y1, x2, y2, x3, y3] = c;
@@ -95,6 +97,21 @@ function boundsOf(points: number[]) {
   return { minX, minY, maxX, maxY };
 }
 
+/**
+ * The box around the coloring without its outermost points, so that a name
+ * written in crayon at the top of the sheet does not count.
+ */
+function mainBounds(points: number[]) {
+  const middle = (axis: 0 | 1) => {
+    const sorted = points.filter((_, i) => i % 2 === axis).sort((a, b) => a - b);
+    const skip = Math.floor(sorted.length * STRAY_COLOR);
+    return [sorted[skip], sorted[sorted.length - 1 - skip]];
+  };
+  const [minX, maxX] = middle(0);
+  const [minY, maxY] = middle(1);
+  return { minX, minY, maxX, maxY };
+}
+
 /** Distance from every cell to the nearest line, by two chamfer passes. */
 function distanceToLines(lines: Uint8Array, width: number, height: number): Float32Array {
   const distance = new Float32Array(width * height).fill(MAX_DISTANCE);
@@ -130,7 +147,7 @@ function distanceToLines(lines: Uint8Array, width: number, height: number): Floa
 /**
  * @param lines thin dark marks in the photo
  * @param colored crayon and pencil marks in the photo, the same size as `lines`
- * @param outline the printed dashes of the template
+ * @param outline the printed lines of the template
  * @param mask the filled fish of the template, the same size as `outline`
  * @returns null when the page cannot be recognized with confidence
  */
@@ -199,7 +216,7 @@ export function alignTemplate(
   };
 
   // Rough search. The fish must cover the coloring, so that limits its place.
-  const color = boundsOf(colorPoints);
+  const color = mainBounds(colorPoints);
   const shape = boundsOf(maskPoints);
   const shapeW = shape.maxX - shape.minX + 1;
   const shapeH = shape.maxY - shape.minY + 1;

@@ -35,6 +35,20 @@ const photoLines = bitmap(PHOTO, (x, y) =>
   onEdge(...(toPage(x, y).map(Math.round) as [number, number])),
 );
 
+const share = (page: ReturnType<typeof alignTemplate>) => {
+  let same = 0;
+  let either = 0;
+  for (let y = 0; y < PHOTO; y += 1) {
+    for (let x = 0; x < PHOTO; x += 1) {
+      const expected = inFish(...toPage(x, y));
+      const actual = page?.contains(x, y) ?? false;
+      if (expected && actual) same += 1;
+      if (expected || actual) either += 1;
+    }
+  }
+  return same / either;
+};
+
 describe('alignTemplate', () => {
   it('finds the whole fish when its head was left white', () => {
     const colored = bitmap(PHOTO, (x, y) => {
@@ -42,18 +56,15 @@ describe('alignTemplate', () => {
       return u > 90 && inFish(u, v);
     });
     const page = alignTemplate(photoLines, colored, outline, mask);
+    expect(share(page)).toBeGreaterThan(0.93);
+  });
 
-    let same = 0;
-    let either = 0;
-    for (let y = 0; y < PHOTO; y += 1) {
-      for (let x = 0; x < PHOTO; x += 1) {
-        const expected = inFish(...toPage(x, y));
-        const actual = page?.contains(x, y) ?? false;
-        if (expected && actual) same += 1;
-        if (expected || actual) either += 1;
-      }
-    }
-    expect(same / either).toBeGreaterThan(0.93);
+  it('ignores a name written in crayon at the top of the sheet', () => {
+    const colored = bitmap(
+      PHOTO,
+      (x, y) => inFish(...toPage(x, y)) || (x > 90 && x < 150 && y > 20 && y < 32),
+    );
+    expect(share(alignTemplate(photoLines, colored, outline, mask))).toBeGreaterThan(0.93);
   });
 
   it('gives up when the photo does not show the chosen page', () => {

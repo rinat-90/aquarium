@@ -29,6 +29,8 @@ beforeAll(async () => {
   writeFileSync(join(dist, 'assets/app-abc.js'), 'app()');
   writeFileSync(join(dist, 'sw.js'), 'worker()');
   writeFileSync(join(dist, 'assets/big-abc.js'), 'app();'.repeat(1000));
+  mkdirSync(join(dist, 'coloring-pages'));
+  writeFileSync(join(dist, 'coloring-pages/betta.html'), 'Betta page');
   await compressBuild(dist);
   api = createServer((req, res) => {
     seen = { url: req.url, headers: req.headers };
@@ -70,6 +72,13 @@ describe('production web server', () => {
     // Email links open an API address in the browser.
     expect(isApiRequest('/api/auth/verify-email?token=1', 'text/html')).toBe(true);
     expect(isApiRequest('/fish-templates/guppy.png')).toBe(false);
+  });
+
+  it('serves the built page of a coloring page, and the app for its scanner', async () => {
+    const page = await fetch(`${base(web)}/coloring-pages/betta`, { headers: html });
+    expect(await page.text()).toBe('Betta page');
+    const scan = await fetch(`${base(web)}/coloring-pages/betta/scan`, { headers: html });
+    expect(await scan.text()).toContain('Drawarium');
   });
 
   it('lets browsers keep built files and answers 404 for missing ones', async () => {

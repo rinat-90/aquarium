@@ -17,6 +17,10 @@ describe('routes', () => {
     '/tv',
     '/join/abc',
     '/f/abc',
+    '/coloring-pages',
+    '/coloring-pages/betta',
+    '/coloring-pages/betta/scan',
+    '/coloring-pages/betta/color',
     '/privacy',
     '/terms',
   ])('%s needs no web login', (path) => {

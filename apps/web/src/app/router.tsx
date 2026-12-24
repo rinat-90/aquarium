@@ -43,6 +43,21 @@ const SharedFishPage = lazy(() =>
     default: module.SharedFishPage,
   })),
 );
+const ColoringPagesPage = lazy(() =>
+  import('../pages/ColoringPages/ColoringPagesPage').then((module) => ({
+    default: module.ColoringPagesPage,
+  })),
+);
+const ColoringPage = lazy(() =>
+  import('../pages/ColoringPages/ColoringPage').then((module) => ({
+    default: module.ColoringPage,
+  })),
+);
+const BringToLifePage = lazy(() =>
+  import('../pages/ColoringPages/BringToLifePage').then((module) => ({
+    default: module.BringToLifePage,
+  })),
+);
 const AlbumPage = lazy(loadAlbumPage);
 const CreateFishPage = lazy(loadCreateFishPage);
 const ScanFishPage = lazy(() =>
@@ -130,6 +145,13 @@ const routes: RouteObject[] = [
   // Open to everyone.
   { path: '/privacy', element: lazyPage(<PrivacyPage />) },
   { path: '/terms', element: lazyPage(<TermsPage />) },
+
+  // Free coloring pages. The build gives them their own titles for search engines.
+  { path: '/coloring-pages', element: lazyPage(<ColoringPagesPage />) },
+  { path: '/coloring-pages/:id', element: lazyPage(<ColoringPage />) },
+  // This address is in the code on every printed page, so it must keep working.
+  { path: '/coloring-pages/:id/scan', element: lazyPage(<BringToLifePage how="scan" />) },
+  { path: '/coloring-pages/:id/color', element: lazyPage(<BringToLifePage how="color" />) },
 
   // Isolated renderer: receives aquarium data only from the native app, never fetches private API data.
   { path: '/native-preview', element: lazyPage(<NativeAquariumPreview />) },

@@ -24,7 +24,7 @@ async function loadBitmap(url: string, isSet: (value: number) => boolean): Promi
   return { width: canvas.width, height: canvas.height, data };
 }
 
-/** Marks that are clearly darker than what is around them, such as printed dashes. */
+/** Marks that are clearly darker than what is around them, such as printed lines. */
 function findDarkLines(data: Uint8ClampedArray, width: number, height: number): Uint8Array {
   const light = new Float32Array(width * height);
   const sums = new Float64Array((width + 1) * (height + 1));

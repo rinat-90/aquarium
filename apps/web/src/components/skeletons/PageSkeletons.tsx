@@ -9,6 +9,7 @@ import '../FishDrawing/FishDrawingCanvas.css';
 import '../MakeFish/MakeFishOptions.css';
 import '../../pages/AlbumPage/AlbumPage.css';
 import '../../pages/AquariumsPage/AquariumsPage.css';
+import '../../pages/ColoringPages/ColoringPages.css';
 import '../../pages/DrawFishPage/DrawFishPage.css';
 import '../../pages/LegalPage/LegalPage.css';
 import '../../pages/ProfilePage/ProfilePage.css';
@@ -431,6 +432,45 @@ export function LegalSkeleton({ title }: { title: string }) {
             </p>
           </div>
         ))}
+      </main>
+    </Loading>
+  );
+}
+
+export function ColoringPagesSkeleton() {
+  return (
+    <Loading label="Loading…" className="coloring">
+      <div className="coloring__bar">{logo}</div>
+      <main>
+        <h1>Free sea animal coloring pages</h1>
+        <p className="coloring__lead">{line('100%')}</p>
+        <div className="coloring__grid coloring__grid--all">
+          {times(9, (index) => (
+            <div key={index}>
+              <Skeleton className="coloring__paper" />
+              {line('6em')}
+            </div>
+          ))}
+        </div>
+      </main>
+    </Loading>
+  );
+}
+
+export function ColoringPageSkeleton() {
+  return (
+    <Loading label="Loading…" className="coloring">
+      <div className="coloring__bar">{logo}</div>
+      <main className="coloring__one">
+        <Skeleton className="coloring__sheet" />
+        <div className="coloring__words">
+          <h1>{line('9em')}</h1>
+          <p>
+            {line('100%')}
+            {line('70%')}
+          </p>
+          <Skeleton className="skeleton-button" />
+        </div>
       </main>
     </Loading>
   );

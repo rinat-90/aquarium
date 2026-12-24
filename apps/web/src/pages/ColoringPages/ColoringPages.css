@@ -1,0 +1,211 @@
+.coloring {
+  --edge: max(clamp(18px, 4vw, 64px), calc((100vw - 1240px) / 2));
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+.coloring__bar {
+  padding: max(18px, env(safe-area-inset-top)) var(--edge) 0;
+}
+.coloring__bar a {
+  display: inline-block;
+}
+.coloring__bar img {
+  display: block;
+  width: 170px;
+  height: auto;
+  margin-left: -8px;
+}
+.coloring main {
+  flex: 1;
+  width: 100%;
+  padding: clamp(28px, 5vw, 64px) var(--edge) clamp(56px, 8vw, 96px);
+}
+.coloring h1 {
+  max-width: 13em;
+  margin: 0;
+  font-size: clamp(34px, 5vw, 56px);
+  font-weight: 680;
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+.coloring h2 {
+  margin: 32px 0 10px;
+  font-size: 21px;
+  font-weight: 650;
+}
+.coloring__lead {
+  max-width: 34em;
+  margin: 16px 0 clamp(28px, 4vw, 44px);
+  font-size: 19px;
+}
+.coloring__note {
+  margin: 16px 0 0;
+  color: var(--muted);
+}
+
+.coloring__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(240px, 44%), 1fr));
+  gap: 26px clamp(14px, 2vw, 26px);
+  margin: 0 0 36px;
+  padding: 0;
+  font-size: 17px;
+  font-weight: 600;
+  list-style: none;
+}
+.coloring__grid--all {
+  max-width: 960px;
+}
+@media (min-width: 761px) {
+  .coloring__grid--all {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+.coloring__grid a {
+  display: block;
+  color: var(--text);
+  text-decoration: none;
+}
+.coloring__paper {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  margin-bottom: 10px;
+  padding: 7%;
+  border-radius: 14px;
+}
+img.coloring__paper {
+  background: var(--paper);
+  transition: transform 160ms ease;
+}
+.coloring__grid a:hover .coloring__paper {
+  transform: translateY(-4px);
+}
+
+.coloring__one {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(28px, 6vw, 88px);
+}
+.coloring__words p {
+  max-width: 30em;
+  margin: 16px 0;
+  font-size: 17px;
+}
+.coloring__words h2 + p {
+  margin-top: 0;
+}
+.coloring__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.coloring__more {
+  margin-top: clamp(40px, 6vw, 80px);
+}
+.coloring__more h2 {
+  margin: 0 0 20px;
+  font-size: 26px;
+}
+
+/* A sheet of paper, on the screen and in the printer. Its text grows with it. */
+.coloring__sheet {
+  display: flex;
+  flex-direction: column;
+  aspect-ratio: 8.5 / 11;
+  container-type: inline-size;
+  padding: 5%;
+  border-radius: 6px;
+}
+div.coloring__sheet:not(.ui-skeleton) {
+  background: #fff;
+  color: #000;
+}
+.coloring__sheet > img {
+  display: block;
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  object-fit: contain;
+}
+.coloring__name {
+  margin: 0;
+  border-bottom: 1px solid #000;
+  font-size: 2.6cqw;
+  line-height: 2;
+}
+.coloring__code {
+  display: flex;
+  align-items: center;
+  gap: 3cqw;
+}
+.coloring__code svg {
+  flex: none;
+  width: 15cqw;
+  height: 15cqw;
+}
+.coloring__code p {
+  margin: 0;
+  font-size: 2.5cqw;
+  line-height: 1.4;
+}
+.coloring__code strong,
+.coloring__code span {
+  display: block;
+}
+.coloring__code strong {
+  font-size: 4cqw;
+}
+
+@media (max-width: 760px) {
+  .coloring__one {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .coloring__grid a:hover .coloring__paper {
+    transform: none;
+  }
+}
+
+/* Only the sheet reaches the paper. */
+@media print {
+  @page {
+    size: portrait;
+    margin: 10mm;
+  }
+  html:has(.coloring__sheet),
+  html:has(.coloring__sheet) body {
+    background: #fff;
+  }
+  .coloring {
+    min-height: 0;
+  }
+  .coloring__bar,
+  .coloring__words,
+  .coloring__more,
+  .coloring .site-footer {
+    display: none;
+  }
+  .coloring main {
+    padding: 0;
+  }
+  .coloring__one {
+    display: block;
+  }
+  /* Fits both Letter and A4. */
+  .coloring__sheet {
+    width: 188mm;
+    height: 250mm;
+    margin: 0 auto;
+    padding: 0;
+    aspect-ratio: auto;
+    border-radius: 0;
+    break-inside: avoid;
+  }
+}

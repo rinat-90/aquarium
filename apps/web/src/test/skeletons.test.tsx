@@ -32,6 +32,10 @@ describe('skeletons', () => {
     ['/fish/create/scan', 'Loading…'],
     ['/fish/create/3d', 'Loading…'],
     ['/privacy', 'Loading…'],
+    ['/coloring-pages', 'Loading…'],
+    ['/coloring-pages/betta', 'Loading…'],
+    ['/coloring-pages/betta/scan', 'Loading…'],
+    ['/coloring-pages/betta/color', 'Loading…'],
     ['/login', 'Loading…'],
   ])('stands in for %s and says what is loading', (path, label) => {
     const container = open(path);
