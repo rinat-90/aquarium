@@ -460,6 +460,23 @@ export function LegalSkeleton({ title }: { title: string }) {
   );
 }
 
+export function FeedbackSkeleton({ title }: { title: string }) {
+  return (
+    <Loading label="Loading…" className="legal-page">
+      <div className="legal-page__bar">{logo}</div>
+      <main>
+        <h1>{title}</h1>
+        <p className="legal-page__updated">{line('16em')}</p>
+        <Skeleton width="100%" height={150} />
+        <h2>{line('14em')}</h2>
+        <Skeleton width="100%" height={50} />
+        <h2>{line('12em')}</h2>
+        <Skeleton width="100%" height={50} />
+      </main>
+    </Loading>
+  );
+}
+
 export function ColoringPagesSkeleton() {
   return (
     <Loading label="Loading…" className="coloring">

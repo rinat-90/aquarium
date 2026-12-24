@@ -83,6 +83,11 @@ const PrivacyPage = lazy(() =>
 const TermsPage = lazy(() =>
   import('../pages/LegalPage/TermsPage').then((module) => ({ default: module.TermsPage })),
 );
+const FeedbackPage = lazy(() =>
+  import('../pages/FeedbackPage/FeedbackPage').then((module) => ({
+    default: module.FeedbackPage,
+  })),
+);
 const ProfilePage = lazy(() =>
   import('../pages/ProfilePage/ProfilePage').then((module) => ({ default: module.ProfilePage })),
 );
@@ -156,6 +161,7 @@ const routes: RouteObject[] = [
   // Open to everyone.
   { path: '/privacy', element: lazyPage(<PrivacyPage />) },
   { path: '/terms', element: lazyPage(<TermsPage />) },
+  { path: '/feedback', element: lazyPage(<FeedbackPage />) },
 
   // Free coloring pages. The build gives them their own titles for search engines.
   { path: '/coloring-pages', element: lazyPage(<ColoringPagesPage />) },

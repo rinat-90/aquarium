@@ -1,9 +1,13 @@
+/** The person who runs the site: OWNER_EMAIL, or else the one who gets the error alerts. */
+export function siteOwnerEmail(): string | undefined {
+  return (process.env.OWNER_EMAIL || process.env.ERROR_ALERT_EMAIL)?.trim() || undefined;
+}
+
 /**
- * The person who runs the site, who may see the visitor numbers. It is the address
- * in OWNER_EMAIL, or else the one that gets the error alerts. Anyone can type an
- * address when signing up, so only a confirmed one counts.
+ * Whether this account may see the visitor numbers. Anyone can type an address when
+ * signing up, so only a confirmed one counts.
  */
 export function isSiteOwner(user: { email: string; emailVerified: boolean } | null): boolean {
-  const owner = (process.env.OWNER_EMAIL || process.env.ERROR_ALERT_EMAIL)?.trim().toLowerCase();
+  const owner = siteOwnerEmail()?.toLowerCase();
   return Boolean(owner && user?.emailVerified && user.email.toLowerCase() === owner);
 }

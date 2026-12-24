@@ -33,6 +33,7 @@ describe('skeletons', () => {
     ['/fish/create/scan', 'Loading…'],
     ['/fish/create/3d', 'Loading…'],
     ['/privacy', 'Loading…'],
+    ['/feedback', 'Loading…'],
     ['/coloring-pages', 'Loading…'],
     ['/coloring-pages/betta', 'Loading…'],
     ['/coloring-pages/betta/scan', 'Loading…'],

@@ -16,6 +16,8 @@ export const createLimit = { config: perMinute(60) };
 export const passwordLimit = { config: perMinute(10) };
 /** A visit sends a few counts, and a class may share one address. */
 export const countLimit = { config: perMinute(120) };
+/** Each message becomes an email. A class may share one address. */
+export const feedbackLimit = { config: { rateLimit: { max: 10, timeWindow: 60 * 60_000 } } };
 /** A TV asks for a new code every five minutes. */
 export const pairingLimit = { config: perMinute(20) };
 

@@ -6,7 +6,6 @@ const useSession = vi.hoisted(() => vi.fn());
 vi.mock('../lib/auth-client', () => ({ authClient: { useSession } }));
 vi.mock('../components/WelcomeTank/WelcomeTank', () => ({ WelcomeTank: () => null }));
 
-import { CONTACT_EMAIL } from '../config/contact';
 import {
   firstFishName,
   forgetFirstFish,
@@ -43,9 +42,9 @@ describe('landing page', () => {
     expect(screen.getAllByRole('button', { name: 'Draw a fish' }).length).toBeGreaterThan(0);
     expect(screen.getAllByRole('link', { name: 'Sign in' })[0]).toHaveAttribute('href', '/login');
     const footer = screen.getByRole('contentinfo');
-    expect(within(footer).getByRole('link', { name: 'Contact' })).toHaveAttribute(
+    expect(within(footer).getByRole('link', { name: 'Feedback' })).toHaveAttribute(
       'href',
-      `mailto:${CONTACT_EMAIL}`,
+      '/feedback',
     );
     expect(within(footer).getByRole('link', { name: 'Privacy' })).toHaveAttribute(
       'href',

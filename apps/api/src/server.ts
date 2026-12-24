@@ -24,6 +24,7 @@ import { startDrawingSync } from './lib/sync-drawings.js';
 import { accountRoutes } from './routes/account.js';
 import { aquariumRoutes } from './routes/aquariums.js';
 import { errorReportRoutes } from './routes/error-reports.js';
+import { feedbackRoutes } from './routes/feedback.js';
 import { fishRoutes } from './routes/fish.js';
 import { fishTextureRoutes } from './routes/fish-textures.js';
 import { guestRoutes } from './routes/guests.js';
@@ -213,6 +214,7 @@ async function start() {
     await app.register(onboardingRoutes);
     await app.register(errorReportRoutes);
     await app.register(visitRoutes);
+    await app.register(feedbackRoutes);
 
     // Start API server.
     await app.listen({
