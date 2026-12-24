@@ -2,7 +2,7 @@ import { Link, useNavigate } from 'react-router';
 import { useEffect, useState, type FormEvent } from 'react';
 import { authClient } from '../../lib/auth-client';
 import { aquariumApi } from '../../lib/aquarium-api';
-import { visitsApi } from '../../lib/visits-api';
+import { adminApi } from '../../lib/admin-api';
 import { Button } from '../../components/ui/Button';
 import { Icon } from '../../components/ui/Icon';
 import { InstallHint } from '../../components/InstallHint/InstallHint';
@@ -101,7 +101,7 @@ export function ProfilePage() {
 
     void loadProfile();
     void loadStatistics();
-    visitsApi.access().then(
+    adminApi.access().then(
       ({ allowed }) => !cancelled && setOwnsSite(allowed),
       // The page also opens by its address.
       () => undefined,
@@ -390,8 +390,8 @@ export function ProfilePage() {
 
       <div className="profile-actions">
         {ownsSite && (
-          <Link className="ui-button ui-button--secondary" to="/visitors">
-            Visitors
+          <Link className="ui-button ui-button--secondary" to="/admin">
+            Admin
           </Link>
         )}
         <Link className="ui-button ui-button--secondary" to="/feedback">

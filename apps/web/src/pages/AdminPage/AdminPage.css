@@ -1,0 +1,33 @@
+.admin {
+  max-width: 960px;
+  margin: 0 auto;
+}
+
+/* The links stay on one line. A narrow screen scrolls them sideways. */
+.admin-nav {
+  display: flex;
+  gap: 22px;
+  margin-bottom: 28px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--line);
+  scrollbar-width: none;
+}
+.admin-nav a {
+  flex: none;
+  padding: 12px 0;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 550;
+  text-decoration: none;
+}
+.admin-nav a:hover {
+  color: var(--text);
+}
+.admin-nav a.active {
+  border-bottom-color: var(--text);
+  color: var(--text);
+}
+.admin-nav a:focus-visible {
+  outline-offset: -3px;
+}

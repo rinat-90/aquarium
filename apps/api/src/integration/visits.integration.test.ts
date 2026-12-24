@@ -55,7 +55,7 @@ describe('visitor numbers', () => {
   it('shows the numbers only to the owner with a confirmed address', async () => {
     const see = async (user: unknown) => {
       mocks.user.mockResolvedValue(user);
-      const allowed = (await app.inject('/api/visits/access')).json().allowed as boolean;
+      const allowed = (await app.inject('/api/admin/access')).json().allowed as boolean;
       return [(await app.inject('/api/visits?days=7')).statusCode, allowed];
     };
     expect(await see(OWNER)).toEqual([200, true]);

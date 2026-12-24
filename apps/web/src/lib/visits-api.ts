@@ -10,7 +10,5 @@ export type VisitReport = {
 };
 
 export const visitsApi = {
-  /** Whether this account may see the numbers. */
-  access: () => apiFetch<{ allowed: boolean }>('/api/visits/access'),
   report: (days: number) => apiFetch<VisitReport>(`/api/visits?days=${days}`),
 };
