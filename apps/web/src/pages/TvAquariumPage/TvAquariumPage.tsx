@@ -7,6 +7,7 @@ const ThreeAquariumView = lazy(() =>
 );
 import { useWaterSound } from '../../features/ambience/useWaterSound';
 import { FishCaption } from './FishCaption';
+import { useGrowthNews } from './useGrowthNews';
 import { GuestInvitation } from './GuestInvitation';
 import { TurnOnSound } from './TurnOnSound';
 import { SceneSkeleton } from '../../components/skeletons/PageSkeletons';
@@ -116,6 +117,8 @@ async function mapDisplayFish(item: ApiFish, token: string): Promise<CreatedFish
       type: 'drawn',
       image: texture,
       size: item.size,
+      meals: item.meals,
+      lastMealAt: item.lastMealAt,
       name: item.name,
       createdAt: item.createdAt,
       headDirection: item.headDirection,
@@ -132,6 +135,8 @@ async function mapDisplayFish(item: ApiFish, token: string): Promise<CreatedFish
     finColor: item.finColor,
     paintImage: texture,
     size: item.size,
+    meals: item.meals,
+    lastMealAt: item.lastMealAt,
     name: item.name,
     createdAt: item.createdAt,
     artist: item.artist,
@@ -145,6 +150,7 @@ export function TvAquariumPage() {
   // The aquarium those fish live in, once they are loaded. Later ones are new.
   const [loadedAquariumId, setLoadedAquariumId] = useState<string | null>(null);
   const [introduced, setIntroduced] = useState<CreatedFish | null>(null);
+  const growthNews = useGrowthNews(fish, loadedAquariumId);
   const [appearance, setAppearance] = useState<AquariumCustomization>(
     DEFAULT_AQUARIUM_CUSTOMIZATION,
   );
@@ -523,7 +529,7 @@ export function TvAquariumPage() {
         </Suspense>
       )}
 
-      {!paused && <FishCaption fish={introduced} />}
+      {!paused && <FishCaption fish={introduced} news={growthNews} />}
 
       {!paused && guestCode && <GuestInvitation code={guestCode} />}
 

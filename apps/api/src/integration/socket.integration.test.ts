@@ -23,6 +23,7 @@ const {
   disconnectGuests,
   setTvDisplayPaused,
 } = await import('../realtime/socket.js');
+const { countMeal } = await import('../services/growth.service.js');
 
 const authBase = process.env.BETTER_AUTH_URL ?? 'http://localhost:3001';
 const createdEmails: string[] = [];
@@ -394,6 +395,55 @@ describe('Socket.IO with real PostgreSQL and Better Auth', () => {
 
     await vi.waitFor(() => expect(onTv).toEqual([water, fish]));
     expect(onPhone).toEqual([]);
+  });
+
+  it('lets the fish of a fed aquarium grow once a day', async () => {
+    const { user, cookie } = await createParent();
+    const aquarium = await createAquarium(user.id);
+    const other = await createAquarium(user.id);
+    const hoursAgo = (hours: number) => new Date(Date.now() - hours * 3_600_000);
+    const addFish = (name: string, aquariumId: string, lastMealAt: Date | null) =>
+      prisma.fish.create({ data: { name, aquariumId, ownerId: user.id, lastMealAt, meals: 2 } });
+    await addFish('new', aquarium.id, null);
+    await addFish('yesterday', aquarium.id, hoursAgo(20));
+    await addFish('today', aquarium.id, hoursAgo(3));
+    await addFish('elsewhere', other.id, null);
+    const meals = async () =>
+      Object.fromEntries(
+        (await prisma.fish.findMany({ where: { ownerId: user.id } })).map((fish) => [
+          fish.name,
+          fish.meals,
+        ]),
+      );
+
+    const { token } = await createDisplay(user.id, aquarium.id);
+    const tv = await connect({ displayToken: token });
+    const phone = await connect({ cookie });
+    await join(tv, 'tv:join');
+    await join(phone, 'aquarium:join', aquarium.id);
+
+    // Saying hello to a fish is not food.
+    phone.emit('aquarium:touch', {
+      aquariumId: aquarium.id,
+      touch: { kind: 'fish', fishId: 'nemo' },
+    });
+    await join(phone, 'aquarium:join', aquarium.id);
+    expect(await meals()).toEqual({ new: 2, yesterday: 2, today: 2, elsewhere: 2 });
+
+    const changed = waitForEvent(tv, 'aquarium:changed');
+    const water = { aquariumId: aquarium.id, touch: { kind: 'water', x: 0.2, y: 0.4 } };
+    phone.emit('aquarium:touch', water);
+    phone.emit('aquarium:touch', water);
+    await changed;
+    const grown = { new: 3, yesterday: 3, today: 2, elsewhere: 2 };
+    expect(await meals()).toEqual(grown);
+    expect(await countMeal(aquarium.id)).toBe(false);
+    expect(await meals()).toEqual(grown);
+
+    // The button counts like a touch.
+    const otherPhone = await connect({ cookie });
+    await otherPhone.timeout(2000).emitWithAck('aquarium:feed', other.id);
+    await vi.waitFor(async () => expect((await meals()).elsewhere).toBe(3));
   });
 
   it('answers but ignores a flood of events from one connection', async () => {

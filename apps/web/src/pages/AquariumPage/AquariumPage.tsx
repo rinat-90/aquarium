@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
+import { canGrow } from '@aquarium/aquarium-engine/growth';
 import { socket } from '../../lib/socket';
 
 import { aquariumApi, fishApi, type AquariumAmbience } from '../../lib/aquarium-api';
@@ -317,6 +318,8 @@ export function AquariumPage() {
 
     return () => window.clearInterval(interval);
   }, [feedCooldownUntil]);
+
+  const readyToGrow = fish.filter((item) => canGrow(item)).length;
 
   const handleFeedFish = () => {
     if (!aquarium?.id || feedPending || Date.now() < feedCooldownUntil) {
@@ -637,6 +640,7 @@ export function AquariumPage() {
               }
             }
             fish={fish}
+            readyToGrow={readyToGrow}
             onBack={() => navigate('/aquariums')}
             onFeed={handleFeedFish}
             onAddFish={() => {
@@ -666,6 +670,7 @@ export function AquariumPage() {
             loading={loading}
             name={aquariumName}
             fishCount={fish.length}
+            readyToGrow={readyToGrow}
             feedCooldownSeconds={feedCooldownSeconds}
             feedPending={feedPending}
             onBack={() => navigate('/aquariums')}
@@ -736,6 +741,7 @@ export function AquariumPage() {
         >
           <section className="finny-first-fish-celebration__card">
             <h2 id="finny-celebration-title">Your first fish is swimming!</h2>
+            <p>It is still a baby. Feed it every day and it will grow.</p>
             <div className="finny-first-fish-celebration__actions">
               <Button onClick={dismissFirstFishCelebration}>Keep watching</Button>
               <Button

@@ -71,6 +71,7 @@ export async function guestRoutes(app: FastifyInstance) {
         paintKey: true,
         headDirection: true,
         size: true,
+        meals: true,
         createdAt: true,
       },
     });

@@ -19,6 +19,9 @@ export type ApiFish = {
   fromGuest: boolean;
   /** Who made it. Null when nobody said. */
   artist: string | null;
+  /** Feedings that made it grow, and when the last one was. */
+  meals: number;
+  lastMealAt: string | null;
   /** Opens the public page of this fish. Null while it is not shared. */
   shareCode: string | null;
   ownerId: string;

@@ -1,3 +1,4 @@
+import type { Meals } from '@aquarium/aquarium-engine/growth';
 import { fishApi, type ApiFish } from '../lib/aquarium-api';
 import type { CreatedFish } from '../types/fish';
 import { toFishSpecies } from '../config/fishSpecies';
@@ -16,7 +17,8 @@ export type VisibleFish = Pick<
   | 'size'
   | 'headDirection'
   | 'createdAt'
-> & { fromGuest?: boolean; artist?: string | null };
+> &
+  Meals & { fromGuest?: boolean; artist?: string | null };
 
 type GetTexture = (fishId: string) => Promise<Blob>;
 
@@ -36,6 +38,8 @@ export async function mapApiFish(
       type: 'drawn',
       image: texture ?? '',
       size: item.size,
+      meals: item.meals,
+      lastMealAt: item.lastMealAt,
       name: item.name,
       createdAt: item.createdAt,
       headDirection: item.headDirection,
@@ -52,6 +56,8 @@ export async function mapApiFish(
     finColor: item.finColor,
     paintImage: texture,
     size: item.size,
+    meals: item.meals,
+    lastMealAt: item.lastMealAt,
     name: item.name,
     createdAt: item.createdAt,
     artist: item.artist,

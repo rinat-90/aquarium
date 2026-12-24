@@ -7,6 +7,8 @@ type AquariumHUDProps = {
   loading: boolean;
   name: string;
   fishCount: number;
+  /** How many fish grow when they are fed now. */
+  readyToGrow: number;
   feedCooldownSeconds: number;
   feedPending: boolean;
   onBack: () => void;
@@ -25,6 +27,7 @@ export function AquariumHUD({
   loading,
   name,
   fishCount,
+  readyToGrow,
   feedCooldownSeconds,
   feedPending,
   onBack,
@@ -58,7 +61,9 @@ export function AquariumHUD({
           ) : (
             <>
               <strong>{name}</strong>
-              <span>{fishCount} fish</span>
+              <span>
+                {fishCount} fish{readyToGrow > 0 && `, ${readyToGrow} ready to grow`}
+              </span>
             </>
           )}
         </div>

@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
+import { growthScale } from '@aquarium/aquarium-engine/growth';
 import type { ApiAquarium } from '../../lib/aquarium-api';
 import { aquariumScene } from './aquariumScene';
 import { FishSprite } from './FishSprite';
@@ -40,7 +41,8 @@ export function AquariumWindow({ aquarium, sizes, eager = false, children }: Pro
       )}
       {aquarium.fish.slice(0, PLACES.length).map((fish, index) => {
         const place = PLACES[index];
-        const width = 15 * place.scale * Math.min(1.3, Math.max(0.7, fish.size));
+        const grownUp = 15 * place.scale * Math.min(1.3, Math.max(0.7, fish.size));
+        const width = grownUp * growthScale(fish.meals);
         const style: CSSProperties = {
           left: `${place.left}%`,
           top: `${place.top}%`,

@@ -90,9 +90,13 @@
   box-shadow: var(--shadow-float);
 }
 .finny-first-fish-celebration__card h2 {
-  margin: 0 0 14px;
+  margin: 0 0 4px;
   font-size: 22px;
   font-weight: 680;
+}
+.finny-first-fish-celebration__card p {
+  margin: 0 0 14px;
+  color: var(--muted);
 }
 .finny-first-fish-celebration__actions {
   display: grid;
