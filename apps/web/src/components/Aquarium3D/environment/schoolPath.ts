@@ -17,6 +17,11 @@ const MAX_TURN = 0.55;
 /** Radians. */
 const MAX_TURN_BY_SHORTEST_WAY = 1.9;
 const MAX_CLIMB = 0.2;
+/**
+ * A turn needs some room in front of the water of the school. It never takes more
+ * than this, or the fish at the edge would come in among those of the aquarium.
+ */
+export const TURNING_ROOM = 1.2;
 const TRAIL_SECONDS_PER_STEP = 0.15;
 const TRAIL_STEPS = 72;
 
@@ -85,7 +90,10 @@ export function createSchoolPath(
     climb += (slope - climb) * ease;
 
     lead.x += Math.cos(heading) * SPEED * seconds;
-    lead.z += Math.sin(heading) * SPEED * seconds;
+    // Toward the glass it slows down gently, until it has turned.
+    const ahead = Math.sin(heading) * SPEED * seconds;
+    const taken = Math.max(0, lead.z - water.maxZ) / TURNING_ROOM;
+    lead.z += ahead > 0 ? ahead * Math.max(0, 1 - taken) : ahead;
     lead.y += climb * SPEED * seconds;
   };
 
