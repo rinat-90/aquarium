@@ -12,6 +12,10 @@ import {
 } from './corals';
 import type { ReefAssetId } from '../../../features/aquarium-customization/reefAssets';
 import { MeshBuilder } from './meshBuilder';
+import { buildAnchor, buildDiver, buildStatue } from './figures';
+import { buildStepTemple, buildTemple } from './masonry';
+import { buildStarlightCoral, buildStarlightFingers } from './starlight';
+import { buildSubmarine } from './submarine';
 import { buildCrab, buildSeaUrchin } from './animals';
 import { buildAnchorIce, buildFrostyRocks } from './ice';
 import { reefMotionOf } from './movers';
@@ -56,6 +60,14 @@ const BUILDERS: Record<ReefAssetId, Builder> = {
   'anchor-ice': buildAnchorIce,
   'sea-urchin': buildSeaUrchin,
   crab: buildCrab,
+  submarine: buildSubmarine,
+  diver: buildDiver,
+  anchor: buildAnchor,
+  'step-temple': buildStepTemple,
+  temple: buildTemple,
+  statue: buildStatue,
+  'starlight-coral': buildStarlightCoral,
+  'starlight-fingers': buildStarlightFingers,
 };
 
 /** Leaves and plates without a back side of their own. */

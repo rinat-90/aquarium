@@ -113,6 +113,23 @@ const themes = [
       bubbles: 'some',
     },
   },
+  {
+    id: 'sunken-city',
+    name: 'Sunken City',
+    emoji: '🏺',
+    appearance: { background: 'ocean', substrate: 'sand', lighting: 'sunny', bubbles: 'some' },
+  },
+  {
+    id: 'glowing-reef',
+    name: 'Glowing Reef',
+    emoji: '🌟',
+    appearance: {
+      background: 'deep-sea',
+      substrate: 'dark-gravel',
+      lighting: 'soft',
+      bubbles: 'some',
+    },
+  },
 ] as const;
 
 function canonical(value: unknown): string {

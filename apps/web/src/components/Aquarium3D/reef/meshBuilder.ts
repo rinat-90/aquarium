@@ -68,6 +68,11 @@ export class MeshBuilder {
     return this.positions.length / 3 - 1;
   }
 
+  /** Joins three points. Seen from outside, they run counterclockwise. */
+  addTriangle(a: number, b: number, c: number) {
+    this.indices.push(a, b, c);
+  }
+
   /**
    * A grid of points joined into a surface. A sheet stays open at the sides.
    * The other two are round: 'down' has its first row at the top, 'up' at the

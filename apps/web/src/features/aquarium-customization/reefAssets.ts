@@ -35,6 +35,14 @@ export const REEF_ASSET_IDS = [
   'anchor-ice',
   'sea-urchin',
   'crab',
+  'submarine',
+  'diver',
+  'anchor',
+  'step-temple',
+  'temple',
+  'statue',
+  'starlight-coral',
+  'starlight-fingers',
 ] as const;
 
 export type ReefAssetId = (typeof REEF_ASSET_IDS)[number];

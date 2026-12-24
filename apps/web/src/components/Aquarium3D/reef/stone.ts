@@ -8,7 +8,12 @@ const CREAM = new THREE.Color('#cdbf98');
 const FROST = new THREE.Color('#e6f3f8');
 
 /** Old underwater stone: mottled, darker in dents, with patches of living crust. */
-function stoneColor(color: THREE.Color, point: THREE.Vector3, light: number, growth: number) {
+export function stoneColor(
+  color: THREE.Color,
+  point: THREE.Vector3,
+  light: number,
+  growth: number,
+) {
   const { x, y, z } = point;
   const mottle = bumps(x * 6, y * 6, z * 6);
   const patch = bumps(x * 2.3 + 7, y * 2.3, z * 2.3);
@@ -169,57 +174,67 @@ function addBlock(mesh: MeshBuilder, color: THREE.Color, block: Block) {
   );
 }
 
-type Column = { x: number; z: number; height: number; broken: boolean; seed: number };
+export type Column = {
+  x: number;
+  /** Where it stands, when that is not the ground. */
+  y?: number;
+  z: number;
+  height: number;
+  broken: boolean;
+  seed: number;
+  /** 1 is a thick column. */
+  width?: number;
+  /** Only the shaft, for builders that add their own base and top. */
+  shaftOnly?: boolean;
+};
 
-function addColumn(mesh: MeshBuilder, color: THREE.Color, column: Column) {
-  const { x, z, height, broken, seed } = column;
+export function addColumn(mesh: MeshBuilder, color: THREE.Color, column: Column) {
+  const { x, y: foot = 0, z, height, broken, seed, width: thick = 1, shaftOnly } = column;
   const block = (y: number, width: number, thickness: number) =>
     addBlock(mesh, color, {
-      center: new THREE.Vector3(x, y, z),
-      size: new THREE.Vector3(width, thickness, width),
+      center: new THREE.Vector3(x, foot + y, z),
+      size: new THREE.Vector3(width * thick, thickness, width * thick),
       seed: seed + y,
     });
 
-  block(-0.02, 0.3, 0.1);
-  block(0.13, 0.245, 0.055);
-  if (!broken) {
+  if (!shaftOnly) {
+    block(-0.02, 0.3, 0.1);
+    block(0.13, 0.245, 0.055);
+  }
+  if (!broken && !shaftOnly) {
     block(height + 0.05, 0.235, 0.055);
     block(height + 0.16, 0.3, 0.07);
   }
 
-  const rows = Math.round(height * 12);
-  mesh.addGrid(
-    rows + 1,
-    42,
-    (row, turn) => {
-      // The last row closes the top of the shaft.
-      const isTop = row > (rows + 0.5) / (rows + 1);
-      const along = Math.min(1, (row * (rows + 1)) / rows);
-      const angle = turn * Math.PI * 2;
-      const flute = Math.pow(Math.abs(Math.sin(angle * 7)), 0.6);
-      const chip = bumps(Math.cos(angle) * 2 + seed, along * height * 4, Math.sin(angle) * 2);
-      const drumJoint = Math.pow(Math.abs(Math.cos(along * height * Math.PI * 1.9)), 40);
-      const radius =
-        (0.2 - along * 0.025) *
-        (0.92 + flute * 0.08) *
-        (1 - drumJoint * 0.05) *
-        (1 - Math.max(0, chip - 0.45) * 0.4);
-      const jagged = broken
-        ? along ** 6 * (Math.sin(angle * 2 + seed) * 0.11 + Math.sin(angle * 5) * 0.045)
-        : 0;
-      const point = new THREE.Vector3(
-        x + Math.cos(angle) * radius * (isTop ? 0.1 : 1),
-        0.15 + along * (height - 0.15) + jagged * (isTop ? 0.3 : 1),
-        z + Math.sin(angle) * radius * (isTop ? 0.1 : 1),
-      );
-      const light = (0.55 + flute * 0.4) * (1 - drumJoint * 0.4) * (0.75 + along * 0.3);
-      return {
-        point,
-        finish: { color: stoneColor(color, point, light, 0.65), grain: -0.7 },
-      };
-    },
-    'up',
-  );
+  const onShaft = (along: number, turn: number, inward = 1) => {
+    const angle = turn * Math.PI * 2;
+    const flute = Math.pow(Math.abs(Math.sin(angle * 7)), 0.6);
+    const chip = bumps(Math.cos(angle) * 2 + seed, along * height * 4, Math.sin(angle) * 2);
+    const drumJoint = Math.pow(Math.abs(Math.cos(along * height * Math.PI * 1.9)), 40);
+    const radius =
+      thick *
+      (0.2 - along * 0.025) *
+      (0.92 + flute * 0.08) *
+      (1 - drumJoint * 0.05) *
+      (1 - Math.max(0, chip - 0.45) * 0.4) *
+      inward;
+    const jagged = broken
+      ? thick * along ** 6 * (Math.sin(angle * 2 + seed) * 0.11 + Math.sin(angle * 5) * 0.045)
+      : 0;
+    const point = new THREE.Vector3(
+      x + Math.cos(angle) * radius,
+      foot + 0.15 + along * (height - 0.15) + jagged * (0.3 + 0.7 * inward),
+      z + Math.sin(angle) * radius,
+    );
+    const light = (0.55 + flute * 0.4) * (1 - drumJoint * 0.4) * (0.75 + along * 0.3);
+    return {
+      point,
+      finish: { color: stoneColor(color, point, light, 0.65), grain: -0.7 },
+    };
+  };
+  mesh.addGrid(Math.round(height * 12), 42, (row, turn) => onShaft(row, turn), 'up');
+  // The top is a part of its own, so it stays flat however few rows the shaft has.
+  if (broken) mesh.addGrid(1, 42, (row, turn) => onShaft(1, turn, 1 - row * 0.95), 'up');
 }
 
 /** A broken column with fallen pieces at its foot. */
