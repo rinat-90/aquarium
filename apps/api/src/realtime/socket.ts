@@ -442,6 +442,20 @@ export function disconnectGuests(aquariumId: string) {
   }
 }
 
+/** After an account is deleted, nothing that showed its aquariums stays connected. */
+export function disconnectAccount(account: {
+  userId: string;
+  aquariumIds: string[];
+  displaySessionIds: string[];
+}) {
+  account.displaySessionIds.forEach(disconnectTvDisplaySession);
+  account.aquariumIds.forEach(disconnectGuests);
+  if (!io) return;
+  for (const socket of io.sockets.sockets.values()) {
+    if (socket.data.userId === account.userId) socket.disconnect(true);
+  }
+}
+
 export function notifyAquariumChanged(aquariumId: string) {
   io?.to(aquariumRoom(aquariumId)).emit('aquarium:changed', { aquariumId });
 }

@@ -39,6 +39,27 @@
   display: grid;
   gap: 18px;
 }
+.auth-google {
+  display: grid;
+  gap: 18px;
+  min-height: 46px;
+  margin-bottom: 18px;
+}
+.auth-or {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+.auth-or::before,
+.auth-or::after {
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+  content: '';
+}
 .auth-field label {
   display: block;
   margin-bottom: 8px;
@@ -83,6 +104,11 @@
 .auth-switch + .auth-switch {
   margin-top: 8px;
 }
+.auth-terms {
+  margin: 20px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
 .auth-content a {
   font-weight: 600;
 }
@@ -99,6 +125,10 @@
 .auth-success {
   background: rgba(111, 227, 180, 0.12);
   color: var(--live);
+}
+.auth-success + .auth-google,
+.auth-success + form {
+  margin-top: 24px;
 }
 .auth-email {
   margin: 0 0 20px;

@@ -1,6 +1,7 @@
 import { betterAuth } from 'better-auth';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
 import { prisma } from '@aquarium/database';
+import { googleProvider } from './google-sign-in.js';
 import { verificationReturnUrl } from './verification-return-url.js';
 import { sendWelcomeEmail, sendPasswordResetEmail, sendVerificationEmail } from './auth-emails.js';
 
@@ -28,6 +29,17 @@ const trustedOrigins = [
 // so welcome mail is never sent when someone changes their email.
 const firstVerificationRequests = new WeakSet<object>();
 
+async function welcome(user: { email: string; name: string }) {
+  try {
+    await sendWelcomeEmail(user.email, user.name);
+  } catch (error) {
+    // A welcome email failure must never prevent signing in.
+    console.error('Failed to send Drawarium welcome email:', error);
+  }
+}
+
+const google = googleProvider();
+
 export const auth = betterAuth({
   baseURL: process.env.BETTER_AUTH_URL ?? 'http://localhost:3001',
 
@@ -50,6 +62,33 @@ export const auth = betterAuth({
     },
   },
 
+  socialProviders: google ? { google } : {},
+
+  // Google's keys to someone's profile are used once, at sign-in, and never stored.
+  account: { updateAccountOnSignIn: false },
+  databaseHooks: {
+    account: {
+      create: {
+        before: async (account) => ({
+          data: { ...account, accessToken: null, refreshToken: null, idToken: null },
+        }),
+      },
+    },
+    user: {
+      create: {
+        // Google has confirmed the email already. Other sign-ups get this after confirming theirs.
+        after: async (user) => {
+          if (user.emailVerified) void welcome(user);
+        },
+      },
+    },
+  },
+
+  // Where a Google sign-in that went wrong ends when nothing says where it began.
+  onAPIError: {
+    errorURL: new URL('/login', process.env.WEB_APP_URL ?? 'http://localhost:5173').toString(),
+  },
+
   user: {
     changeEmail: {
       enabled: true,
@@ -64,12 +103,7 @@ export const auth = betterAuth({
     afterEmailVerification: async (user, request) => {
       if (!request || !firstVerificationRequests.has(request)) return;
       firstVerificationRequests.delete(request);
-      try {
-        await sendWelcomeEmail(user.email, user.name);
-      } catch (error) {
-        // A welcome email failure must never prevent successful verification.
-        console.error('Failed to send Drawarium welcome email:', error);
-      }
+      await welcome(user);
     },
     sendOnSignUp: true,
     autoSignInAfterVerification: true,

@@ -1,19 +1,24 @@
 import { useState, type FormEvent } from 'react';
-import { Link, Navigate, useLocation, useNavigate } from 'react-router';
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { authClient } from '../../lib/auth-client';
 import { firstFishName, readFirstFish } from '../../lib/first-fish';
-import { safeRedirect, verifyEmailPath } from '../../lib/safe-redirect';
+import { googleProblem, useGoogleOffered } from '../../lib/google-sign-in';
+import { loginPath, safeRedirect, signupPath, verifyEmailPath } from '../../lib/safe-redirect';
 import { wasSignedIn } from '../../lib/signed-in-hint';
+import { GoogleButton } from '../GoogleButton/GoogleButton';
 import { AuthFormSkeleton } from '../skeletons/PageSkeletons';
 
 export function AuthScreen() {
   const location = useLocation();
   const navigate = useNavigate();
-  const redirectTo = safeRedirect(new URLSearchParams(location.search).get('redirect'));
+  const [params] = useSearchParams();
+  const redirectTo = safeRedirect(params.get('redirect'));
 
   const { data: session, isPending } = authClient.useSession();
 
   const isSignUp = location.pathname === '/signup';
+
+  const googleOffered = useGoogleOffered();
 
   const [expectSession] = useState(wasSignedIn);
   const [firstFish] = useState(readFirstFish);
@@ -21,7 +26,7 @@ export function AuthScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState(() => googleProblem(params.get('error')));
   const [loading, setLoading] = useState(false);
 
   // Only someone who was signed in here has a reason to wait for the answer.
@@ -84,6 +89,26 @@ export function AuthScreen() {
           ? `${firstFishName(firstFish)} will be waiting for you inside.`
           : 'Draw a fish and watch it swim in your own aquarium.'}
       </p>
+
+      {params.has('deleted') && !isSignUp && (
+        <div className="auth-success" role="status">
+          Your account and everything in it have been deleted.
+        </div>
+      )}
+
+      {googleOffered !== false && (
+        <div className="auth-google">
+          {/* Its place is kept while the server is asked, so the form does not jump. */}
+          {googleOffered && (
+            <GoogleButton
+              returnTo={redirectTo}
+              errorPath={isSignUp ? signupPath(redirectTo) : loginPath(redirectTo)}
+              onError={setError}
+            />
+          )}
+          <p className="auth-or">or</p>
+        </div>
+      )}
 
       <form onSubmit={handleSubmit}>
         {isSignUp && (
@@ -160,11 +185,16 @@ export function AuthScreen() {
       <p className="auth-switch">
         {isSignUp ? 'Already have an account?' : 'New here?'}{' '}
         <Link
-          to={`${isSignUp ? '/login' : '/signup'}${location.search}`}
+          to={isSignUp ? loginPath(redirectTo) : signupPath(redirectTo)}
           onClick={() => setError('')}
         >
           {isSignUp ? 'Sign in' : 'Create an account'}
         </Link>
+      </p>
+
+      <p className="auth-terms">
+        By continuing, you agree to the <Link to="/terms">Terms</Link> and{' '}
+        <Link to="/privacy">Privacy</Link>.
       </p>
     </>
   );

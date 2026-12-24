@@ -380,6 +380,12 @@ const authForm = (pathname: string) => (
     <h1>{line('6em')}</h1>
     <p className="auth-lead">{line('80%')}</p>
     <div className="skeleton-auth-form">
+      {(pathname === '/login' || pathname === '/signup') && (
+        <>
+          <Skeleton className="skeleton-button" />
+          <p className="auth-or">or</p>
+        </>
+      )}
       {times(AUTH_FIELDS[pathname] ?? 2, (index) => (
         <div key={index}>
           <span className="ui-label">{line('6em')}</span>

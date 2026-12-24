@@ -21,6 +21,7 @@ import { startCleanup } from './services/cleanup.service.js';
 import { flushErrorAlerts, reportServerError, startErrorAlerts } from './lib/error-alerts.js';
 import { sendEmail } from './lib/mailer.js';
 import { startDrawingSync } from './lib/sync-drawings.js';
+import { accountRoutes } from './routes/account.js';
 import { aquariumRoutes } from './routes/aquariums.js';
 import { errorReportRoutes } from './routes/error-reports.js';
 import { fishRoutes } from './routes/fish.js';
@@ -200,6 +201,7 @@ async function start() {
     });
 
     // Application routes.
+    await app.register(accountRoutes);
     await app.register(aquariumRoutes);
     await app.register(fishRoutes);
     await app.register(fishTextureRoutes);

@@ -15,7 +15,9 @@ export function PrivacyPage() {
       <ul>
         <li>
           <strong>Your account:</strong> your name, email address and password. The password is
-          stored scrambled, so we cannot read it.
+          stored scrambled, so we cannot read it. If you sign in with Google, there is no password:
+          Google tells us your name, your email address and the number of your Google account, and
+          we keep those. We don&apos;t keep your Google photo and cannot see anything else there.
         </li>
         <li>
           <strong>Your aquariums:</strong> their names and decorations, and when you last used them.
@@ -100,14 +102,21 @@ export function PrivacyPage() {
           It receives your name and email address.
         </li>
       </ul>
-      <p>Both are US companies. We share data with no one else, unless the law requires us to.</p>
+      <p>
+        Both are US companies. If you choose to sign in with Google, Google learns that you use
+        Drawarium. We share data with no one else, unless the law requires us to.
+      </p>
 
       <h2>Deleting your data</h2>
       <p>
         You can delete a fish for good in the album at any time. Its drawing is deleted with it.
-        Deleting an aquarium keeps its fish in the album. To delete your whole account, or to get a
-        copy of your data, write to <ContactLink /> from the address you signed up with. Backups
-        keep deleted data for up to four more weeks.
+        Deleting an aquarium keeps its fish in the album.
+      </p>
+      <p>
+        To delete your whole account, open your profile and choose “Delete account”. Your aquariums,
+        fish, drawings, shared links, sign-ins and TVs are deleted at once and cannot be brought
+        back. Backups keep deleted data for up to four more weeks. For a copy of your data, write to{' '}
+        <ContactLink /> from the address you signed up with.
       </p>
 
       <h2>Changes and questions</h2>
