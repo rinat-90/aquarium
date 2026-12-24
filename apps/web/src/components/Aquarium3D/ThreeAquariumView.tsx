@@ -4,6 +4,11 @@ import {
 } from '../../features/aquarium-customization/publishedScenery';
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, type Ref } from 'react';
 
+import {
+  dragShift,
+  shiftPlace,
+  type DecorationPlace,
+} from '../../features/aquarium-customization/decorationPlace';
 import * as THREE from 'three';
 import { Icon } from '../ui/Icon';
 import './AquariumQuickActions.css';
@@ -93,7 +98,7 @@ type ThreeAquariumViewProps = {
   };
 
   decorationEditing?: boolean;
-  onDecorationMove?: (id: string, normalizedX: number) => void;
+  onDecorationMove?: (id: string, place: DecorationPlace) => void;
   selectedDecorationId?: string | null;
   onDecorationSelect?: (id: string | null) => void;
 };
@@ -783,53 +788,44 @@ export function ThreeAquariumView({
     const pointer = new THREE.Vector2();
     const projected = new THREE.Vector3();
 
-    let draggedDecorationId: string | null = null;
-    let activeDragPointerId: number | null = null;
+    let drag: {
+      id: string;
+      pointerId: number;
+      from: { clientX: number; clientY: number };
+      start: DecorationPlace;
+      /** Null until the finger has moved far enough to be more than a tap. */
+      place: DecorationPlace | null;
+    } | null = null;
 
-    const updatePointerRay = (event: PointerEvent) => {
+    const handleDecorationPointerDown = (event: PointerEvent): boolean => {
+      // While decorating, prevent feeding and fish selection.
+      if (!decorationEditingRef.current) return false;
+      if (drag) return true;
+      if (event.button !== 0 && event.pointerType === 'mouse') return true;
+
       const rect = renderer.domElement.getBoundingClientRect();
-
-      if (rect.width === 0 || rect.height === 0) return null;
-
-      const normalizedX = THREE.MathUtils.clamp(
-        (event.clientX - rect.left) / rect.width,
-        0.06,
-        0.94,
-      );
-
+      if (rect.width === 0 || rect.height === 0) return true;
       pointer.set(
         ((event.clientX - rect.left) / rect.width) * 2 - 1,
         -((event.clientY - rect.top) / rect.height) * 2 + 1,
       );
-
       raycaster.setFromCamera(pointer, camera);
 
-      return normalizedX;
-    };
+      const environment = environmentRef.current;
+      const id = environment?.getDecorationAtPoint(raycaster) ?? null;
 
-    const handleDecorationPointerDown = (event: PointerEvent): boolean => {
-      if (!decorationEditingRef.current) return false;
-      if (activeDragPointerId !== null) return true;
-      if (event.button !== 0 && event.pointerType === 'mouse') return true;
+      onDecorationSelectRef.current?.(id);
+      environment?.setSelectedDecoration(id);
+      const start = id ? environment?.getDecorationPlace(id) : null;
+      if (!environment || !id || !start) return true;
 
-      // While decorating, prevent feeding and fish selection.
-      const normalizedX = updatePointerRay(event);
-
-      if (normalizedX === null) return true;
-
-      const id = environmentRef.current?.getDecorationAtPoint(raycaster);
-
-      onDecorationSelectRef.current?.(id ?? null);
-      environmentRef.current?.setSelectedDecoration(id ?? null);
-      if (!id) return true;
-
-      environmentRef.current?.setDraggingDecoration(id);
-      draggedDecorationId = id;
-      activeDragPointerId = event.pointerId;
+      environment.setDraggingDecoration(id);
+      const { clientX, clientY, pointerId } = event;
+      drag = { id, pointerId, from: { clientX, clientY }, start, place: null };
 
       // Keep receiving moves even when the pointer leaves the decoration.
       if (renderer.domElement.isConnected) {
-        renderer.domElement.setPointerCapture(event.pointerId);
+        renderer.domElement.setPointerCapture(pointerId);
       }
 
       event.preventDefault();
@@ -838,19 +834,20 @@ export function ThreeAquariumView({
     };
 
     const handleDecorationPointerMove = (event: PointerEvent) => {
-      if (
-        !decorationEditingRef.current ||
-        draggedDecorationId === null ||
-        activeDragPointerId !== event.pointerId
-      ) {
-        return;
+      if (!decorationEditingRef.current || drag?.pointerId !== event.pointerId) return;
+
+      const instance = appearanceRef.current?.decorationInstances?.find(
+        (item) => item.id === drag?.id,
+      );
+      const shift = dragShift(
+        { x: event.clientX - drag.from.clientX, y: event.clientY - drag.from.clientY },
+        renderer.domElement.getBoundingClientRect(),
+      );
+      // Once it moves, it can also go back to where it was.
+      if (instance && (shift || drag.place)) {
+        drag.place = shiftPlace({ ...instance, ...drag.start }, shift ?? {});
+        environmentRef.current?.moveDecoration(drag.id, drag.place);
       }
-
-      const normalizedX = updatePointerRay(event);
-
-      if (normalizedX === null) return;
-
-      environmentRef.current?.moveDecoration(draggedDecorationId, normalizedX);
 
       // Persist the final position on pointer-up rather than
       // updating React state on every pointer movement.
@@ -858,34 +855,23 @@ export function ThreeAquariumView({
     };
 
     const finishDecorationDrag = (event: PointerEvent, commit: boolean) => {
-      if (draggedDecorationId === null || activeDragPointerId !== event.pointerId) {
-        return;
-      }
+      if (drag?.pointerId !== event.pointerId) return;
+      const { id, start, place } = drag;
+      drag = null;
 
-      const normalizedX = updatePointerRay(event);
-
-      if (commit && normalizedX !== null) {
-        onDecorationMoveRef.current?.(draggedDecorationId, normalizedX);
-      }
+      if (place && commit) onDecorationMoveRef.current?.(id, place);
+      else if (place) environmentRef.current?.moveDecoration(id, start);
 
       environmentRef.current?.setDraggingDecoration(null);
-      draggedDecorationId = null;
-      activeDragPointerId = null;
 
       if (renderer.domElement.hasPointerCapture(event.pointerId)) {
         renderer.domElement.releasePointerCapture(event.pointerId);
       }
     };
 
-    const handleDecorationPointerUp = (event: PointerEvent) => {
-      finishDecorationDrag(event, true);
-    };
-
-    const handleDecorationPointerCancel = (event: PointerEvent) => {
-      if (activeDragPointerId !== event.pointerId) return;
+    const handleDecorationPointerUp = (event: PointerEvent) => finishDecorationDrag(event, true);
+    const handleDecorationPointerCancel = (event: PointerEvent) =>
       finishDecorationDrag(event, false);
-      environmentRef.current?.setAppearance(appearanceRef.current);
-    };
 
     // Both toolbar feeding and click-to-feed use the same engine and meshes.
     const spawnFood = (x: number, y: number, z: number) => {

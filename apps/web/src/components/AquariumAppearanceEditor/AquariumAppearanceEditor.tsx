@@ -20,6 +20,11 @@ import {
   type DecorationAssetDefinition,
 } from '../../features/aquarium-customization/decorationRegistry';
 
+import {
+  findFreePlace,
+  fitPlace,
+  shiftPlace,
+} from '../../features/aquarium-customization/decorationPlace';
 import type {
   AquariumCustomization,
   AquariumBackground,
@@ -267,8 +272,7 @@ export function AquariumAppearanceEditor({
     const instance: AquariumDecorationInstance = {
       id: crypto.randomUUID(),
       assetId,
-      x: 0.5,
-      depth: 0.5,
+      ...findFreePlace({ assetId, scale: asset.defaultScale }, decorationInstances),
       scale: asset.defaultScale,
       rotation: 0,
       color: asset.defaultColor,
@@ -419,32 +423,31 @@ export function AquariumAppearanceEditor({
 
                 <div className="look-controls__row" role="group" aria-label="Move decoration">
                   <span>Move</span>
-                  <button
-                    type="button"
-                    className="ui-icon-button"
-                    aria-label="Move left"
-                    disabled={selectedDecoration.x <= 0.06}
-                    onClick={() =>
-                      updateDecoration(selectedDecoration.id, {
-                        x: clamp(Number((selectedDecoration.x - 0.05).toFixed(2)), 0.06, 0.94),
-                      })
-                    }
-                  >
-                    <Icon name="back" />
-                  </button>
-                  <button
-                    type="button"
-                    className="ui-icon-button"
-                    aria-label="Move right"
-                    disabled={selectedDecoration.x >= 0.94}
-                    onClick={() =>
-                      updateDecoration(selectedDecoration.id, {
-                        x: clamp(Number((selectedDecoration.x + 0.05).toFixed(2)), 0.06, 0.94),
-                      })
-                    }
-                  >
-                    <Icon name="forward" />
-                  </button>
+                  {(
+                    [
+                      ['Move left', 'back', { x: -0.05 }],
+                      ['Move right', 'forward', { x: 0.05 }],
+                      ['Move farther away', 'farther', { depth: -0.1 }],
+                      ['Move closer', 'closer', { depth: 0.1 }],
+                    ] as const
+                  ).map(([label, icon, by]) => {
+                    const from = fitPlace(selectedDecoration);
+                    const to = shiftPlace(selectedDecoration, by);
+                    const isStuck = Math.hypot(to.x - from.x, to.depth - from.depth) < 0.002;
+                    return (
+                      <button
+                        key={label}
+                        type="button"
+                        className="ui-icon-button"
+                        aria-label={label}
+                        title={label}
+                        disabled={isStuck}
+                        onClick={() => updateDecoration(selectedDecoration.id, to)}
+                      >
+                        <Icon name={icon} />
+                      </button>
+                    );
+                  })}
                 </div>
 
                 <div className="look-controls__row" role="group" aria-label="Rotate decoration">

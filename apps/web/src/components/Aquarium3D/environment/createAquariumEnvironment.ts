@@ -24,6 +24,12 @@ import {
   getAquariumThemeScenery,
   type ThemeSceneryInstance,
 } from '../../../features/aquarium-customization/themeRegistry';
+import {
+  depthToZ,
+  fitPlace,
+  MIDDLE_DEPTH,
+  type DecorationPlace,
+} from '../../../features/aquarium-customization/decorationPlace';
 import { DECORATION_REGISTRY } from '../../../features/aquarium-customization/decorationRegistry';
 import { createAquariumDecorations } from '../decorations/createAquariumDecorations';
 import { createReefLayer, type ReefInstance } from '../reef/createReefLayer';
@@ -53,7 +59,9 @@ export type AquariumEnvironmentController = {
   resize(camera: THREE.PerspectiveCamera): void;
 
   getDecorationAtPoint(raycaster: THREE.Raycaster): string | null;
-  moveDecoration(id: string, normalizedX: number): void;
+  /** Where a decoration stands now, also when it walked away by itself. */
+  getDecorationPlace(id: string): DecorationPlace | null;
+  moveDecoration(id: string, place: DecorationPlace): void;
 
   destroy(): void;
   setSelectedDecoration: (id: string | null) => void;
@@ -65,10 +73,6 @@ const MAX_DECORATIONS = 30;
 const EVENING_FALLS_SECONDS = 5;
 /** What is left of the moving net of sunlight in the evening. */
 const EVENING_CAUSTICS = 0.35;
-
-/** Where the farthest and nearest theme scenery stands. Fish swim between them. */
-const FAR_SCENERY_Z = 2.4;
-const NEAR_SCENERY_Z = 1.8;
 
 /**
  * Water hides nothing at the front glass and everything this far from the
@@ -150,9 +154,8 @@ export function createAquariumEnvironment(options: {
       const homeX = THREE.MathUtils.clamp(instance.x, 0.02, 0.98);
 
       // From the far edge of the sand (depth 0) to the front glass (depth 1).
-      // Depth 0.5 is the middle of the tank, where people place decorations.
-      const nearness = (instance.depth - 0.5) * 2;
-      const z = nearness * (nearness > 0 ? NEAR_SCENERY_Z : FAR_SCENERY_Z);
+      const nearness = (instance.depth - MIDDLE_DEPTH) * 2;
+      const z = depthToZ(instance.depth);
 
       // The base sits slightly in the sand rather than hovering above it.
       // Nearer objects stand lower on the screen, on the sand in front.
@@ -180,14 +183,12 @@ export function createAquariumEnvironment(options: {
     });
   };
 
-  /** Decorations placed by hand all stand in the middle of the tank. */
+  /** Decorations placed by hand keep away from the sides and the glass. */
   const getUserDecorationLayout = (instances: ThemeSceneryInstance[]) =>
     getDecorationLayout(
-      instances.map((instance) => ({
-        ...instance,
-        x: THREE.MathUtils.clamp(instance.x, 0.06, 0.94),
-        depth: 0.5,
-      })),
+      instances
+        .filter(({ assetId }) => isReefAssetId(assetId))
+        .map((instance) => ({ ...instance, ...fitPlace(instance) })),
     );
 
   const syncDecorations = (force = false) => {
@@ -316,23 +317,21 @@ export function createAquariumEnvironment(options: {
     return decorations.getDecorationAtPoint(raycaster);
   };
 
-  const moveDecoration = (id: string, normalizedX: number) => {
-    const instance = (currentAppearance.decorationInstances ?? []).find((item) => item.id === id);
+  const findDecoration = (id: string) =>
+    (currentAppearance.decorationInstances ?? []).find((item) => item.id === id);
 
+  const getDecorationPlace = (id: string): DecorationPlace | null => {
+    const instance = findDecoration(id);
+    const position = decorations.getPosition(id);
+    if (!instance || !position) return null;
+    return { x: position.project(activeCamera).x / 2 + 0.5, depth: fitPlace(instance).depth };
+  };
+
+  const moveDecoration = (id: string, place: DecorationPlace) => {
+    const instance = findDecoration(id);
     if (!instance) return;
-
-    const updated = {
-      ...instance,
-      x: THREE.MathUtils.clamp(normalizedX, 0.06, 0.94),
-    };
-
-    const layout = getUserDecorationLayout([updated]);
-
-    const position = layout[0];
-
-    if (!position) return;
-
-    decorations.moveDecoration(id, position.x, position.y);
+    const [position] = getUserDecorationLayout([{ ...instance, ...place }]);
+    if (position) decorations.moveDecoration(id, position.x, position.y, position.z ?? 0);
   };
 
   return {
@@ -345,6 +344,7 @@ export function createAquariumEnvironment(options: {
     },
     getEvening,
     getDecorationAtPoint,
+    getDecorationPlace,
     moveDecoration,
 
     update(deltaTime, elapsed) {

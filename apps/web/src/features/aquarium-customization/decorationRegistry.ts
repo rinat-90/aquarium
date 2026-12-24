@@ -8,6 +8,8 @@ export type DecorationAssetDefinition = {
   defaultScale: number;
   minScale: number;
   maxScale: number;
+  /** Half of its width, depth or height at scale 1, whichever is largest. */
+  reach: number;
 };
 
 const DECORATIONS: DecorationAssetDefinition[] = [
@@ -19,6 +21,7 @@ const DECORATIONS: DecorationAssetDefinition[] = [
     defaultScale: 0.8,
     minScale: 0.5,
     maxScale: 1.8,
+    reach: 0.7,
   },
   {
     id: 'shipwreck',
@@ -28,6 +31,7 @@ const DECORATIONS: DecorationAssetDefinition[] = [
     defaultScale: 1,
     minScale: 0.5,
     maxScale: 1.6,
+    reach: 2.3,
   },
   {
     id: 'submarine',
@@ -37,6 +41,7 @@ const DECORATIONS: DecorationAssetDefinition[] = [
     defaultScale: 0.85,
     minScale: 0.5,
     maxScale: 1.6,
+    reach: 1.4,
   },
   {
     id: 'diver',
@@ -46,6 +51,7 @@ const DECORATIONS: DecorationAssetDefinition[] = [
     defaultScale: 0.8,
     minScale: 0.5,
     maxScale: 1.6,
+    reach: 1,
   },
   {
     id: 'anchor',
@@ -55,6 +61,7 @@ const DECORATIONS: DecorationAssetDefinition[] = [
     defaultScale: 0.8,
     minScale: 0.5,
     maxScale: 1.6,
+    reach: 1.1,
   },
   {
     id: 'step-temple',
@@ -64,6 +71,7 @@ const DECORATIONS: DecorationAssetDefinition[] = [
     defaultScale: 0.95,
     minScale: 0.5,
     maxScale: 1.6,
+    reach: 1.5,
   },
   {
     id: 'temple',
@@ -73,6 +81,7 @@ const DECORATIONS: DecorationAssetDefinition[] = [
     defaultScale: 0.9,
     minScale: 0.5,
     maxScale: 1.5,
+    reach: 1.8,
   },
   {
     id: 'statue',
@@ -82,6 +91,7 @@ const DECORATIONS: DecorationAssetDefinition[] = [
     defaultScale: 0.85,
     minScale: 0.5,
     maxScale: 1.5,
+    reach: 1.1,
   },
   {
     id: 'treasure-chest',
@@ -91,6 +101,7 @@ const DECORATIONS: DecorationAssetDefinition[] = [
     defaultScale: 0.9,
     minScale: 0.5,
     maxScale: 1.8,
+    reach: 1.1,
   },
   {
     id: 'coral-tower',
@@ -100,6 +111,7 @@ const DECORATIONS: DecorationAssetDefinition[] = [
     defaultScale: 1,
     minScale: 0.5,
     maxScale: 1.6,
+    reach: 1.4,
   },
   {
     id: 'broad-plant',
@@ -109,6 +121,7 @@ const DECORATIONS: DecorationAssetDefinition[] = [
     defaultScale: 1,
     minScale: 0.5,
     maxScale: 1.8,
+    reach: 0.9,
   },
   {
     id: 'stem-plant',
@@ -118,6 +131,7 @@ const DECORATIONS: DecorationAssetDefinition[] = [
     defaultScale: 1,
     minScale: 0.5,
     maxScale: 1.8,
+    reach: 0.8,
   },
   {
     id: 'moss-carpet',
@@ -127,6 +141,7 @@ const DECORATIONS: DecorationAssetDefinition[] = [
     defaultScale: 1,
     minScale: 0.5,
     maxScale: 1.8,
+    reach: 1.2,
   },
   {
     id: 'driftwood',
@@ -136,6 +151,7 @@ const DECORATIONS: DecorationAssetDefinition[] = [
     defaultScale: 1,
     minScale: 0.5,
     maxScale: 1.8,
+    reach: 1.8,
   },
   {
     id: 'living-reef',
@@ -145,6 +161,7 @@ const DECORATIONS: DecorationAssetDefinition[] = [
     defaultScale: 1,
     minScale: 0.5,
     maxScale: 1.8,
+    reach: 1.4,
   },
   {
     id: 'coral',
@@ -154,6 +171,7 @@ const DECORATIONS: DecorationAssetDefinition[] = [
     defaultScale: 1,
     minScale: 0.5,
     maxScale: 1.8,
+    reach: 1,
   },
   {
     id: 'brain-coral',
@@ -163,6 +181,7 @@ const DECORATIONS: DecorationAssetDefinition[] = [
     defaultScale: 0.9,
     minScale: 0.5,
     maxScale: 1.8,
+    reach: 0.8,
   },
   {
     id: 'finger-coral',
@@ -172,6 +191,7 @@ const DECORATIONS: DecorationAssetDefinition[] = [
     defaultScale: 0.9,
     minScale: 0.5,
     maxScale: 1.8,
+    reach: 0.7,
   },
   {
     id: 'plate-coral',
@@ -181,6 +201,7 @@ const DECORATIONS: DecorationAssetDefinition[] = [
     defaultScale: 0.9,
     minScale: 0.5,
     maxScale: 1.8,
+    reach: 1,
   },
   {
     id: 'sea-fan',
@@ -190,6 +211,7 @@ const DECORATIONS: DecorationAssetDefinition[] = [
     defaultScale: 0.9,
     minScale: 0.5,
     maxScale: 1.8,
+    reach: 1.3,
   },
   {
     id: 'anemone',
@@ -199,6 +221,7 @@ const DECORATIONS: DecorationAssetDefinition[] = [
     defaultScale: 0.9,
     minScale: 0.5,
     maxScale: 1.8,
+    reach: 1.1,
   },
   {
     id: 'tube-sponge',
@@ -208,6 +231,7 @@ const DECORATIONS: DecorationAssetDefinition[] = [
     defaultScale: 0.9,
     minScale: 0.5,
     maxScale: 1.8,
+    reach: 0.8,
   },
   {
     id: 'starfish',
@@ -217,6 +241,7 @@ const DECORATIONS: DecorationAssetDefinition[] = [
     defaultScale: 0.9,
     minScale: 0.5,
     maxScale: 1.8,
+    reach: 0.5,
   },
   {
     id: 'sea-urchin',
@@ -226,6 +251,7 @@ const DECORATIONS: DecorationAssetDefinition[] = [
     defaultScale: 0.8,
     minScale: 0.5,
     maxScale: 1.8,
+    reach: 0.5,
   },
   {
     id: 'starlight-coral',
@@ -235,6 +261,7 @@ const DECORATIONS: DecorationAssetDefinition[] = [
     defaultScale: 0.9,
     minScale: 0.5,
     maxScale: 1.8,
+    reach: 0.9,
   },
   {
     id: 'starlight-fingers',
@@ -244,6 +271,7 @@ const DECORATIONS: DecorationAssetDefinition[] = [
     defaultScale: 0.9,
     minScale: 0.5,
     maxScale: 1.6,
+    reach: 0.9,
   },
   {
     id: 'glow-mushroom',
@@ -253,6 +281,7 @@ const DECORATIONS: DecorationAssetDefinition[] = [
     defaultScale: 0.9,
     minScale: 0.5,
     maxScale: 1.8,
+    reach: 0.8,
   },
   {
     id: 'seaweed',
@@ -262,6 +291,7 @@ const DECORATIONS: DecorationAssetDefinition[] = [
     defaultScale: 0.85,
     minScale: 0.5,
     maxScale: 1.6,
+    reach: 0.7,
   },
   {
     id: 'kelp',
@@ -271,6 +301,7 @@ const DECORATIONS: DecorationAssetDefinition[] = [
     defaultScale: 1,
     minScale: 0.5,
     maxScale: 1.8,
+    reach: 1.4,
   },
   {
     id: 'forest-kelp',
@@ -280,6 +311,7 @@ const DECORATIONS: DecorationAssetDefinition[] = [
     defaultScale: 1,
     minScale: 0.5,
     maxScale: 1.4,
+    reach: 5.1,
   },
   {
     id: 'seagrass',
@@ -289,6 +321,7 @@ const DECORATIONS: DecorationAssetDefinition[] = [
     defaultScale: 1,
     minScale: 0.5,
     maxScale: 1.8,
+    reach: 1.3,
   },
   {
     id: 'glow-plant',
@@ -298,6 +331,7 @@ const DECORATIONS: DecorationAssetDefinition[] = [
     defaultScale: 1,
     minScale: 0.5,
     maxScale: 1.8,
+    reach: 0.9,
   },
   {
     id: 'rocks',
@@ -307,6 +341,7 @@ const DECORATIONS: DecorationAssetDefinition[] = [
     defaultScale: 0.9,
     minScale: 0.5,
     maxScale: 1.8,
+    reach: 1,
   },
   {
     id: 'frosty-rocks',
@@ -316,6 +351,7 @@ const DECORATIONS: DecorationAssetDefinition[] = [
     defaultScale: 0.9,
     minScale: 0.5,
     maxScale: 1.8,
+    reach: 1.1,
   },
   {
     id: 'anchor-ice',
@@ -325,6 +361,7 @@ const DECORATIONS: DecorationAssetDefinition[] = [
     defaultScale: 0.9,
     minScale: 0.5,
     maxScale: 1.8,
+    reach: 0.7,
   },
   {
     id: 'reef-arch',
@@ -334,6 +371,7 @@ const DECORATIONS: DecorationAssetDefinition[] = [
     defaultScale: 1,
     minScale: 0.5,
     maxScale: 1.8,
+    reach: 1.3,
   },
   {
     id: 'ruin-column',
@@ -343,6 +381,7 @@ const DECORATIONS: DecorationAssetDefinition[] = [
     defaultScale: 0.9,
     minScale: 0.5,
     maxScale: 1.6,
+    reach: 1,
   },
   {
     id: 'ruin-arch',
@@ -352,6 +391,7 @@ const DECORATIONS: DecorationAssetDefinition[] = [
     defaultScale: 0.8,
     minScale: 0.5,
     maxScale: 1.4,
+    reach: 1.4,
   },
   {
     id: 'reef-fan',
@@ -361,6 +401,7 @@ const DECORATIONS: DecorationAssetDefinition[] = [
     defaultScale: 0.9,
     minScale: 0.5,
     maxScale: 1.8,
+    reach: 1.3,
   },
 ];
 

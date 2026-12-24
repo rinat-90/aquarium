@@ -2,6 +2,11 @@ import * as THREE from 'three';
 import { createReefLayer, type ReefInstance } from '../reef/createReefLayer';
 import type { MoverContext } from '../reef/movers';
 
+/** Extra room around an object for a finger. */
+const FINGER_ROOM = 0.08;
+/** How much the width of an object counts when several are under the finger. */
+const SMALL_FIRST = 0.3;
+
 /** The decorations people place by hand: they can be selected and dragged. */
 export function createAquariumDecorations(scene: THREE.Scene) {
   const layer = createReefLayer(scene, 'aquarium-decorations');
@@ -46,13 +51,18 @@ export function createAquariumDecorations(scene: THREE.Scene) {
       let nearestDistance = Infinity;
       const box = new THREE.Box3();
       const point = new THREE.Vector3();
+      const { origin, direction } = raycaster.ray;
 
       for (const [id, { body }] of layer.items) {
         body.updateWorldMatrix(true, false);
         box.copy(body.geometry.boundingBox!).applyMatrix4(body.matrixWorld);
+        box.expandByScalar(FINGER_ROOM);
         if (!raycaster.ray.intersectBox(box, point)) continue;
-        // Overlapping boxes: take the object whose middle is closest to the tap.
-        const distance = Math.abs(point.x - body.matrixWorld.elements[12]);
+        // Overlapping boxes: take the object whose middle is closest to the tap, and
+        // rather a small one, which would be out of reach in front of or behind a ship.
+        const [x, z] = [body.matrixWorld.elements[12], body.matrixWorld.elements[14]];
+        const tapX = origin.x + (direction.x * (z - origin.z)) / direction.z;
+        const distance = Math.abs(tapX - x) + (box.max.x - box.min.x) * SMALL_FIRST;
         if (distance < nearestDistance) {
           nearest = id;
           nearestDistance = distance;
@@ -61,8 +71,10 @@ export function createAquariumDecorations(scene: THREE.Scene) {
       return nearest;
     },
 
-    moveDecoration(id: string, x: number, y: number) {
-      layer.items.get(id)?.group.position.set(x, y, 0);
+    getPosition: (id: string) => layer.items.get(id)?.group.position.clone(),
+
+    moveDecoration(id: string, x: number, y: number, z: number) {
+      layer.items.get(id)?.group.position.set(x, y, z);
     },
 
     /** A crab waits while it is selected, so it can be moved. */
