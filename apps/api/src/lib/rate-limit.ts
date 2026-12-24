@@ -18,6 +18,8 @@ export const passwordLimit = { config: perMinute(10) };
 export const countLimit = { config: perMinute(120) };
 /** Each message becomes an email. A class may share one address. */
 export const feedbackLimit = { config: { rateLimit: { max: 10, timeWindow: 60 * 60_000 } } };
+/** Someone without an account leaves a drawing. A class may share one address. */
+export const waitingFishLimit = { config: { rateLimit: { max: 60, timeWindow: 60 * 60_000 } } };
 /** A TV asks for a new code every five minutes. */
 export const pairingLimit = { config: perMinute(20) };
 

@@ -14,6 +14,7 @@ if (!databaseUrl || new URL(databaseUrl).pathname !== '/aquarium_test') {
 
 const { prisma } = await import('@aquarium/database');
 const { auth } = await import('../lib/auth.js');
+const waiting = await import('../services/waiting-fish.service.js');
 const baseURL = process.env.BETTER_AUTH_URL ?? 'http://localhost:3001';
 const origin = new URL(baseURL).origin;
 const emailsToClean = new Set<string>();
@@ -107,6 +108,27 @@ afterAll(async () => {
 });
 
 describe('Email verification and recovery (real PostgreSQL, mocked delivery)', () => {
+  it('hands the fish made before signing up to the account that confirms the email', async () => {
+    const code = randomUUID().replaceAll('-', '');
+    await waiting.keepWaitingFish(code, { name: 'Ruby', size: 1, image: Buffer.from('ruby') });
+    const email = `auth-email-${randomUUID()}@example.test`;
+    emailsToClean.add(email);
+    await request('sign-up/email', {
+      email,
+      password: 'SecureTestPassword123!',
+      name: 'Test Parent',
+      callbackURL: `${origin}/tv/pair/abc?waitingFish=${code}`,
+    });
+    const { id } = await prisma.user.findUniqueOrThrow({ where: { email } });
+    expect(await waiting.findWaitingFish(id)).toBeNull();
+
+    // No cookies: this is another device.
+    const response = await verify({ email });
+    const landed = new URL(response.headers.get('location')!);
+    expect(landed.pathname + landed.search).toBe('/tv/pair/abc');
+    expect(await waiting.findWaitingFish(id)).toMatchObject({ name: 'Ruby' });
+  });
+
   it('creates an unverified user and sends a verification link to the correct address', async () => {
     const account = await createAccount();
     const user = await prisma.user.findUniqueOrThrow({ where: { email: account.email } });

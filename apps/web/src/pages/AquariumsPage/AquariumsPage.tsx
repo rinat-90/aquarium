@@ -5,6 +5,7 @@ import { aquariumApi, type ApiAquarium } from '../../lib/aquarium-api';
 import { onboardingApi } from '../../lib/onboarding-api';
 import { tvPairingApi } from '../../lib/tv-pairing-api';
 import { firstFishName, readFirstFish } from '../../lib/first-fish';
+import { findWaitingFish } from '../../lib/waiting-fish';
 import { saveAquariumAppearance } from '../../lib/save-aquarium-appearance';
 import { AQUARIUM_THEMES } from '../../features/aquarium-customization/themeRegistry';
 import { DEFAULT_AQUARIUM_CUSTOMIZATION } from '../../features/aquarium-customization/types';
@@ -101,10 +102,15 @@ export function AquariumsPage() {
       setError(null);
 
       try {
-        const [items, status] = await Promise.all([aquariumApi.list(), onboardingApi.get()]);
+        const [items, status, fish] = await Promise.all([
+          aquariumApi.list(),
+          onboardingApi.get(),
+          findWaitingFish(),
+        ]);
 
         if (!cancelled) {
           setAquariums(items);
+          setFirstFish(fish);
           setOnboardingCompleted(status.onboardingCompleted);
         }
       } catch (err) {

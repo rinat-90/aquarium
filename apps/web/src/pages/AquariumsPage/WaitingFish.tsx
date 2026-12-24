@@ -6,7 +6,8 @@ import type { ApiAquarium } from '../../lib/aquarium-api';
 import { chooseAquarium } from '../../lib/choose-aquarium';
 import { AQUARIUM_CAPACITY, createFish } from '../../lib/create-fish';
 import { finishFirstFish } from '../../lib/finish-first-fish';
-import { firstFishName, forgetFirstFish, type FirstFish } from '../../lib/first-fish';
+import { firstFishName, type FirstFish } from '../../lib/first-fish';
+import { settleWaitingFish } from '../../lib/waiting-fish';
 
 type Props = {
   fish: FirstFish;
@@ -40,7 +41,7 @@ export function WaitingFish({ fish, aquariums, onDiscard }: Props) {
     try {
       const residents = open.find((aquarium) => aquarium.id === aquariumId)?.fish.length ?? 0;
       await createFish(aquariumId, fish, residents);
-      forgetFirstFish();
+      settleWaitingFish(fish);
       navigate(await finishFirstFish(aquariumId));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Your fish wasn't saved. Try again.");
@@ -90,10 +91,10 @@ export function WaitingFish({ fish, aquariums, onDiscard }: Props) {
       {discarding && onDiscard && (
         <ConfirmModal
           title={`Delete ${fish.name?.trim() || 'this fish'}?`}
-          message="It is only in this browser, so it can't be brought back."
+          message="It can't be brought back."
           confirmLabel="Delete"
           onConfirm={async () => {
-            forgetFirstFish();
+            settleWaitingFish(fish);
             onDiscard();
           }}
           onClose={() => setDiscarding(false)}

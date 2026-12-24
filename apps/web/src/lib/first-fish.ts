@@ -1,6 +1,11 @@
 import type { FishCreation } from '../components/FishDrawing/FishDrawingCanvas';
 
-export type FirstFish = Extract<FishCreation, { type: 'drawn' }>;
+export type FirstFish = Extract<FishCreation, { type: 'drawn' }> & {
+  /** Names the copy that the server keeps for the new account. */
+  code?: string;
+  /** This is that copy, and the fish was made on another device. */
+  id?: string;
+};
 
 // Drawn on the landing page, before there is an account to save it in.
 const FIRST_FISH_KEY = 'drawarium-first-fish';

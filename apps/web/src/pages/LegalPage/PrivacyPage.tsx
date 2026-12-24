@@ -43,8 +43,10 @@ export function PrivacyPage() {
       <h2>Drawing without an account</h2>
       <p>
         A fish made on our home page or from a coloring page, drawn or photographed, stays in your
-        browser. It is sent to us only if you create an account and choose to put it in your
-        aquarium.
+        browser until you create an account. If you sign up with an email address, we keep a copy of
+        the fish, so that it is there when you confirm your email on another device. The copy is
+        deleted when the fish moves into your aquarium or you turn it away. If you never confirm
+        your email, we delete it after about a week, and otherwise after about a month.
       </p>
 
       <h2>Guests</h2>
