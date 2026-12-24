@@ -51,6 +51,8 @@ import {
 import { getVisibleWater } from './visibleWater';
 import { createAquariumEnvironment } from './environment/createAquariumEnvironment';
 import type { AquariumEnvironmentController } from './environment/createAquariumEnvironment';
+import { createRestingPlaceFinder } from './environment/restingPlaces';
+import { getSeabedHeight } from './environment/seabedGeometry';
 
 import {
   DEFAULT_AQUARIUM_CUSTOMIZATION,
@@ -181,6 +183,8 @@ type RenderedFish = {
   swimClock: number;
   /** Nose up or down, in radians. */
   tilt: number;
+  /** From 0, swimming, to 1, on the floor. */
+  onFloor: number;
   growth: FishGrowth;
   /** The scale of its model when it is grown up. */
   fullScale: number;
@@ -491,6 +495,7 @@ export function ThreeAquariumView({
         picture,
         swimClock: shown?.swimClock ?? 0,
         tilt: shown?.tilt ?? 0,
+        onFloor: shown?.onFloor ?? 0,
         growth,
         fullScale,
       });
@@ -763,6 +768,9 @@ export function ThreeAquariumView({
       sandCaustics,
     });
     environmentRef.current = environment;
+    const restingPlaces = createRestingPlaceFinder(environment.getRestingPlaces, (places) =>
+      aquarium.setRestingPlaces(places),
+    );
     environment.setEvening(eveningRef.current ?? false, true);
     environment.setQuality(GRAPHICS_LEVELS[graphicsQuality.getLevel()].quality);
     environment.setSelectedDecoration(selectedDecorationId);
@@ -1150,6 +1158,11 @@ export function ThreeAquariumView({
       /*
        * Update the real 3D simulation.
        */
+      let floorAnimalSize = 0;
+      for (const { id, size } of aquarium.getFish()) {
+        if (aquarium.livesOnFloor(id)) floorAnimalSize = Math.max(floorAnimalSize, size);
+      }
+      restingPlaces.update(deltaTime, environment.getLayoutVersion(), floorAnimalSize);
       aquarium.update(deltaTime);
       introductions.update(deltaTime);
 
@@ -1261,6 +1274,9 @@ export function ThreeAquariumView({
         // Add up the clock frame by frame. Multiplying the total time by the
         // current speed makes the tail jump, more so the longer the tank is open.
         rendered.swimClock += deltaTime * (2.2 * (1 - calm * 0.35) + speedRatio * 3.6);
+        const isSettled = !introduced && aquarium.isSettled(fish.id);
+        rendered.onFloor +=
+          ((isSettled ? 1 : 0) - rendered.onFloor) * (1 - Math.exp(-2 * deltaTime));
         view.update(
           rendered.swimClock,
 
@@ -1272,6 +1288,7 @@ export function ThreeAquariumView({
           // for horizontal heading. Passing nibble progress to a 3D model
           // makes its orientation incorrect, often hiding Finny's tail.
           rendered.kind === '3d' ? velocity.x : aquarium.getNibbleProgress(fish.id),
+          isSettled,
         );
       }
 
@@ -1303,7 +1320,7 @@ export function ThreeAquariumView({
 
       // Soft shadows tie the fish to the floor. They widen and fade with height.
       sandShadows.length = 0;
-      for (const { view } of threeFishRef.current.values()) {
+      for (const { view, onFloor } of threeFishRef.current.values()) {
         if (!view.group.visible) continue;
         const { position } = view.group;
         const depth = THREE.MathUtils.clamp((position.z + tankDepth / 2) / tankDepth, 0, 1);
@@ -1311,11 +1328,13 @@ export function ThreeAquariumView({
         projected.set(position.x, position.y, position.z).project(camera);
         const x = projected.x / 2 + 0.5;
         if (x < -0.1 || x > 1.1) continue;
+        // Under one that lies on the sand the shadow is where it touches the floor.
+        const floorDepth = 1 - (projected.y + 1) / 2 / getSeabedHeight(x);
         sandShadows.push({
           x,
-          depth: 0.12 + depth * 0.7,
-          size: (0.034 + depth * 0.022) * (0.8 + height * 0.7),
-          strength: 0.62 * (1 - height * 0.7),
+          depth: THREE.MathUtils.lerp(0.12 + depth * 0.7, floorDepth, onFloor),
+          size: (0.034 + depth * 0.022) * (0.8 + height * 0.7) * (1 + onFloor * 0.35),
+          strength: 0.62 * (1 - height * 0.7) * (1 + onFloor * 0.4),
         });
       }
       sandCaustics.setShadows(sandShadows);

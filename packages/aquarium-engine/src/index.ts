@@ -1,5 +1,15 @@
 import type { Fish, Food, Vector3 } from '@aquarium/types';
+import {
+  planHiding,
+  planRest,
+  wayAside,
+  type HidingPlace,
+  type RestingPlaces,
+  type StayStep,
+} from './company';
 import { fishCharacter, hashString, seededRandom, type FishCharacter } from './character';
+
+export type { HidingPlace, RestingPlaces } from './company';
 
 export type FishSpecies =
   | 'basic'
@@ -55,6 +65,12 @@ type SpeciesTraits = {
   pause: { first: number; between: number; length: Trait };
   /** How strongly it keeps near the sand, from 0 to 1. */
   low?: number;
+  /** Spends time on the floor: seconds to the first stay, and from one to the next. */
+  stays?: { hides: boolean; first: Trait; between: Trait; lift: number };
+  /** Small fish make way for it. */
+  isBig?: boolean;
+  /** Goes its own way when a big animal comes by. */
+  keepsCourse?: boolean;
   /** How much of a fish's speed it reaches when touched. */
   dash: number;
 };
@@ -129,6 +145,7 @@ const SPECIES_TRAITS: Record<FishSpecies, SpeciesTraits> = {
     depthRange: [0.8, 0.4],
     foodExcitement: [1.15, 0.25],
     pause: { first: 40, between: 40, length: [0.6, 0.8] },
+    isBig: true,
     dash: 0.85,
   },
   // Glides over the sand.
@@ -140,6 +157,8 @@ const SPECIES_TRAITS: Record<FishSpecies, SpeciesTraits> = {
     foodExcitement: [1.05, 0.25],
     pause: { first: 12, between: 14, length: [2, 2.5] },
     low: 0.5,
+    stays: { hides: false, first: [7, 9], between: [45, 22], lift: 0.14 },
+    keepsCourse: true,
     dash: 0.8,
   },
   // Pushes itself along in short trips and rests between them.
@@ -151,6 +170,8 @@ const SPECIES_TRAITS: Record<FishSpecies, SpeciesTraits> = {
     foodExcitement: [0.95, 0.2],
     pause: { first: 6, between: 7, length: [2.5, 3] },
     low: 0.3,
+    stays: { hides: true, first: [5, 8], between: [48, 20], lift: 0.62 },
+    keepsCourse: true,
     dash: 0.9,
   },
   // Long, calm lines with wide turns.
@@ -161,6 +182,7 @@ const SPECIES_TRAITS: Record<FishSpecies, SpeciesTraits> = {
     depthRange: [0.7, 0.4],
     foodExcitement: [1.05, 0.25],
     pause: { first: 12, between: 14, length: [1.5, 2] },
+    keepsCourse: true,
     dash: 0.75,
   },
   // Rises and sinks more than it travels.
@@ -171,6 +193,7 @@ const SPECIES_TRAITS: Record<FishSpecies, SpeciesTraits> = {
     depthRange: [0.5, 0.3],
     foodExcitement: [0.7, 0.15],
     pause: { first: 8, between: 9, length: [1.5, 2] },
+    keepsCourse: true,
     dash: 0.4,
   },
   // A slow swimmer that hovers between short trips.
@@ -241,6 +264,26 @@ const CAUGHT_DISTANCE = 1.3;
 /** On a quiet evening fish have no such ideas. */
 const TOO_CALM_TO_PLAY = 0.5;
 
+/** An octopus slips away when a shark comes this close, but not every time. */
+const SHARK_NEAR = 3.2;
+const HIDE_AGAIN_SECONDS = 40;
+/** A stay ends when a leg takes longer than this, for example in a crowd. */
+const LONGEST_LEG_SECONDS = 16;
+/** How fast an animal comes up from the floor. */
+const RISE_SPEED = 1.4;
+const ARRIVED_DISTANCE = 0.12;
+
+type Stay = {
+  steps: StayStep[];
+  step: number;
+  place: Vector3;
+  /** When this leg began, and when the animal got there. */
+  since: number;
+  arrivedAt: number | null;
+  /** Which way it looks out from behind a decoration. */
+  looks?: Fish['direction'];
+};
+
 type FishActivity = {
   idleUntil: number;
   nextIdleAt: number;
@@ -306,6 +349,15 @@ export class Aquarium {
   /** Playful fish that come to the glass after they ran away. */
   private comingBack = new Set<string>();
 
+  private restingPlaces: RestingPlaces = { hiding: [], sand: [] };
+
+  /** Animals on the floor or on their way there. */
+  private stays = new Map<string, Stay>();
+
+  private nextStayAt = new Map<string, number>();
+
+  private lastStays = new Map<string, { place: Vector3; at: number }>();
+
   private options: AquariumOptions;
 
   private visibleWater: { far: SwimArea; near: SwimArea } | null = null;
@@ -320,6 +372,33 @@ export class Aquarium {
    */
   setVisibleWater(far: SwimArea, near: SwimArea) {
     this.visibleWater = { far, near };
+  }
+
+  /**
+   * The engine knows nothing about decorations, so it is told where an animal can
+   * hide or lie down. One whose place is gone swims on.
+   */
+  setRestingPlaces(places: RestingPlaces) {
+    this.restingPlaces = places;
+    const same = (a: Vector3, b: Vector3) => this.distance(a, b) < 0.05;
+    for (const [id, { place }] of this.stays) {
+      const isThere =
+        places.hiding.some(({ hidden }) => same(hidden, place)) ||
+        places.sand.some((sand) => same(sand, place));
+      const fish = this.fish.get(id);
+      if (!isThere && fish) this.returnToWandering(fish);
+    }
+  }
+
+  /** Whether it needs resting places at all. */
+  livesOnFloor(id: string): boolean {
+    return this.getTraits(id).stays !== undefined;
+  }
+
+  /** Whether it has settled on the sand or behind something, not just heads there. */
+  isSettled(id: string): boolean {
+    const stay = this.stays.get(id);
+    return Boolean(stay && stay.arrivedAt !== null && stay.steps[stay.step].seconds > 0);
   }
 
   /**
@@ -415,6 +494,9 @@ export class Aquarium {
     this.nextIdeaAt.delete(id);
     this.chased.delete(id);
     this.comingBack.delete(id);
+    this.stays.delete(id);
+    this.nextStayAt.delete(id);
+    this.lastStays.delete(id);
   }
 
   /** A fish that has grown keeps swimming where it is. */
@@ -426,7 +508,7 @@ export class Aquarium {
   /**
    * A touch makes a shy fish dart away and a brave one swim up to the glass. A
    * playful fish does both. It depends on the fish alone, so the phone and the
-   * TV show the same answer.
+   * TV show the same answer. An octopus that would dart away hides instead.
    */
   touchFish(id: string) {
     const fish = this.fish.get(id);
@@ -437,17 +519,19 @@ export class Aquarium {
     this.greeted.delete(id);
 
     this.comingBack.delete(id);
+    this.stays.delete(id);
 
     const character = this.getCharacter(id);
     if (character === 'shy' || character === 'playful') {
       this.startle(fish);
-      if (character === 'playful') this.comingBack.add(id);
+      if (character === 'playful' && fish.behavior === 'startled') this.comingBack.add(id);
     } else {
       this.greet(fish);
     }
   }
 
   private startle(fish: Fish) {
+    if (this.getTraits(fish.id).stays?.hides && this.hide(fish)) return;
     fish.behavior = 'startled';
     fish.targetFoodId = undefined;
     fish.target = this.createEscapeTarget(fish);
@@ -458,6 +542,140 @@ export class Aquarium {
     fish.behavior = 'greeting';
     fish.target = this.createGreetingTarget(fish);
     this.reactingUntil.set(fish.id, this.elapsedTime + LONGEST_GREETING_SECONDS);
+  }
+
+  /** Now and then an octopus hides and a stingray lies down. */
+  private thinkOfStaying(fish: Fish) {
+    const { stays } = this.getTraits(fish.id);
+    if (!stays) return;
+
+    const nextAt = this.nextStayAt.get(fish.id);
+    if (nextAt === undefined) {
+      const [least, spread] = stays.first;
+      this.nextStayAt.set(fish.id, this.elapsedTime + least + Math.random() * spread);
+      return;
+    }
+    if (fish.behavior !== 'wandering') return;
+
+    const lastAt = this.lastStays.get(fish.id)?.at ?? -Infinity;
+    if (stays.hides && this.elapsedTime - lastAt > HIDE_AGAIN_SECONDS) {
+      for (const other of this.fish.values()) {
+        if (!this.getTraits(other.id).isBig) continue;
+        if (this.distance(fish.position, other.position) > SHARK_NEAR * other.size) continue;
+        if (this.hide(fish)) return;
+      }
+    }
+    if (this.elapsedTime < nextAt) return;
+    if (stays.hides && this.hide(fish)) return;
+    if (this.rest(fish)) return;
+    // Nowhere to go now. Look again in a while.
+    this.nextStayAt.set(fish.id, this.elapsedTime + 5);
+  }
+
+  private hide(fish: Fish): boolean {
+    const place = this.pickPlace(fish, this.restingPlaces.hiding, ({ hidden }) => hidden);
+    if (!place) return false;
+    this.stay(fish, 'hiding', place.hidden, planHiding(place, this.getLift(fish)), place);
+    return true;
+  }
+
+  private rest(fish: Fish): boolean {
+    const place = this.pickPlace(fish, this.restingPlaces.sand, (sand) => sand);
+    if (!place) return false;
+    this.stay(fish, 'resting', place, planRest(place, this.getLift(fish)));
+    return true;
+  }
+
+  private stay(
+    fish: Fish,
+    behavior: 'hiding' | 'resting',
+    place: Vector3,
+    steps: StayStep[],
+    behind?: HidingPlace,
+  ) {
+    this.returnToWandering(fish);
+    fish.behavior = behavior;
+    fish.target = { ...steps[0].at };
+    this.lastStays.set(fish.id, { place, at: this.elapsedTime });
+    const [least, spread] = this.getTraits(fish.id).stays!.between;
+    this.nextStayAt.set(fish.id, this.elapsedTime + least + Math.random() * spread);
+    this.stays.set(fish.id, {
+      steps,
+      step: 0,
+      place,
+      since: this.elapsedTime,
+      arrivedAt: null,
+      looks: behind && (behind.peek.x < behind.hidden.x ? 'left' : 'right'),
+    });
+  }
+
+  private getLift(fish: Fish): number {
+    return (this.getTraits(fish.id).stays?.lift ?? 0) * fish.size;
+  }
+
+  /** The nearest free place, and another one than last time if there is any. */
+  private pickPlace<Place>(
+    fish: Fish,
+    places: Place[],
+    pointOf: (place: Place) => Vector3,
+  ): Place | undefined {
+    const last = this.lastStays.get(fish.id)?.place;
+    let best: Place | undefined;
+    let bestDistance = Infinity;
+    for (const place of places) {
+      const point = pointOf(place);
+      const isTaken = [...this.stays].some(
+        ([id, stay]) => id !== fish.id && this.distance(stay.place, point) < 2.2 * fish.size,
+      );
+      if (isTaken) continue;
+      const isLast = last !== undefined && this.distance(last, point) < 1.5;
+      const distance = this.distance(fish.position, point) + (isLast ? 100 : 0);
+      if (distance < bestDistance) {
+        bestDistance = distance;
+        best = place;
+      }
+    }
+    return best;
+  }
+
+  /** Goes to the next leg of a stay when the time has come. */
+  private continueStay(fish: Fish, stay: Stay) {
+    const { at, seconds } = stay.steps[stay.step];
+    if (stay.arrivedAt === null) {
+      // Points on the way are only passed by.
+      const near = seconds > 0 ? ARRIVED_DISTANCE : 0.6;
+      if (this.distance(fish.position, at) < near) stay.arrivedAt = this.elapsedTime;
+      else if (this.elapsedTime - stay.since > LONGEST_LEG_SECONDS * (1 + this.calm))
+        this.returnToWandering(fish);
+      return;
+    }
+    if (this.elapsedTime - stay.arrivedAt < seconds * (1 + this.calm)) return;
+
+    stay.step += 1;
+    stay.since = this.elapsedTime;
+    stay.arrivedAt = null;
+    if (stay.step === stay.steps.length) this.returnToWandering(fish);
+    else fish.target = { ...stay.steps[stay.step].at };
+  }
+
+  /** Small fish that wander steer aside for a big one. From 0 to 1. */
+  private makeWay(fish: Fish, direction: Vector3): { direction: Vector3; hurry: number } {
+    const { isBig, keepsCourse } = this.getTraits(fish.id);
+    if (isBig || keepsCourse || fish.behavior !== 'wandering') return { direction, hurry: 0 };
+
+    let { x, y, z } = direction;
+    let hurry = 0;
+    for (const other of this.fish.values()) {
+      if (!this.getTraits(other.id).isBig) continue;
+      const aside = wayAside(fish, other);
+      x += aside.x * 3.2;
+      y += aside.y * 3.2;
+      z += aside.z * 3.2;
+      hurry = Math.max(hurry, Math.hypot(aside.x, aside.y, aside.z));
+    }
+    if (hurry === 0) return { direction, hurry };
+    const length = Math.hypot(x, y, z) || 1;
+    return { direction: { x: x / length, y: y / length, z: z / length }, hurry };
   }
 
   private getCharacter(id: string): FishCharacter {
@@ -490,7 +708,8 @@ export class Aquarium {
     this.nextIdeaAt.set(fish.id, this.elapsedTime + pause[0] + Math.random() * pause[1]);
     if (this.calm > TOO_CALM_TO_PLAY) return;
 
-    if (character === 'curious') {
+    // A shark after a small fish would look like a hunt, so it comes to the glass.
+    if (character === 'curious' || this.getTraits(fish.id).isBig) {
       this.greet(fish);
       return;
     }
@@ -499,6 +718,7 @@ export class Aquarium {
     let nearest = Infinity;
     for (const other of this.fish.values()) {
       if (other.id === fish.id || other.behavior !== 'wandering') continue;
+      if (this.getTraits(other.id).isBig) continue;
       const distance = this.distance(fish.position, other.position);
       if (distance < nearest) {
         nearest = distance;
@@ -665,6 +885,7 @@ export class Aquarium {
       }
 
       claimedFood.add(closestFood.id);
+      this.stays.delete(fish.id);
 
       fish.behavior = 'seeking-food';
 
@@ -747,11 +968,14 @@ export class Aquarium {
     let separationY = 0;
     let separationZ = 0;
     let nearbyFish = 0;
+    const { isBig } = this.getTraits(fish.id);
 
     for (const other of this.fish.values()) {
       if (other.id === fish.id) {
         continue;
       }
+      // Small fish make way for a big one, so it swims straight on.
+      if (isBig && !this.getTraits(other.id).isBig && other.behavior === 'wandering') continue;
 
       const dx = fish.position.x - other.position.x;
 
@@ -827,6 +1051,7 @@ export class Aquarium {
     const personality = this.getPersonality(fish);
 
     this.haveIdeas(fish);
+    this.thinkOfStaying(fish);
 
     if (fish.behavior === 'chasing') this.chase(fish);
 
@@ -862,6 +1087,10 @@ export class Aquarium {
       if (comesBack) this.greet(fish);
     }
 
+    const stayingAt = this.stays.get(fish.id);
+    if (stayingAt) this.continueStay(fish, stayingAt);
+    const stay = this.stays.get(fish.id);
+
     let distanceToTarget = this.distance(fish.position, fish.target);
 
     /*
@@ -876,9 +1105,12 @@ export class Aquarium {
 
     const targetDirection = this.directionTo(fish.position, fish.target);
 
-    const boundaryDirection = this.applyBoundaryAvoidance(fish, targetDirection);
-
-    const desiredDirection = this.applyFishSeparation(fish, boundaryDirection);
+    const { direction: desiredDirection, hurry } = stay
+      ? { direction: targetDirection, hurry: 0 }
+      : this.makeWay(
+          fish,
+          this.applyFishSeparation(fish, this.applyBoundaryAvoidance(fish, targetDirection)),
+        );
 
     /*
      * Small continuous speed variation keeps
@@ -906,6 +1138,8 @@ export class Aquarium {
     } else if (fish.behavior === 'wandering') {
       targetSpeed *= this.getSwimPulse(fish.id);
     }
+    // Aside without a rush, also out of a pause.
+    if (hurry > 0) targetSpeed = Math.max(targetSpeed, fish.speed * (0.5 + hurry * 1.1));
 
     targetSpeed *= 1 - this.calm * (fish.behavior === 'seeking-food' ? 0.3 : 0.5);
 
@@ -935,6 +1169,13 @@ export class Aquarium {
       }
     }
 
+    if (stay) {
+      const { seconds, brisk } = stay.steps[stay.step];
+      targetSpeed = fish.speed * (brisk ? 1.15 : 0.6) * (1 - this.calm * 0.4);
+      // Settle softly where it stays, and pass by the points on the way.
+      if (seconds > 0) targetSpeed *= Math.min(1, distanceToTarget / 0.7);
+    }
+
     const desiredVelocity: Vector3 = {
       x: desiredDirection.x * targetSpeed,
 
@@ -956,11 +1197,14 @@ export class Aquarium {
         ? 9
         : fish.behavior === 'seeking-food' ||
             fish.behavior === 'greeting' ||
-            fish.behavior === 'chasing'
+            fish.behavior === 'chasing' ||
+            hurry > 0
           ? 2.8
-          : isSlowingDown
-            ? 0.65
-            : 1.45) * personality.turnResponsiveness;
+          : stay
+            ? 4
+            : isSlowingDown
+              ? 0.65
+              : 1.45) * personality.turnResponsiveness;
 
     const steeringAmount = 1 - Math.exp(-steering * deltaTime);
 
@@ -970,23 +1214,30 @@ export class Aquarium {
 
     fish.velocity.z += (desiredVelocity.z - fish.velocity.z) * steeringAmount;
 
+    const lastY = fish.position.y;
     fish.position.x += fish.velocity.x * deltaTime;
 
     fish.position.y += fish.velocity.y * deltaTime;
 
     fish.position.z += fish.velocity.z * deltaTime;
 
-    this.keepFishInsideAquarium(fish);
+    // The floor and the space behind a decoration are lower than fish swim.
+    if (!stay) this.keepFishInsideAquarium(fish, lastY + RISE_SPEED * deltaTime);
 
-    if (Math.abs(fish.velocity.x) > 0.08) {
+    if (stay?.looks && stay.step > 0) {
+      fish.direction = stay.looks;
+    } else if (Math.abs(fish.velocity.x) > 0.08) {
       fish.direction = fish.velocity.x >= 0 ? 'right' : 'left';
     }
   }
 
-  private keepFishInsideAquarium(fish: Fish) {
+  private keepFishInsideAquarium(fish: Fish, highestFloor: number) {
     const { depthPadding } = this.getFishBounds(fish.size);
 
-    const { minX, maxX, minY, maxY } = this.getSwimArea(fish.position.z, fish.size);
+    const area = this.getSwimArea(fish.position.z, fish.size);
+    const { minX, maxX, maxY } = area;
+    // One that leaves the sand rises to where fish swim, and does not jump there.
+    const minY = Math.min(area.minY, highestFloor);
 
     const minZ = -this.options.depth / 2 + depthPadding;
 
@@ -1048,6 +1299,7 @@ export class Aquarium {
     this.greeted.delete(fish.id);
     this.chased.delete(fish.id);
     this.comingBack.delete(fish.id);
+    this.stays.delete(fish.id);
 
     const personality = this.getPersonality(fish);
 
