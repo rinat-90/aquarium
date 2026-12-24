@@ -20,6 +20,7 @@ const PATHS = {
       <path d="M12 6.5V20" />
     </>
   ),
+  play: <path d="M8 5.5v13l10.5-6.5L8 5.5Z" fill="currentColor" />,
   tv: (
     <>
       <rect x="2.5" y="4.5" width="19" height="12.5" rx="2" />

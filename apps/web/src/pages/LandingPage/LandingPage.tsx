@@ -1,7 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router';
 
-import { ModelSprite } from '../../components/AquariumWindow/FishSprite';
 import { SiteFooter } from '../../components/SiteFooter/SiteFooter';
 import { Button } from '../../components/ui/Button';
 import { Icon } from '../../components/ui/Icon';
@@ -15,13 +14,14 @@ import { countStep } from '../../lib/visit-counts';
 import { StudioSkeleton } from '../../components/skeletons/PageSkeletons';
 import { DashboardSkeleton } from '../../app/RouteSkeleton';
 import '../../components/ui/ui.css';
+import { HomeFilm } from './HomeFilm';
 import './LandingPage.css';
 
 const TryDrawing = lazy(() =>
   import('./TryDrawing').then((module) => ({ default: module.TryDrawing })),
 );
 
-// The richest looks first. The TV above already shows the last one.
+// The richest looks first. The aquarium at the top already shows the last one.
 const PLACES_TO_LIVE = [...AQUARIUM_THEMES.slice(0, -1).reverse(), AQUARIUM_THEMES.at(-1)!];
 
 /** To the right of the words. */
@@ -132,54 +132,11 @@ function Landing() {
       <main>
         <section className="landing-section landing-paper">
           <h2>From the kitchen table to the TV</h2>
+          <HomeFilm />
           <ol className="landing-paper__steps">
-            <li>
-              <img
-                src="/scenes/make-draw.webp"
-                alt="A crayon drawing of an orange fish on a sheet of paper"
-                width={720}
-                height={540}
-                loading="lazy"
-              />
-              <p>Draw a fish on paper.</p>
-            </li>
-            <li>
-              <img
-                src="/scenes/make-scan.webp"
-                alt="The same drawing seen through a phone camera"
-                width={720}
-                height={540}
-                loading="lazy"
-              />
-              <p>Take a photo. The paper disappears and the fish stays.</p>
-            </li>
-            <li className="landing-paper__tv">
-              <div
-                className="landing-tv"
-                role="img"
-                aria-label="The crayon fish swimming in a coral reef on a TV"
-              >
-                <div className="landing-tv__screen">
-                  <img src="/scenes/coral-canyon.webp" alt="" loading="lazy" />
-                  <span className="landing-tv__swimmer">
-                    <img src="/scenes/crayon-fish.webp" alt="" loading="lazy" />
-                  </span>
-                  <ModelSprite
-                    species="angelfish"
-                    bodyColor="#ffd84d"
-                    finColor="#f4f1e4"
-                    style={{ left: '24%', top: '22%', width: '11%' }}
-                  />
-                  <ModelSprite
-                    species="clownfish"
-                    bodyColor="#ff6a13"
-                    finColor="#ff7d1f"
-                    style={{ left: '70%', top: '54%', width: '10%', transform: 'scaleX(-1)' }}
-                  />
-                </div>
-              </div>
-              <p>It swims on the big screen with all your other fish.</p>
-            </li>
+            <li>Draw a fish on paper.</li>
+            <li>Take a photo. The paper disappears and the fish stays.</li>
+            <li>It swims on the big screen with all your other fish.</li>
           </ol>
           <p className="landing-aside">
             Want lines to color in? <Link to="/coloring-pages">Print a free coloring page.</Link> No

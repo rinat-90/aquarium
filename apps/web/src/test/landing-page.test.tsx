@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -50,6 +50,17 @@ describe('landing page', () => {
       'href',
       '/privacy',
     );
+  });
+
+  it('loads the film only when somebody wants to see it', () => {
+    useSession.mockReturnValue({ data: null, isPending: false });
+    open();
+    expect(document.querySelector('video')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Play the film' }));
+    const film = document.querySelector('video')!;
+    expect(film).toHaveAttribute('controls');
+    expect(film.muted).toBe(true);
+    expect(film.querySelectorAll('source')).toHaveLength(2);
   });
 
   it('sends a signed-in person to their aquariums', () => {

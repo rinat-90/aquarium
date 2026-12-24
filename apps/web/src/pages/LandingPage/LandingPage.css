@@ -106,68 +106,64 @@
   padding: clamp(72px, 11vw, 150px) var(--edge) 0;
 }
 
-/* The same fish three times: on paper, in the phone, and large on the TV. */
-.landing-paper__steps {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 2.9fr);
-  gap: 28px clamp(24px, 3.4vw, 56px);
-  margin: clamp(28px, 4vw, 56px) 0 0;
-  padding: 0;
-  list-style: none;
-}
-.landing-paper__steps li > img {
-  display: block;
-  width: 100%;
-  height: auto;
+.landing-film {
+  /* Never taller than the window, so the whole film is in view. */
+  width: min(100%, calc((100svh - 60px) * 16 / 9));
+  min-width: min(100%, 560px);
+  aspect-ratio: 16 / 9;
+  margin: clamp(28px, 4vw, 56px) auto 0;
+  overflow: hidden;
   border-radius: var(--radius-panel);
-}
-.landing-paper__steps p {
-  max-width: 30em;
-  margin: 12px 0 0;
-  font-size: 17px;
-}
-.landing-paper__tv {
-  grid-row: 1 / 3;
-  grid-column: 2;
-}
-.landing-tv {
-  padding: clamp(5px, 0.7vw, 10px);
-  border-radius: clamp(10px, 1.2vw, 18px);
   background: #02080b;
   /* The light a TV throws on the wall. */
-  box-shadow: 0 0 120px 10px rgba(40, 190, 210, 0.26);
+  box-shadow: 0 0 120px 10px rgba(40, 190, 210, 0.2);
 }
-.landing-tv__screen {
+.landing-film button {
   position: relative;
-  aspect-ratio: 16 / 9;
-  overflow: hidden;
-  border-radius: clamp(6px, 0.7vw, 10px);
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
 }
-.landing-tv__screen > img {
+.landing-film button:focus-visible {
+  outline: 3px solid var(--text);
+  outline-offset: -6px;
+  border-radius: var(--radius-panel);
+}
+.landing-film img,
+.landing-film video {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
-.landing-tv__swimmer {
+.landing-film__play {
   position: absolute;
-  top: 26%;
-  left: 36%;
-  width: 27%;
-  animation: landing-swim 9s ease-in-out infinite alternate;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+  transform: translate(-50%, -50%);
 }
-.landing-tv__swimmer img {
-  display: block;
-  width: 100%;
-  height: auto;
+.landing-film button:hover .landing-film__play {
+  background: var(--accent-hover);
 }
-@keyframes landing-swim {
-  from {
-    transform: translate(-22%, 12%) rotate(-3deg);
-  }
-  to {
-    transform: translate(34%, -10%) rotate(1deg);
-  }
+.landing-paper__steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px clamp(24px, 3.4vw, 56px);
+  margin: clamp(24px, 2.6vw, 40px) 0 0;
+  padding: 0;
+  font-size: 19px;
+  list-style: none;
 }
 .landing-aside {
   margin: clamp(28px, 3vw, 44px) 0 0;
@@ -252,15 +248,8 @@
     background: linear-gradient(rgba(4, 30, 48, 0.5), rgba(4, 30, 48, 0.42) 48%, transparent 66%);
   }
   .landing-paper__steps {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 28px 14px;
-  }
-  .landing-paper__steps p {
-    font-size: 15px;
-  }
-  .landing-paper__tv {
-    grid-row: auto;
-    grid-column: 1 / -1;
+    grid-template-columns: minmax(0, 1fr);
+    font-size: 17px;
   }
   .landing-together {
     grid-template-columns: minmax(0, 1fr);
@@ -269,10 +258,5 @@
     order: 1;
     width: min(66vw, 270px);
     margin: 0 auto;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .landing-tv__swimmer {
-    animation: none;
   }
 }
