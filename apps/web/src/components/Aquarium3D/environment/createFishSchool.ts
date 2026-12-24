@@ -14,6 +14,7 @@ const SCHOOL_COLORS: Record<AquariumBackground, SchoolColors> = {
   fantasy: { back: '#6a4fa8', side: '#c9b3ee', belly: '#f0e4ff', stripe: '#9fd8ff' },
   freshwater: { back: '#4d6a4c', side: '#b9c7a6', belly: '#e6ead2', stripe: '#46b9d6' },
   'kelp-forest': { back: '#4f6b52', side: '#b4c6a4', belly: '#e6ecd2', stripe: '#8fae8a' },
+  cave: { back: '#b8602a', side: '#ffb066', belly: '#ffe2bd', stripe: '#ffd166' },
   icy: { back: '#466478', side: '#b6ccd6', belly: '#eaf4f7', stripe: '#8fb0c0' },
 };
 

@@ -4,7 +4,16 @@ export const contentTypeSchema = z.enum(['THEME', 'FISH_SPECIES', 'DECORATION'])
 export const contentStatusSchema = z.enum(['DRAFT', 'PUBLISHED', 'ARCHIVED']);
 
 const appearanceSchema = z.strictObject({
-  background: z.enum(['ocean', 'coral', 'deep-sea', 'fantasy', 'freshwater', 'kelp-forest', 'icy']),
+  background: z.enum([
+    'ocean',
+    'coral',
+    'deep-sea',
+    'fantasy',
+    'freshwater',
+    'kelp-forest',
+    'icy',
+    'cave',
+  ]),
   substrate: z.enum(['sand', 'pebbles', 'dark-gravel', 'white-sand']),
   lighting: z.enum(['sunny', 'soft', 'night']),
   bubbles: z.enum(['none', 'some', 'lots']),
@@ -74,6 +83,7 @@ export const themeIdSchema = z.enum([
   'winter-sea',
   'sunken-city',
   'glowing-reef',
+  'reef-cave',
 ]);
 
 export const themeSceneryInstanceSchema = z.strictObject({

@@ -1,7 +1,7 @@
 import type { ReefAssetId } from './reefAssets';
 
 export type AquariumBackground =
-  'ocean' | 'coral' | 'deep-sea' | 'fantasy' | 'freshwater' | 'kelp-forest' | 'icy';
+  'ocean' | 'coral' | 'deep-sea' | 'fantasy' | 'freshwater' | 'kelp-forest' | 'icy' | 'cave';
 export type AquariumSubstrate = 'sand' | 'pebbles' | 'dark-gravel' | 'white-sand';
 export type AquariumDecoration = 'rocks' | 'driftwood' | 'green-plants' | 'red-coral' | 'cave';
 export type AquariumLighting = 'sunny' | 'soft' | 'night';

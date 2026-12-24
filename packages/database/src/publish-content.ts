@@ -130,6 +130,12 @@ const themes = [
       bubbles: 'some',
     },
   },
+  {
+    id: 'reef-cave',
+    name: 'Reef Cave',
+    emoji: '🪨',
+    appearance: { background: 'cave', substrate: 'sand', lighting: 'sunny', bubbles: 'some' },
+  },
 ] as const;
 
 function canonical(value: unknown): string {

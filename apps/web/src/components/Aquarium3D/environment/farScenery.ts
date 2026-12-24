@@ -89,6 +89,19 @@ export const FAR_SCENERY: Record<AquariumBackground, FarPlacement[]> = {
     ['rocks', 0.12, 'far', 3.2, 2, '#7b7566'],
     ['rocks', -0.7, 'far', 5, 0.8, '#7b7566'],
   ],
+  // Bright and full: this is what the cave looks out on. Its walls hide the sides.
+  cave: [
+    ['living-reef', -0.36, 'near', 1.9, 0.3, '#92867a'],
+    ['coral', -0.2, 'near', 1.5, 0, '#e9b48a'],
+    ['tube-sponge', 0.2, 'near', 1.5, 1.2, '#dfa23e'],
+    ['rocks', 0.36, 'near', 2.3, 2.3, '#8f887c'],
+    ['sea-fan', 0.29, 'near', 1.7, -0.2, '#d8557f'],
+    ['rocks', -0.42, 'far', 5, 2.1, '#8f887c'],
+    ['ruin-arch', 0.08, 'far', 2.7, 0.35, '#b5ab90'],
+    ['ruin-column', 0.25, 'far', 3, 0.8, '#b5ab90'],
+    ['rocks', 0.42, 'far', 5, 1.4, '#8f887c'],
+    ['sea-fan', -0.1, 'far', 2.4, 0, '#d8557f'],
+  ],
   icy: [
     ['frosty-rocks', -0.46, 'near', 2.4, 0.4, '#6f7a84'],
     ['frosty-rocks', -0.3, 'near', 1.3, 1.9, '#77838c'],

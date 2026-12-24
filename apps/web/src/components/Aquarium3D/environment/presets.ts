@@ -12,6 +12,8 @@ export type AquariumEnvironmentPreset = {
   };
   /** What shows through the haze at the far side. Hills unless it says otherwise. */
   farSide?: 'kelp' | 'ice';
+  /** The tank lies in a cave and looks out through its mouth. */
+  inCave?: boolean;
 };
 
 export const ENVIRONMENT_PRESETS: Record<AquariumBackground, AquariumEnvironmentPreset> = {
@@ -57,6 +59,14 @@ export const ENVIRONMENT_PRESETS: Record<AquariumBackground, AquariumEnvironment
       bottom: '#06343a',
     },
     farSide: 'kelp',
+  },
+  cave: {
+    id: 'cave',
+    background: {
+      top: '#58cbd8',
+      bottom: '#0d6079',
+    },
+    inCave: true,
   },
   icy: {
     id: 'icy',
