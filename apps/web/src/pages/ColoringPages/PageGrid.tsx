@@ -4,6 +4,7 @@ import {
   getFishTemplateAssets,
   type FishTemplateId,
 } from '../../lib/image-processing/fishTemplateRegistry';
+import { t } from '../../i18n';
 
 /** The coloring pages as sheets of paper. */
 export function PageGrid({ except }: { except?: FishTemplateId }) {
@@ -19,7 +20,7 @@ export function PageGrid({ except }: { except?: FishTemplateId }) {
               width={1000}
               height={1000}
             />
-            {page.name}
+            {t(page.name)}
           </Link>
         </li>
       ))}

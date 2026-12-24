@@ -14,6 +14,7 @@ import { finishFirstFish } from '../../lib/finish-first-fish';
 import { loadFish3DPreview } from '../../components/Fish3D/load-fish-3d-preview';
 import { Icon } from '../../components/ui/Icon';
 import { FishEditorSkeleton } from '../../components/skeletons/PageSkeletons';
+import { errorText, t } from '../../i18n';
 import '../../components/ui/ui.css';
 import '../DrawFishPage/DrawFishPage.css';
 
@@ -59,7 +60,7 @@ export function CustomizeFishPage() {
       } catch (err) {
         if (cancelled) return;
 
-        setError(err instanceof Error ? err.message : 'Failed to load aquarium fish');
+        setError(errorText(err, t('Failed to load aquarium fish')));
       } finally {
         if (!cancelled) {
           setLoading(false);
@@ -90,14 +91,14 @@ export function CustomizeFishPage() {
     if (!aquariumId || savingRef.current) return;
 
     if (creation.type !== '3d') {
-      setError('Please create a 3D fish on this page.');
+      setError(t('Please create a 3D fish on this page.'));
       return;
     }
 
     const cost = creation.size * creation.size;
 
     if (usedCapacity + cost > AQUARIUM_CAPACITY + 0.0001) {
-      setError('Not enough space in this aquarium.');
+      setError(t('Not enough space in this aquarium.'));
       return;
     }
 
@@ -110,7 +111,7 @@ export function CustomizeFishPage() {
 
       navigate(await finishFirstFish(aquariumId), { replace: true });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to create fish');
+      setError(errorText(err, t('Failed to create fish')));
     } finally {
       savingRef.current = false;
       setSaving(false);
@@ -121,15 +122,15 @@ export function CustomizeFishPage() {
     return (
       <main className="fish-studio">
         <div className="fish-studio__empty">
-          <h1>No aquarium selected</h1>
-          <p>Please select an aquarium before creating a fish.</p>
+          <h1>{t('No aquarium selected')}</h1>
+          <p>{t('Please select an aquarium before creating a fish.')}</p>
 
           <button
             type="button"
             className="ui-button ui-button--primary"
             onClick={() => navigate('/aquariums')}
           >
-            My aquariums
+            {t('My aquariums')}
           </button>
         </div>
       </main>
@@ -144,11 +145,11 @@ export function CustomizeFishPage() {
           className="ui-icon-button"
           onClick={handleBack}
           disabled={saving}
-          aria-label="Back"
+          aria-label={t('Back')}
         >
           <Icon name="back" />
         </button>
-        <h1>Paint a 3D fish</h1>
+        <h1>{t('Paint a 3D fish')}</h1>
       </header>
 
       {error && (
@@ -161,14 +162,14 @@ export function CustomizeFishPage() {
         <FishEditorSkeleton mode="color-3d" />
       ) : error && fish.length === 0 ? (
         <div className="fish-studio__empty">
-          <p>Couldn't check how much room the aquarium has.</p>
+          <p>{t("Couldn't check how much room the aquarium has.")}</p>
 
           <button
             type="button"
             className="ui-button ui-button--primary"
             onClick={() => window.location.reload()}
           >
-            Retry
+            {t('Retry')}
           </button>
         </div>
       ) : (
@@ -184,7 +185,7 @@ export function CustomizeFishPage() {
 
             {saving && (
               <div className="fish-studio__saving" role="status">
-                Saving your fish…
+                {t('Saving your fish…')}
               </div>
             )}
           </div>

@@ -9,12 +9,13 @@ import { AlbumFishDetails } from './AlbumFishDetails';
 import { AlbumPicture } from './AlbumPicture';
 
 import { AlbumSkeleton } from '../../components/skeletons/PageSkeletons';
+import { errorText, msg, t } from '../../i18n';
 import './AlbumPage.css';
 
 const FILTERS = [
-  { id: 'all', label: 'All', shows: () => true },
-  { id: 'swimming', label: 'Swimming', shows: (fish: ApiFish) => fish.aquariumId !== null },
-  { id: 'resting', label: 'Resting', shows: (fish: ApiFish) => fish.aquariumId === null },
+  { id: 'all', label: msg('All'), shows: () => true },
+  { id: 'swimming', label: msg('Swimming'), shows: (fish: ApiFish) => fish.aquariumId !== null },
+  { id: 'resting', label: msg('Resting'), shows: (fish: ApiFish) => fish.aquariumId === null },
 ] as const;
 
 /** Every fish this family made, also those that no longer swim anywhere. */
@@ -32,7 +33,7 @@ export function AlbumPage() {
         if (!cancelled) setAlbum({ fish, aquariums });
       },
       (err: unknown) => {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Could not open the album.');
+        if (!cancelled) setError(errorText(err, t('Could not open the album.')));
       },
     );
     return () => {
@@ -49,15 +50,19 @@ export function AlbumPage() {
 
   const placeOf = (item: ApiFish) => {
     const home = album?.aquariums.find((aquarium) => aquarium.id === item.aquariumId);
-    return home ? `Swimming in ${home.name}` : 'Resting';
+    return home ? t('Swimming in {aquarium}', { aquarium: home.name }) : t('Resting##one fish');
   };
 
   return (
     <>
       <header className="page-head">
-        <h1>Album</h1>
+        <h1>{t('Album')}</h1>
         {canFilter && (
-          <div className="ui-segments album-filter" role="group" aria-label="Which fish to show">
+          <div
+            className="ui-segments album-filter"
+            role="group"
+            aria-label={t('Which fish to show')}
+          >
             {FILTERS.map((item) => (
               <button
                 key={item.id}
@@ -65,7 +70,7 @@ export function AlbumPage() {
                 aria-pressed={item === filter}
                 onClick={() => setFilterId(item.id)}
               >
-                {item.label}
+                {t(item.label)}
               </button>
             ))}
           </div>
@@ -80,9 +85,9 @@ export function AlbumPage() {
         <AlbumSkeleton />
       ) : fish.length === 0 ? (
         <section className="album-empty">
-          <h2>The first page is waiting</h2>
-          <p>Every fish you make is kept here, even after it leaves its aquarium.</p>
-          <Button onClick={() => navigate('/fish/create')}>Make a fish</Button>
+          <h2>{t('The first page is waiting')}</h2>
+          <p>{t('Every fish you make is kept here, even after it leaves its aquarium.')}</p>
+          <Button onClick={() => navigate('/fish/create')}>{t('Make a fish')}</Button>
         </section>
       ) : (
         byMonth(fish.filter(filter.shows)).map((month) => (

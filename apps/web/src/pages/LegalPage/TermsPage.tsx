@@ -1,10 +1,10 @@
 import { Link } from 'react-router';
 import { ContactLink, LegalPage } from './LegalPage';
 
-// A draft until a lawyer has read it.
+// A draft until a lawyer has read it. Change its Russian version together with it.
 export function TermsPage() {
   return (
-    <LegalPage title="Terms" updated="December 24, 2026">
+    <LegalPage title="Terms" updated="2026-12-24">
       <p>These are the rules for using Drawarium. By using it, you agree to them.</p>
 
       <h2>Your account</h2>

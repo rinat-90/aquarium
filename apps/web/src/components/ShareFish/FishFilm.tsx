@@ -4,6 +4,7 @@ import type { CreatedFish } from '../../types/fish';
 import { ThreeAquariumView } from '../Aquarium3D/ThreeAquariumView';
 import { WELCOME_APPEARANCE } from '../WelcomeTank/welcomeFish';
 import { drawBrandMark, drawText } from './brandMark';
+import { t } from '../../i18n';
 
 /** Upright, so it fills a phone, but not so tall that a chat cuts it off. */
 const WIDTH = 720;
@@ -153,7 +154,7 @@ export function FishFilm({ fish, type, onDone, onFail }: Props) {
           recording={{ onFrame: (canvas) => filmFrameRef.current?.(canvas) }}
         />
       </div>
-      <p role="status">Filming, about 10 seconds…</p>
+      <p role="status">{t('Filming, about 10 seconds…')}</p>
     </div>
   );
 }

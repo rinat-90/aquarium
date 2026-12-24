@@ -7,6 +7,7 @@ import { chooseAquarium } from '../../lib/choose-aquarium';
 import { AQUARIUM_CAPACITY, createFish } from '../../lib/create-fish';
 import { finishFirstFish } from '../../lib/finish-first-fish';
 import { firstFishName, forgetFirstFish, type FirstFish } from '../../lib/first-fish';
+import { errorText, t } from '../../i18n';
 
 type Props = {
   fish: FirstFish;
@@ -43,7 +44,7 @@ export function WaitingFish({ fish, aquariums, onDiscard }: Props) {
       forgetFirstFish();
       navigate(await finishFirstFish(aquariumId));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Your fish wasn't saved. Try again.");
+      setError(errorText(err, t("Your fish wasn't saved. Try again.")));
       savingRef.current = false;
       setSaving(false);
     }
@@ -51,11 +52,11 @@ export function WaitingFish({ fish, aquariums, onDiscard }: Props) {
 
   return (
     <div className="aquariums-welcome__waiting">
-      <img src={fish.image} alt={`${firstFishName(fish)}, the fish you made`} />
+      <img src={fish.image} alt={t('{name}, the fish you made', { name: firstFishName(fish) })} />
       <div className="aquariums-welcome__move">
         {open.length > 1 && (
           <label>
-            It will live in
+            {t('It will live in')}
             <select
               className="ui-native-select"
               value={aquariumId}
@@ -71,14 +72,14 @@ export function WaitingFish({ fish, aquariums, onDiscard }: Props) {
           </label>
         )}
         {open.length === 0 && (
-          <p>There is no room in your aquariums. Move a fish to the album first.</p>
+          <p>{t('There is no room in your aquariums. Move a fish to the album first.')}</p>
         )}
         <Button disabled={saving || !aquariumId} onClick={() => void moveIn()}>
-          {saving ? 'Moving in…' : 'Put it in my aquarium'}
+          {saving ? t('Moving in…') : t('Put it in my aquarium')}
         </Button>
         {onDiscard && (
           <Button variant="ghost" disabled={saving} onClick={() => setDiscarding(true)}>
-            Don&apos;t keep it
+            {t("Don't keep it")}
           </Button>
         )}
         {error && (
@@ -89,9 +90,13 @@ export function WaitingFish({ fish, aquariums, onDiscard }: Props) {
       </div>
       {discarding && onDiscard && (
         <ConfirmModal
-          title={`Delete ${fish.name?.trim() || 'this fish'}?`}
-          message="It is only in this browser, so it can't be brought back."
-          confirmLabel="Delete"
+          title={
+            fish.name?.trim()
+              ? t('Delete {name}?', { name: fish.name.trim() })
+              : t('Delete this fish?')
+          }
+          message={t("It is only in this browser, so it can't be brought back.")}
+          confirmLabel={t('Delete')}
           onConfirm={async () => {
             forgetFirstFish();
             onDiscard();

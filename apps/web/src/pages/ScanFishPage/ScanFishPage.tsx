@@ -5,6 +5,7 @@ import '../../components/ui/ui.css';
 import '../DrawFishPage/DrawFishPage.css';
 import { findFishTemplate } from '../../lib/image-processing/fishTemplateRegistry';
 import { finishFirstFish } from '../../lib/finish-first-fish';
+import { t } from '../../i18n';
 
 export function ScanFishPage() {
   const [params] = useSearchParams();
@@ -21,11 +22,11 @@ export function ScanFishPage() {
         <Link
           to={`/fish/create?aquariumId=${encodeURIComponent(aquariumId)}`}
           className="ui-icon-button"
-          aria-label="Back"
+          aria-label={t('Back')}
         >
           <Icon name="back" />
         </Link>
-        <h1>Scan a drawing</h1>
+        <h1>{t('Scan a drawing')}</h1>
       </header>
       <ScanPaperFish
         aquariumId={aquariumId}

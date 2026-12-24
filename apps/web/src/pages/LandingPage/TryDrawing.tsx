@@ -5,6 +5,7 @@ import { Icon } from '../../components/ui/Icon';
 import { forgetDrawingDraft } from '../../lib/drawing-draft';
 import type { FishTemplateId } from '../../lib/image-processing/fishTemplateRegistry';
 import type { FirstFish } from '../../lib/first-fish';
+import { t } from '../../i18n';
 import '../DrawFishPage/DrawFishPage.css';
 
 type Props = {
@@ -16,7 +17,7 @@ type Props = {
 };
 
 /** The same drawing page as in the app, before there is an account. */
-export function TryDrawing({ onBack, onDone, title = 'Draw a fish', startPage }: Props) {
+export function TryDrawing({ onBack, onDone, title = t('Draw a fish'), startPage }: Props) {
   useEffect(() => {
     window.scrollTo(0, 0);
     // The aquarium with the new fish is at the top too.
@@ -26,7 +27,7 @@ export function TryDrawing({ onBack, onDone, title = 'Draw a fish', startPage }:
   return (
     <main className="fish-studio">
       <header className="ui-page-bar">
-        <button type="button" className="ui-icon-button" onClick={onBack} aria-label="Back">
+        <button type="button" className="ui-icon-button" onClick={onBack} aria-label={t('Back')}>
           <Icon name="back" />
         </button>
         <h1>{title}</h1>

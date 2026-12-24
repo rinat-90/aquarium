@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ThreeAquariumView } from '../Aquarium3D/ThreeAquariumView';
 import type { CreatedFish } from '../../types/fish';
 import { WELCOME_APPEARANCE } from './welcomeFish';
+import { t } from '../../i18n';
 
 /** Sharp enough for a large screen. A slower one gets fewer pixels by itself. */
 const MAX_PIXELS = 2_600_000;
@@ -32,7 +33,7 @@ export function LiveTank({ fish, onLastFrame, onGiveUp }: Props) {
           onGiveUp,
         }}
       />
-      {!touched && <p className="welcome-tank__hint">Tap the water to feed the fish</p>}
+      {!touched && <p className="welcome-tank__hint">{t('Tap the water to feed the fish')}</p>}
     </div>
   );
 }

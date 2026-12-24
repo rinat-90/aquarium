@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { Loading, Skeleton } from '../../components/ui/Skeleton';
+import { LanguageSwitch } from '../../components/LanguageSwitch/LanguageSwitch';
 import '../../components/ui/ui.css';
 import './TvPairingScreen.css';
 import { reportError } from '../../lib/report-error';
 import { TvApiError, tvPairingApi } from '../../lib/tv-pairing-api';
+import { errorText, t } from '../../i18n';
 
 // A TV has no keyboard at hand, so it renews an expired code by itself. The
 // limit stops a TV left on overnight from creating codes forever.
@@ -45,7 +47,7 @@ export function TvPairingScreen({
 
     function renew() {
       if (renewalsRef.current >= MAX_RENEWALS) {
-        setError('This code has expired.');
+        setError(t('This code has expired.'));
         return;
       }
 
@@ -116,7 +118,7 @@ export function TvPairingScreen({
         console.error('[TV] Failed to create pairing:', err);
         reportError(err);
 
-        setError(err instanceof Error ? err.message : 'Could not create pairing code');
+        setError(errorText(err, t('Could not create pairing code')));
       }
     }
 
@@ -138,9 +140,9 @@ export function TvPairingScreen({
   return (
     <main className="tv-pairing">
       <section>
-        <h1>Watch your aquarium here</h1>
+        <h1>{t('Watch your aquarium here')}</h1>
 
-        <p>Scan this code with your phone, then tap an aquarium.</p>
+        <p>{t('Scan this code with your phone, then tap an aquarium.')}</p>
 
         {challenge && !error ? (
           <div className="tv-pairing__code">
@@ -148,7 +150,7 @@ export function TvPairingScreen({
           </div>
         ) : (
           !error && (
-            <Loading label="Preparing the code…">
+            <Loading label={t('Preparing the code…')}>
               <div className="tv-pairing__code">
                 <Skeleton shape="paper" width={300} height={300} />
               </div>
@@ -170,10 +172,11 @@ export function TvPairingScreen({
                 setAttempt((value) => value + 1);
               }}
             >
-              Show a new code
+              {t('Show a new code')}
             </button>
           </>
         )}
+        <LanguageSwitch className="tv-pairing__language" />
       </section>
     </main>
   );

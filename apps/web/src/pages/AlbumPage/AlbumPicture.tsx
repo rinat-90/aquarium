@@ -6,6 +6,7 @@ import type { ApiFish } from '../../lib/aquarium-api';
 import { mapApiFish } from '../../lib/mapApiFish';
 import type { CreatedFish } from '../../types/fish';
 import { Skeleton } from '../../components/ui/Skeleton';
+import { t } from '../../i18n';
 
 // Only a painted 3D fish needs the 3D code. Most albums open without it.
 const PaintedFish = lazy(() =>
@@ -60,7 +61,7 @@ export function AlbumPicture({ fish }: { fish: ApiFish }) {
   return (
     <span ref={sheetRef} className="album-sheet">
       {missing ? (
-        <span className="album-sheet__missing">This picture could not be loaded</span>
+        <span className="album-sheet__missing">{t('This picture could not be loaded')}</span>
       ) : loaded?.type === 'drawn' ? (
         <img src={loaded.image} alt="" />
       ) : loaded ? (

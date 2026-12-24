@@ -14,6 +14,7 @@ import { wasSignedIn } from '../../lib/signed-in-hint';
 import { countStep } from '../../lib/visit-counts';
 import { ErrorPage } from '../ErrorPage/ErrorPage';
 import { TryDrawing } from '../LandingPage/TryDrawing';
+import { msg, t } from '../../i18n';
 import '../DrawFishPage/DrawFishPage.css';
 
 type Props = { how: 'scan' | 'color' };
@@ -30,13 +31,14 @@ export function BringToLifePage({ how }: Props) {
   if (session) return <ToOwnAquarium how={how} page={page.id} />;
   if (isPending && expectSession) return <Waiting how={how} />;
 
+  const names = { name: t(page.name), animal: t(page.name).toLowerCase() };
   const back = () => navigate(`/coloring-pages/${page.id}`);
   const keep = async (fish: FirstFish) => {
     // A photo is much larger than the fish will ever be shown, and browsers keep little.
     const image = await shrinkImage(fish.image, 800);
     if (!saveFirstFish({ ...fish, image })) {
       throw new Error(
-        'This browser is not letting us keep your fish. Try a normal, not private, window.',
+        msg('This browser is not letting us keep your fish. Try a normal, not private, window.'),
       );
     }
     countStep('fish');
@@ -48,7 +50,7 @@ export function BringToLifePage({ how }: Props) {
     return (
       <>
         <TryDrawing
-          title={`Color the ${page.name.toLowerCase()}`}
+          title={t('Color the {animal}', names)}
           startPage={page.id}
           onBack={back}
           onDone={(fish) => {
@@ -67,10 +69,10 @@ export function BringToLifePage({ how }: Props) {
   return (
     <main className="fish-studio">
       <header className="ui-page-bar">
-        <button type="button" className="ui-icon-button" onClick={back} aria-label="Back">
+        <button type="button" className="ui-icon-button" onClick={back} aria-label={t('Back')}>
           <Icon name="back" />
         </button>
-        <h1>Scan your {page.name.toLowerCase()}</h1>
+        <h1>{t('Scan your {animal}', names)}</h1>
       </header>
       <ScanPaperFish page={page.id} onFish={keep} />
     </main>
@@ -78,7 +80,7 @@ export function BringToLifePage({ how }: Props) {
 }
 
 function Waiting({ how }: Props) {
-  return how === 'scan' ? <ScanSkeleton /> : <StudioSkeleton title="Color on the screen" />;
+  return how === 'scan' ? <ScanSkeleton /> : <StudioSkeleton title={t('Color on the screen')} />;
 }
 
 /** Somebody with an account gets the same page in the app, for the aquarium used last. */

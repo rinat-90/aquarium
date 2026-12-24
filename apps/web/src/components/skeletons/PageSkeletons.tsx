@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Loading, Skeleton } from '../ui/Skeleton';
+import { t } from '../../i18n';
 
 // The skeletons use the pages' own styles, so that nothing moves when the page takes over.
 import '../AquariumRemote/AquariumRemote.css';
@@ -41,7 +42,7 @@ type Titled = {
 
 export function AquariumsSkeleton({ title }: Titled) {
   return (
-    <Loading label="Loading your aquariums…">
+    <Loading label={t('Loading your aquariums…')}>
       {title && (
         <div className="page-head">
           <h1>{title}</h1>
@@ -65,7 +66,7 @@ export function AquariumsSkeleton({ title }: Titled) {
 
 export function AlbumSkeleton({ title }: Titled) {
   return (
-    <Loading label="Opening the album…">
+    <Loading label={t('Opening the album…')}>
       {title && <PageHead title={title} />}
       <div className="album-month">
         <h2>{line('8em')}</h2>
@@ -85,7 +86,7 @@ export function AlbumSkeleton({ title }: Titled) {
 
 export function MakeFishSkeleton({ title }: Titled) {
   return (
-    <Loading label="Loading your aquariums…">
+    <Loading label={t('Loading your aquariums…')}>
       {title && <PageHead title={title} />}
       <ul className="make-fish">
         {times(3, (index) => (
@@ -104,7 +105,7 @@ export function MakeFishSkeleton({ title }: Titled) {
 
 export function TvManagerSkeleton({ title }: Titled) {
   return (
-    <Loading label="Looking for your TV…" className={title && 'tv-manager'}>
+    <Loading label={t('Looking for your TV…')} className={title && 'tv-manager'}>
       {title && <PageHead title={title} />}
       <div className="tv-connect">
         <div className="tv-picture">
@@ -128,7 +129,7 @@ export function TvManagerSkeleton({ title }: Titled) {
 /** Aquariums to pick from, for a TV. */
 export function TvChoicesSkeleton() {
   return (
-    <Loading label="Checking your account…" className="tv-choices">
+    <Loading label={t('Checking your account…')} className="tv-choices">
       {times(3, (index) => (
         <div key={index} className="tv-choices__item">
           <Skeleton shape="tank" className="aquarium-window" />
@@ -145,7 +146,7 @@ export function TvPairSkeleton() {
   return (
     <main className="tv-pair">
       <section className="tv-pair__content">
-        <h1>Connect your TV</h1>
+        <h1>{t('Connect your TV')}</h1>
         <TvChoicesSkeleton />
       </section>
     </main>
@@ -156,9 +157,9 @@ export function TvScannerSkeleton() {
   return (
     <div className="tv-qr-overlay">
       <div className="tv-qr-panel">
-        <Loading label="Opening the scanner…">
+        <Loading label={t('Opening the scanner…')}>
           <div className="tv-qr-heading">
-            <h2>Scan the TV code</h2>
+            <h2>{t('Scan the TV code')}</h2>
             <Skeleton className="skeleton-icon-button" />
           </div>
           <Skeleton className="tv-qr-camera" />
@@ -171,7 +172,7 @@ export function TvScannerSkeleton() {
 
 export function ProfileSkeleton() {
   return (
-    <Loading label="Loading your profile…" className="profile-page">
+    <Loading label={t('Loading your profile…')} className="profile-page">
       <div className="profile-head">
         <Skeleton shape="round" className="profile-avatar" />
         <div>
@@ -192,7 +193,7 @@ export function ProfileSkeleton() {
 
 export function VisitorsSkeleton({ title }: Titled) {
   return (
-    <Loading label="Loading the numbers…" className={title && 'visitors'}>
+    <Loading label={t('Loading the numbers…')} className={title && 'visitors'}>
       {title && <PageHead title={title} />}
       {title && <Skeleton className="visitors__period skeleton-segments" />}
       <p className="visitors__total">{line('6em')}</p>
@@ -224,7 +225,7 @@ const swatches = (count: number) => (
 /** The page to draw on, or the 3D fish to paint, with its tools. */
 export function FishEditorSkeleton({ mode = 'draw' }: { mode?: 'draw' | 'color-3d' }) {
   return (
-    <Loading label="Loading…" className="fish-studio__content">
+    <Loading label={t('Loading…')} className="fish-studio__content">
       <div className="fish-editor" data-mode={mode} data-step="make">
         <div className="fish-editor__workspace">
           <div className="fish-editor__stage">
@@ -294,10 +295,10 @@ export function StudioSkeleton({ title, mode }: StudioProps) {
 export function ScanSkeleton() {
   return (
     <main className="fish-studio">
-      <Loading label="Loading…">
+      <Loading label={t('Loading…')}>
         <div className="ui-page-bar">
           <Skeleton className="skeleton-icon-button" />
-          <h1>Scan a drawing</h1>
+          <h1>{t('Scan a drawing')}</h1>
         </div>
         <div className="skeleton-scan">
           <Skeleton className="skeleton-segments skeleton-scan__choice" />
@@ -326,7 +327,7 @@ type SceneProps = {
 export function SceneSkeleton({ inside = false, over }: SceneProps) {
   return (
     <Loading
-      label="Loading the aquarium…"
+      label={t('Loading the aquarium…')}
       className={`skeleton-scene${inside ? ' skeleton-scene--inside' : ''}`}
     >
       <Skeleton shape="tank" />
@@ -349,7 +350,7 @@ export function SceneSkeleton({ inside = false, over }: SceneProps) {
 /** The phone view of an aquarium, below its header. */
 export function RemoteBodySkeleton() {
   return (
-    <Loading label="Loading the aquarium…" className="skeleton-remote">
+    <Loading label={t('Loading the aquarium…')} className="skeleton-remote">
       <Skeleton shape="tank" className="aquarium-remote__loading" />
       <div className="aquarium-remote__main">
         <Skeleton className="skeleton-remote__action" />
@@ -400,7 +401,7 @@ const authForm = (pathname: string) => (
       {(pathname === '/login' || pathname === '/signup') && (
         <>
           <Skeleton className="skeleton-button" />
-          <p className="auth-or">or</p>
+          <p className="auth-or">{t('or')}</p>
         </>
       )}
       {times(AUTH_FIELDS[pathname] ?? 2, (index) => (
@@ -418,12 +419,12 @@ const authForm = (pathname: string) => (
 
 /** The form alone. The aquarium beside it is there already. */
 export function AuthFormSkeleton({ pathname }: { pathname: string }) {
-  return <Loading label="Loading…">{authForm(pathname)}</Loading>;
+  return <Loading label={t('Loading…')}>{authForm(pathname)}</Loading>;
 }
 
 export function AuthSkeleton({ pathname }: { pathname: string }) {
   return (
-    <Loading label="Loading…" className="auth-page">
+    <Loading label={t('Loading…')} className="auth-page">
       <div className="auth-view">
         <Skeleton shape="tank" className="skeleton-auth-view" />
       </div>
@@ -439,7 +440,7 @@ export function AuthSkeleton({ pathname }: { pathname: string }) {
 
 export function LegalSkeleton({ title }: { title: string }) {
   return (
-    <Loading label="Loading…" className="legal-page">
+    <Loading label={t('Loading…')} className="legal-page">
       <div className="legal-page__bar">{logo}</div>
       {/* Its styles need the tag. */}
       <main>
@@ -462,10 +463,10 @@ export function LegalSkeleton({ title }: { title: string }) {
 
 export function ColoringPagesSkeleton() {
   return (
-    <Loading label="Loading…" className="coloring">
+    <Loading label={t('Loading…')} className="coloring">
       <div className="coloring__bar">{logo}</div>
       <main>
-        <h1>Free sea animal coloring pages</h1>
+        <h1>{t('Free sea animal coloring pages')}</h1>
         <p className="coloring__lead">{line('100%')}</p>
         <div className="coloring__grid coloring__grid--all">
           {times(9, (index) => (
@@ -482,7 +483,7 @@ export function ColoringPagesSkeleton() {
 
 export function ColoringPageSkeleton() {
   return (
-    <Loading label="Loading…" className="coloring">
+    <Loading label={t('Loading…')} className="coloring">
       <div className="coloring__bar">{logo}</div>
       <main className="coloring__one">
         <Skeleton className="coloring__sheet" />

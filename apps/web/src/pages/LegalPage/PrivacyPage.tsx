@@ -1,10 +1,10 @@
 import { ContactLink, LegalPage } from './LegalPage';
 
 // A draft until a lawyer has read it. Every statement describes what the code does,
-// so change this page together with what is stored, sent or shown to others.
+// so change this page and its Russian version together with what is stored, sent or shown to others.
 export function PrivacyPage() {
   return (
-    <LegalPage title="Privacy" updated="December 24, 2026">
+    <LegalPage title="Privacy" updated="2026-12-24">
       <p>
         Drawarium is a family aquarium, and many of the fish in it are drawn by children. We keep
         only what the aquarium needs to work. There are no ads and no visitor tracking, and we do
@@ -77,10 +77,11 @@ export function PrivacyPage() {
 
       <h2>In your browser</h2>
       <p>
-        We use a cookie to keep you signed in. The browser also remembers a few settings, such as
-        the picture quality your screen can handle, the connection of a paired TV and the names of
-        the last people who drew a fish on this device. An unfinished drawing waits there too, so
-        you can finish it later. None of this follows you to other sites.
+        We use a cookie to keep you signed in, and another one to remember the language if you pick
+        one. The browser also remembers a few settings, such as the picture quality your screen can
+        handle, the connection of a paired TV and the names of the last people who drew a fish on
+        this device. An unfinished drawing waits there too, so you can finish it later. None of this
+        follows you to other sites.
       </p>
 
       <h2>Counting visits</h2>

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { authClient } from '../../lib/auth-client';
 import { loginPath, safeRedirect } from '../../lib/safe-redirect';
+import { t } from '../../i18n';
 
 export function VerifyEmailPage() {
   const [params] = useSearchParams();
@@ -22,9 +23,9 @@ export function VerifyEmailPage() {
         callbackURL: `${window.location.origin}${redirectTo}`,
       });
       if (result.error) throw new Error(result.error.message ?? 'Unable to send email');
-      setMessage('If the account exists and is unverified, a new email will arrive shortly.');
+      setMessage(t('If the account exists and is unverified, a new email will arrive shortly.'));
     } catch {
-      setError('Unable to send verification email. Please try again.');
+      setError(t('Unable to send verification email. Please try again.'));
     } finally {
       setSending(false);
     }
@@ -32,14 +33,14 @@ export function VerifyEmailPage() {
 
   return (
     <>
-      <h1>Check your email</h1>
+      <h1>{t('Check your email')}</h1>
       <p className="auth-lead">
-        We've sent a verification link to your inbox. Open it to finish signing up.
+        {t("We've sent a verification link to your inbox. Open it to finish signing up.")}
       </p>
 
       {email && <p className="auth-email">{email}</p>}
       <p className="auth-lead">
-        Didn't receive it? Check your spam folder, or request another link.
+        {t("Didn't receive it? Check your spam folder, or request another link.")}
       </p>
       {message && (
         <div className="auth-success" role="status">
@@ -57,13 +58,13 @@ export function VerifyEmailPage() {
         disabled={!email || sending}
         onClick={() => void resend()}
       >
-        {sending ? 'Sending…' : 'Resend verification email'}
+        {sending ? t('Sending…') : t('Resend verification email')}
       </button>
       <p className="auth-switch">
-        <Link to={loginPath(redirectTo)}>Back to sign in</Link>
+        <Link to={loginPath(redirectTo)}>{t('Back to sign in')}</Link>
       </p>
       <p className="auth-switch">
-        <Link to={redirectTo}>I've verified my email</Link>
+        <Link to={redirectTo}>{t("I've verified my email")}</Link>
       </p>
     </>
   );

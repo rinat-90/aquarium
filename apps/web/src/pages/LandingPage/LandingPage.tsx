@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useState, type CSSProperties } from
 import { Link, Navigate, useSearchParams } from 'react-router';
 
 import { ModelSprite } from '../../components/AquariumWindow/FishSprite';
+import { LanguageSwitch } from '../../components/LanguageSwitch/LanguageSwitch';
 import { SiteFooter } from '../../components/SiteFooter/SiteFooter';
 import { Button } from '../../components/ui/Button';
 import { Icon } from '../../components/ui/Icon';
@@ -14,6 +15,7 @@ import { rememberSignedIn, wasSignedIn } from '../../lib/signed-in-hint';
 import { countStep } from '../../lib/visit-counts';
 import { StudioSkeleton } from '../../components/skeletons/PageSkeletons';
 import { DashboardSkeleton } from '../../app/RouteSkeleton';
+import { t } from '../../i18n';
 import '../../components/ui/ui.css';
 import './LandingPage.css';
 
@@ -62,7 +64,7 @@ function Landing() {
 
   if (searchParams.has('draw')) {
     return (
-      <Suspense fallback={<StudioSkeleton title="Draw a fish" />}>
+      <Suspense fallback={<StudioSkeleton title={t('Draw a fish')} />}>
         <TryDrawing
           onBack={stopDrawing}
           onDone={(drawn) => {
@@ -78,12 +80,12 @@ function Landing() {
 
   const mainAction = myFish ? (
     <Link className="ui-button ui-button--primary landing-action" to="/signup">
-      Create an aquarium
+      {t('Create an aquarium')}
     </Link>
   ) : (
     <Button className="landing-action" onClick={startDrawing}>
       <Icon name="brush" />
-      Draw a fish
+      {t('Draw a fish')}
     </Button>
   );
 
@@ -94,28 +96,31 @@ function Landing() {
 
         <header className="landing-bar">
           <img src="/drawarium-header.webp" alt="Drawarium" width={720} height={195} />
-          <Link className="ui-button ui-button--ghost" to="/login">
-            Sign in
-          </Link>
+          <div className="landing-bar__links">
+            <LanguageSwitch className="ui-button ui-button--ghost" />
+            <Link className="ui-button ui-button--ghost" to="/login">
+              {t('Sign in')}
+            </Link>
+          </div>
         </header>
 
         <div className="landing-hero__words">
           {myFish ? (
             <div role="status">
-              <h1>{firstFishName(myFish)} is swimming.</h1>
-              <p>Create an aquarium to keep this fish and give it company.</p>
+              <h1>{t('{name} is swimming.', { name: firstFishName(myFish) })}</h1>
+              <p>{t('Create an aquarium to keep this fish and give it company.')}</p>
             </div>
           ) : (
             <>
-              <h1>Draw a fish. Watch it swim.</h1>
-              <p>A living aquarium for your TV, filled with the fish your family draws.</p>
+              <h1>{t('Draw a fish. Watch it swim.')}</h1>
+              <p>{t('A living aquarium for your TV, filled with the fish your family draws.')}</p>
             </>
           )}
           <div className="landing-hero__actions">
             {mainAction}
             {myFish && (
               <Button variant="ghost" onClick={startDrawing}>
-                Draw a different one
+                {t('Draw a different one')}
               </Button>
             )}
           </div>
@@ -124,33 +129,33 @@ function Landing() {
 
       <main>
         <section className="landing-section landing-paper">
-          <h2>From the kitchen table to the TV</h2>
+          <h2>{t('From the kitchen table to the TV')}</h2>
           <ol className="landing-paper__steps">
             <li>
               <img
                 src="/scenes/make-draw.webp"
-                alt="A crayon drawing of an orange fish on a sheet of paper"
+                alt={t('A crayon drawing of an orange fish on a sheet of paper')}
                 width={720}
                 height={540}
                 loading="lazy"
               />
-              <p>Draw a fish on paper.</p>
+              <p>{t('Draw a fish on paper.')}</p>
             </li>
             <li>
               <img
                 src="/scenes/make-scan.webp"
-                alt="The same drawing seen through a phone camera"
+                alt={t('The same drawing seen through a phone camera')}
                 width={720}
                 height={540}
                 loading="lazy"
               />
-              <p>Take a photo. The paper disappears and the fish stays.</p>
+              <p>{t('Take a photo. The paper disappears and the fish stays.')}</p>
             </li>
             <li className="landing-paper__tv">
               <div
                 className="landing-tv"
                 role="img"
-                aria-label="The crayon fish swimming in a coral reef on a TV"
+                aria-label={t('The crayon fish swimming in a coral reef on a TV')}
               >
                 <div className="landing-tv__screen">
                   <img src="/scenes/coral-canyon.webp" alt="" loading="lazy" />
@@ -171,12 +176,13 @@ function Landing() {
                   />
                 </div>
               </div>
-              <p>It swims on the big screen with all your other fish.</p>
+              <p>{t('It swims on the big screen with all your other fish.')}</p>
             </li>
           </ol>
           <p className="landing-aside">
-            Want lines to color in? <Link to="/coloring-pages">Print a free coloring page.</Link> No
-            paper around? Draw on the screen, or color in a 3D fish.
+            {t('Want lines to color in?')}{' '}
+            <Link to="/coloring-pages">{t('Print a free coloring page')}</Link>.{' '}
+            {t('No paper around? Draw on the screen, or color in a 3D fish.')}
           </p>
         </section>
 
@@ -184,26 +190,30 @@ function Landing() {
           <img
             className="landing-together__phone"
             src="/scenes/phone-feeding.webp"
-            alt="Fish swimming to food dropped from a phone"
+            alt={t('Fish swimming to food dropped from a phone')}
             width={640}
             height={1160}
             loading="lazy"
           />
           <div>
-            <h2>Everyone in the room can play</h2>
+            <h2>{t('Everyone in the room can play')}</h2>
             <dl>
-              <dt>Put it on the TV</dt>
-              <dd>Open Drawarium in the TV&apos;s browser and scan the code with your phone.</dd>
-              <dt>Feed the fish from the sofa</dt>
-              <dd>Tap the water on your phone. The food drops in the same place on the TV.</dd>
-              <dt>Let guests add their own</dt>
-              <dd>They scan a code on the TV and draw a fish. They don&apos;t need an account.</dd>
+              <dt>{t('Put it on the TV')}</dt>
+              <dd>{t("Open Drawarium in the TV's browser and scan the code with your phone.")}</dd>
+              <dt>{t('Feed the fish from the sofa')}</dt>
+              <dd>
+                {t('Tap the water on your phone. The food drops in the same place on the TV.')}
+              </dd>
+              <dt>{t('Let guests add their own')}</dt>
+              <dd>
+                {t("They scan a code on the TV and draw a fish. They don't need an account.")}
+              </dd>
             </dl>
           </div>
         </section>
 
         <section className="landing-places" aria-labelledby="landing-places-title">
-          <h2 id="landing-places-title">Pick a home for them</h2>
+          <h2 id="landing-places-title">{t('Pick a home for them')}</h2>
           {/* Focusable, so the keyboard can scroll it. */}
           <ul tabIndex={0} aria-labelledby="landing-places-title">
             {PLACES_TO_LIVE.map((theme) => (
@@ -215,14 +225,14 @@ function Landing() {
                   height={810}
                   loading="lazy"
                 />
-                {theme.name}
+                {t(theme.name)}
               </li>
             ))}
           </ul>
         </section>
 
         <section className="landing-end">
-          <h2>{myFish ? 'Give your fish a home' : 'What will your fish look like?'}</h2>
+          <h2>{myFish ? t('Give your fish a home') : t('What will your fish look like?')}</h2>
           {mainAction}
         </section>
       </main>

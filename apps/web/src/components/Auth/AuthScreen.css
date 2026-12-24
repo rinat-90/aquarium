@@ -109,6 +109,18 @@
   color: var(--muted);
   font-size: 13px;
 }
+.auth-language {
+  min-height: 44px;
+  margin-top: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 14px;
+}
+.auth-language:hover {
+  color: var(--text);
+}
 .auth-content a {
   font-weight: 600;
 }

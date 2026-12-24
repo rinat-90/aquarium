@@ -5,6 +5,7 @@ import {
   type FishCreation,
 } from '../../components/FishDrawing/FishDrawingCanvas';
 import { Icon } from '../../components/ui/Icon';
+import { t } from '../../i18n';
 import '../../components/ui/ui.css';
 import './DrawFishPage.css';
 
@@ -53,15 +54,15 @@ export function NativeDrawFishPage() {
           type="button"
           className="ui-icon-button"
           onClick={() => send({ type: 'draw-fish:cancel' })}
-          aria-label="Back"
+          aria-label={t('Back')}
         >
           <Icon name="back" />
         </button>
-        <h1>Draw a fish</h1>
+        <h1>{t('Draw a fish')}</h1>
       </header>
 
       <FishDrawingCanvas mode="draw" remainingCapacity={remainingCapacity} onDone={handleDone} />
-      {sending && <p role="status">Sending fish to your aquarium…</p>}
+      {sending && <p role="status">{t('Sending fish to your aquarium…')}</p>}
     </main>
   );
 }

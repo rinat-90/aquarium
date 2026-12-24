@@ -8,6 +8,7 @@ import type { AquariumCustomization } from '../../features/aquarium-customizatio
 
 import { Icon } from '../ui/Icon';
 import { SceneSkeleton } from '../skeletons/PageSkeletons';
+import { t } from '../../i18n';
 import './MobileAquariumViewer.css';
 
 type Props = {
@@ -74,12 +75,12 @@ export function MobileAquariumViewer({
         <button
           type="button"
           onClick={() => onSound(!sound)}
-          aria-label="Water sounds"
+          aria-label={t('Water sounds')}
           aria-pressed={sound}
         >
           <Icon name={sound ? 'sound' : 'soundOff'} />
         </button>
-        <button type="button" onClick={handleClose} aria-label="Close aquarium viewer">
+        <button type="button" onClick={handleClose} aria-label={t('Close aquarium viewer')}>
           <Icon name="close" />
         </button>
       </div>
@@ -104,8 +105,8 @@ export function MobileAquariumViewer({
 
       {!touched && fish.length > 0 && (
         <p className="mobile-aquarium-viewer__hint">
-          Tap the water to feed. Tap a fish to say hello.
-          {onTv && ' Your TV shows it too.'}
+          {t('Tap the water to feed. Tap a fish to say hello.')}
+          {onTv && ` ${t('Your TV shows it too.')}`}
         </p>
       )}
     </div>

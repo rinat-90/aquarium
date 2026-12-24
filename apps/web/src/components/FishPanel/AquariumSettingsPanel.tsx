@@ -8,18 +8,19 @@ import { ConfirmModal } from '../ui/ConfirmModal';
 import { Icon } from '../ui/Icon';
 import { SwitchRow } from '../ui/SwitchRow';
 import { Skeleton } from '../ui/Skeleton';
+import { errorText, msg, t } from '../../i18n';
 import '../FishPanel/FishPanel.css';
 import './AquariumSettingsPanel.css';
 
 type BroadcastStatus = 'loading' | 'live' | 'paused' | 'disconnected' | 'offline' | 'error';
 
 const BROADCAST_TEXT: Record<BroadcastStatus, string> = {
-  live: 'On TV now.',
-  paused: 'Paused. Resume it without scanning the code again.',
-  disconnected: 'The TV is off or offline. It resumes when the TV is back.',
-  offline: 'No TV is showing this aquarium.',
-  loading: 'Checking your TV…',
-  error: "Couldn't check your TV.",
+  live: msg('On TV now.'),
+  paused: msg('Paused. Resume it without scanning the code again.'),
+  disconnected: msg('The TV is off or offline. It resumes when the TV is back.'),
+  offline: msg('No TV is showing this aquarium.'),
+  loading: msg('Checking your TV…'),
+  error: msg("Couldn't check your TV."),
 };
 
 type AquariumSettingsPanelProps = {
@@ -84,7 +85,7 @@ export function AquariumSettingsPanel({
         await onStartBroadcast();
       }
     } catch (err) {
-      setBroadcastError(err instanceof Error ? err.message : 'Failed to update TV broadcast.');
+      setBroadcastError(errorText(err, t('Failed to update TV broadcast.')));
     } finally {
       setBroadcastBusy(false);
     }
@@ -121,7 +122,7 @@ export function AquariumSettingsPanel({
       await onRename(trimmedName);
       return true;
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to rename aquarium.');
+      setError(errorText(err, t('Failed to rename aquarium.')));
       return false;
     } finally {
       setSaving(false);
@@ -130,7 +131,7 @@ export function AquariumSettingsPanel({
 
   async function handleDone() {
     if (await handleSaveName()) onClose();
-    else if (!trimmedName) setError('Please enter an aquarium name.');
+    else if (!trimmedName) setError(t('Please enter an aquarium name.'));
   }
 
   const [guestsBusy, setGuestsBusy] = useState(false);
@@ -143,7 +144,7 @@ export function AquariumSettingsPanel({
     try {
       await onSetGuests(!guestCode);
     } catch (err) {
-      setGuestsError(err instanceof Error ? err.message : 'Could not change guest access.');
+      setGuestsError(errorText(err, t('Could not change guest access.')));
     } finally {
       setGuestsBusy(false);
     }
@@ -204,7 +205,7 @@ export function AquariumSettingsPanel({
       <button
         type="button"
         className="fish-panel__backdrop"
-        aria-label="Close aquarium settings"
+        aria-label={t('Close aquarium settings')}
         tabIndex={-1}
         onClick={onClose}
       />
@@ -218,14 +219,14 @@ export function AquariumSettingsPanel({
       >
         <header className="fish-panel__header">
           <div className="fish-panel__heading">
-            <h2 id={titleId}>Settings</h2>
+            <h2 id={titleId}>{t('Settings')}</h2>
           </div>
 
           <button
             ref={closeRef}
             type="button"
             className="ui-icon-button"
-            aria-label="Close aquarium settings"
+            aria-label={t('Close aquarium settings')}
             onClick={onClose}
           >
             <Icon name="close" />
@@ -235,7 +236,7 @@ export function AquariumSettingsPanel({
         <div className="fish-panel__body">
           <section className="fish-panel__section">
             <label className="ui-label" htmlFor="aquarium-settings-name">
-              Name
+              {t('Name##aquarium')}
             </label>
             <div className="fish-panel__field">
               <input
@@ -253,7 +254,7 @@ export function AquariumSettingsPanel({
               />
               {(canSave || saving) && (
                 <Button disabled={saving} onClick={() => void handleSaveName()}>
-                  {saving ? 'Saving…' : 'Save'}
+                  {saving ? t('Saving…') : t('Save')}
                 </Button>
               )}
             </div>
@@ -265,18 +266,26 @@ export function AquariumSettingsPanel({
           </section>
 
           <section className="fish-panel__section">
-            <h3>Guests</h3>
+            <h3>{t('Guests')}</h3>
             <p>
               {guestCode
-                ? 'Guests scan this code here or on your TV. They can feed the fish and draw their own. Turning guests off ends this code.'
-                : 'Show a code on your TV. Anyone who scans it can feed the fish and draw their own, without an account.'}
+                ? t(
+                    'Guests scan this code here or on your TV. They can feed the fish and draw their own. Turning guests off ends this code.',
+                  )
+                : t(
+                    'Show a code on your TV. Anyone who scans it can feed the fish and draw their own, without an account.',
+                  )}
             </p>
             <Button variant="secondary" disabled={guestsBusy} onClick={() => void handleGuests()}>
-              {guestsBusy ? 'Please wait…' : guestCode ? 'Turn guests off' : 'Let guests in'}
+              {guestsBusy
+                ? t('Please wait…')
+                : guestCode
+                  ? t('Turn guests off')
+                  : t('Let guests in')}
             </Button>
             {guestCode && (
               <div className="aquarium-settings__guest-code">
-                <QRCodeSVG value={guestLink(guestCode)} size={176} title="Code for guests" />
+                <QRCodeSVG value={guestLink(guestCode)} size={176} title={t('Code for guests')} />
               </div>
             )}
             {guestsError && (
@@ -287,21 +296,21 @@ export function AquariumSettingsPanel({
           </section>
 
           <section className="fish-panel__section">
-            <h3>TV</h3>
+            <h3>{t('TV')}</h3>
             <p className={broadcastStatus === 'live' ? 'aquarium-settings__live' : undefined}>
               {broadcastStatus === 'loading' ? (
                 <>
-                  <span className="ui-visually-hidden">{BROADCAST_TEXT.loading}</span>
+                  <span className="ui-visually-hidden">{t(BROADCAST_TEXT.loading)}</span>
                   <Skeleton shape="text" width="12em" />
                 </>
               ) : (
-                BROADCAST_TEXT[broadcastStatus]
+                t(BROADCAST_TEXT[broadcastStatus])
               )}
             </p>
             {broadcastKnown && broadcastStatus !== 'offline' && (
               <>
-                <SwitchRow label="Water sounds" on={tvSound} onChange={onTvSound} />
-                {tvSound && <p>If the TV is silent, press any button on its remote once.</p>}
+                <SwitchRow label={t('Water sounds')} on={tvSound} onChange={onTvSound} />
+                {tvSound && <p>{t('If the TV is silent, press any button on its remote once.')}</p>}
               </>
             )}
             {broadcastKnown && (
@@ -311,12 +320,12 @@ export function AquariumSettingsPanel({
                 onClick={() => void handleBroadcastAction()}
               >
                 {broadcastBusy
-                  ? 'Please wait…'
+                  ? t('Please wait…')
                   : broadcastStatus === 'live'
-                    ? 'Pause'
+                    ? t('Pause')
                     : broadcastStatus === 'paused' || broadcastStatus === 'disconnected'
-                      ? 'Resume'
-                      : 'Show on TV'}
+                      ? t('Resume')
+                      : t('Show on TV')}
               </Button>
             )}
             {broadcastError && (
@@ -327,29 +336,31 @@ export function AquariumSettingsPanel({
           </section>
 
           <section className="fish-panel__section">
-            <h3>Remove</h3>
+            <h3>{t('Remove##section')}</h3>
             <div className="fish-panel__field">
               <Button
                 variant="danger"
                 disabled={fishCount === 0 || saving}
                 onClick={() => setDangerAction('release')}
               >
-                Move all fish to the album
+                {t('Move all fish to the album')}
               </Button>
               <Button
                 variant="danger"
                 disabled={!canDelete}
                 onClick={() => setDangerAction('delete')}
               >
-                Delete aquarium
+                {t('Delete aquarium')}
               </Button>
             </div>
 
             {broadcastStatus !== 'offline' && (
               <p role="status">
                 {broadcastKnown
-                  ? 'To delete this aquarium, disconnect its TV on the TV page first. Pausing is not enough.'
-                  : 'You can delete this aquarium once we know whether a TV is showing it.'}
+                  ? t(
+                      'To delete this aquarium, disconnect its TV on the TV page first. Pausing is not enough.',
+                    )
+                  : t('You can delete this aquarium once we know whether a TV is showing it.')}
               </p>
             )}
           </section>
@@ -357,25 +368,35 @@ export function AquariumSettingsPanel({
 
         <footer className="fish-panel__footer">
           <Button disabled={saving} onClick={() => void handleDone()}>
-            Done
+            {t('Done')}
           </Button>
         </footer>
       </aside>
 
       {dangerAction === 'release' && (
         <ConfirmModal
-          title="Move all fish to the album?"
-          message={`“${name}” will be empty. You can put fish back from the album, one at a time.`}
-          confirmLabel="Move all fish"
+          title={t('Move all fish to the album?')}
+          message={t(
+            '“{name}” will be empty. You can put fish back from the album, one at a time.',
+            { name },
+          )}
+          confirmLabel={t('Move all fish')}
           onConfirm={onReleaseAll}
           onClose={() => setDangerAction(null)}
         />
       )}
       {dangerAction === 'delete' && (
         <ConfirmModal
-          title="Delete this aquarium?"
-          message={`“${name}” and its decorations will be gone for good.${fishCount > 0 ? ' Its fish stay in the album.' : ''}`}
-          confirmLabel="Delete aquarium"
+          title={t('Delete this aquarium?')}
+          message={
+            fishCount > 0
+              ? t(
+                  '“{name}” and its decorations will be gone for good. Its fish stay in the album.',
+                  { name },
+                )
+              : t('“{name}” and its decorations will be gone for good.', { name })
+          }
+          confirmLabel={t('Delete aquarium')}
           requiredText={name}
           onConfirm={onDelete}
           onClose={() => setDangerAction(null)}

@@ -1,24 +1,25 @@
 import { Link } from 'react-router';
 import './MakeFishOptions.css';
+import { msg, t } from '../../i18n';
 
 const OPTIONS = [
   {
     to: '/fish/create/draw',
     picture: '/scenes/make-draw.webp',
-    title: 'Draw on screen',
-    text: 'Use your finger or mouse.',
+    title: msg('Draw on screen'),
+    text: msg('Use your finger or mouse.'),
   },
   {
     to: '/fish/create/scan',
     picture: '/scenes/make-scan.webp',
-    title: 'Scan a paper drawing',
-    text: 'Take a photo of a fish you drew.',
+    title: msg('Scan a paper drawing'),
+    text: msg('Take a photo of a fish you drew.'),
   },
   {
     to: '/fish/create/3d',
     picture: '/scenes/make-paint.webp',
-    title: 'Paint a 3D fish',
-    text: 'Pick a fish and color it in.',
+    title: msg('Paint a 3D fish'),
+    text: msg('Pick a fish and color it in.'),
   },
 ];
 
@@ -32,8 +33,8 @@ export function MakeFishOptions({ aquariumId }: { aquariumId: string | null }) {
             <>
               <img src={option.picture} alt="" width={720} height={540} />
               <span className="make-fish__text">
-                <strong>{option.title}</strong>
-                <span>{option.text}</span>
+                <strong>{t(option.title)}</strong>
+                <span>{t(option.text)}</span>
               </span>
             </>
           );
@@ -54,7 +55,8 @@ export function MakeFishOptions({ aquariumId }: { aquariumId: string | null }) {
         })}
       </ul>
       <p className="make-fish__pages">
-        Want lines to color in? <Link to="/coloring-pages">Print a free coloring page</Link>
+        {t('Want lines to color in?')}{' '}
+        <Link to="/coloring-pages">{t('Print a free coloring page')}</Link>
       </p>
     </>
   );

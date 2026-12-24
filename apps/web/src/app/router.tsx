@@ -20,6 +20,7 @@ const VerifyEmailPage = lazy(() =>
   })),
 );
 
+import { currentLanguage } from '../i18n';
 import { AppLayout } from '../layout/AppLayout';
 
 const AuthLayout = lazy(loadAuthLayout);
@@ -78,10 +79,16 @@ const CustomizeFishPage = lazy(() =>
   })),
 );
 const PrivacyPage = lazy(() =>
-  import('../pages/LegalPage/PrivacyPage').then((module) => ({ default: module.PrivacyPage })),
+  currentLanguage() === 'ru'
+    ? import('../pages/LegalPage/PrivacyPageRu').then((module) => ({
+        default: module.PrivacyPageRu,
+      }))
+    : import('../pages/LegalPage/PrivacyPage').then((module) => ({ default: module.PrivacyPage })),
 );
 const TermsPage = lazy(() =>
-  import('../pages/LegalPage/TermsPage').then((module) => ({ default: module.TermsPage })),
+  currentLanguage() === 'ru'
+    ? import('../pages/LegalPage/TermsPageRu').then((module) => ({ default: module.TermsPageRu }))
+    : import('../pages/LegalPage/TermsPage').then((module) => ({ default: module.TermsPage })),
 );
 const ProfilePage = lazy(() =>
   import('../pages/ProfilePage/ProfilePage').then((module) => ({ default: module.ProfilePage })),

@@ -20,6 +20,7 @@ import { lastUsedFirst } from '../../lib/last-used-first';
 import { useLiveCard } from './useLiveCard';
 
 import { AquariumsSkeleton } from '../../components/skeletons/PageSkeletons';
+import { errorText, t } from '../../i18n';
 import './AquariumsPage.css';
 
 const BROADCAST_REFRESH_INTERVAL = 10_000;
@@ -46,7 +47,11 @@ export function AquariumsPage() {
   const [createError, setCreateError] = useState<string | null>(null);
 
   function openCreateModal() {
-    setNewAquariumName(aquariums.length === 0 ? 'My Aquarium' : `Aquarium ${aquariums.length + 1}`);
+    setNewAquariumName(
+      aquariums.length === 0
+        ? t('My Aquarium')
+        : t('Aquarium {number}', { number: aquariums.length + 1 }),
+    );
     setStarterThemeId(AQUARIUM_THEMES[0].id);
     setCreateError(null);
     setCreateOpen(true);
@@ -87,7 +92,7 @@ export function AquariumsPage() {
       setCreateOpen(false);
       navigate(`/aquariums/${encodeURIComponent(aquarium.id)}`);
     } catch (err) {
-      setCreateError(err instanceof Error ? err.message : 'Failed to create aquarium');
+      setCreateError(errorText(err, t('Failed to create aquarium')));
     } finally {
       setCreating(false);
     }
@@ -109,7 +114,7 @@ export function AquariumsPage() {
         }
       } catch (err) {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : 'Failed to load aquariums');
+          setError(errorText(err, t('Failed to load aquariums')));
         }
       } finally {
         if (!cancelled) {
@@ -221,7 +226,7 @@ export function AquariumsPage() {
       setAquariums(await aquariumApi.list());
       setOnboardingCompleted(true);
     } catch (err) {
-      setOnboardingError(err instanceof Error ? err.message : 'Could not save your preference');
+      setOnboardingError(errorText(err, t('Could not save your preference')));
     } finally {
       setCompletingOnboarding(false);
     }
@@ -252,10 +257,10 @@ export function AquariumsPage() {
     <>
       {!showWelcome && (
         <header className="page-head">
-          <h1>My aquariums</h1>
+          <h1>{t('My aquariums')}</h1>
           <Button variant="secondary" onClick={openCreateModal}>
             <Icon name="plus" size={18} />
-            New aquarium
+            {t('New aquarium')}
           </Button>
         </header>
       )}
@@ -271,21 +276,21 @@ export function AquariumsPage() {
           <div className="aquariums-welcome__intro">
             <h1>
               {waitingFish
-                ? `${firstFishName(waitingFish)} is ready to move in.`
-                : 'Draw a fish. Watch it swim.'}
+                ? t('{name} is ready to move in.', { name: firstFishName(waitingFish) })
+                : t('Draw a fish. Watch it swim.')}
             </h1>
             {!waitingFish && (
               <p>
                 {starterAquarium
-                  ? 'Your aquarium is ready. How do you want to make your first fish?'
-                  : 'Start with an aquarium for your fish to live in.'}
+                  ? t('Your aquarium is ready. How do you want to make your first fish?')
+                  : t('Start with an aquarium for your fish to live in.')}
               </p>
             )}
           </div>
           {starterAquarium && waitingFish && (
             <>
               <WaitingFish fish={waitingFish} aquariums={[starterAquarium]} />
-              <h2>Or make another fish first</h2>
+              <h2>{t('Or make another fish first')}</h2>
             </>
           )}
           {starterAquarium && <MakeFishOptions aquariumId={starterAquarium.id} />}
@@ -297,17 +302,17 @@ export function AquariumsPage() {
                   navigate(`/aquariums/${encodeURIComponent(starterAquarium.id)}?decorate=1`)
                 }
               >
-                Decorate the aquarium first
+                {t('Decorate the aquarium first')}
               </Button>
             ) : (
-              <Button onClick={openCreateModal}>Create my first aquarium</Button>
+              <Button onClick={openCreateModal}>{t('Create my first aquarium')}</Button>
             )}
             <Button
               variant="ghost"
               disabled={completingOnboarding}
               onClick={() => void skipOnboarding()}
             >
-              {completingOnboarding ? 'Saving…' : 'Skip'}
+              {completingOnboarding ? t('Saving…') : t('Skip')}
             </Button>
           </div>
           {onboardingError && (
@@ -320,7 +325,9 @@ export function AquariumsPage() {
 
       {showGrid && firstFish && (
         <section className="aquariums-waiting" aria-labelledby="waiting-fish-title">
-          <h2 id="waiting-fish-title">{firstFishName(firstFish)} is ready to move in</h2>
+          <h2 id="waiting-fish-title">
+            {t('{name} is ready to move in', { name: firstFishName(firstFish) })}
+          </h2>
           <WaitingFish
             fish={firstFish}
             aquariums={aquariums}
@@ -349,12 +356,12 @@ export function AquariumsPage() {
 
       <Modal
         open={createOpen}
-        title="New aquarium"
+        title={t('New aquarium')}
         onClose={closeCreateModal}
         footer={
           <>
             <Button variant="ghost" disabled={creating} onClick={closeCreateModal}>
-              Cancel
+              {t('Cancel')}
             </Button>
 
             <Button
@@ -362,14 +369,14 @@ export function AquariumsPage() {
               form="dashboard-create-aquarium-form"
               disabled={creating || !newAquariumName.trim() || newAquariumName.trim().length > 100}
             >
-              {creating ? 'Creating…' : 'Create aquarium'}
+              {creating ? t('Creating…') : t('Create aquarium')}
             </Button>
           </>
         }
       >
         <form id="dashboard-create-aquarium-form" onSubmit={(event) => void handleCreate(event)}>
           <label className="ui-label" htmlFor="dashboard-aquarium-name">
-            Name
+            {t('Name##aquarium')}
           </label>
 
           <input
@@ -378,7 +385,7 @@ export function AquariumsPage() {
             autoFocus
             required
             maxLength={100}
-            placeholder="e.g. Coral Paradise"
+            placeholder={t('e.g. Coral Paradise')}
             value={newAquariumName}
             onChange={(event) => {
               setNewAquariumName(event.target.value);
@@ -387,7 +394,7 @@ export function AquariumsPage() {
           />
 
           <fieldset className="aquariums-create-choices" disabled={creating}>
-            <legend>Choose a look. You can change it later.</legend>
+            <legend>{t('Choose a look. You can change it later.')}</legend>
             <div className="aquariums-create-choices__grid">
               {[...AQUARIUM_THEMES.filter((theme) => theme.access === 'free'), null].map(
                 (theme) => {
@@ -408,7 +415,7 @@ export function AquariumsPage() {
                       ) : (
                         <span className="aquariums-create-choice__empty" />
                       )}
-                      {theme?.name ?? 'Empty'}
+                      {t(theme?.name ?? 'Empty')}
                     </label>
                   );
                 },

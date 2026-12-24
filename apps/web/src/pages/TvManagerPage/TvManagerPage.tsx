@@ -11,6 +11,8 @@ import { Button } from '../../components/ui/Button';
 import { ConfirmModal } from '../../components/ui/ConfirmModal';
 import { Icon } from '../../components/ui/Icon';
 import { TvManagerSkeleton, TvScannerSkeleton } from '../../components/skeletons/PageSkeletons';
+import { errorText, t } from '../../i18n';
+import { rich } from '../../i18n/rich';
 import './TvManagerPage.css';
 
 type TvSession = Awaited<ReturnType<typeof tvPairingApi.sessions>>['sessions'][number];
@@ -69,7 +71,7 @@ export function TvManagerPage() {
 
       setError(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load TV connections.');
+      setError(errorText(err, t('Failed to load TV connections.')));
     } finally {
       setLoading(false);
     }
@@ -93,7 +95,7 @@ export function TvManagerPage() {
 
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to switch aquarium.');
+      setError(errorText(err, t('Failed to switch aquarium.')));
     } finally {
       setActionPending(false);
     }
@@ -111,14 +113,14 @@ export function TvManagerPage() {
   return (
     <div className="tv-manager">
       <header className="page-head">
-        <h1>{sessions.length > 0 ? 'On your TV' : 'Watch on your TV'}</h1>
+        <h1>{sessions.length > 0 ? t('On your TV') : t('Watch on your TV')}</h1>
       </header>
 
       {error && (
         <div className="tv-manager__error" role="alert">
           <p className="ui-error">{error}</p>
           <Button variant="secondary" onClick={() => void load()}>
-            Try again
+            {t('Try again')}
           </Button>
         </div>
       )}
@@ -131,16 +133,20 @@ export function TvManagerPage() {
           <div>
             <ol>
               <li>
-                Open <strong>{tvAddress}</strong> in the browser on your TV.
+                {rich(
+                  'Open <strong>{address}</strong> in the browser on your TV.',
+                  { strong: (words) => <strong>{words}</strong> },
+                  { address: tvAddress },
+                )}
               </li>
-              <li>Scan the code that appears there.</li>
-              <li>Choose the aquarium to show.</li>
+              <li>{t('Scan the code that appears there.')}</li>
+              <li>{t('Choose the aquarium to show.')}</li>
             </ol>
             <Button onClick={() => setScannerOpen(true)}>
               <Icon name="camera" size={20} />
-              Scan the TV code
+              {t('Scan the TV code')}
             </Button>
-            <p className="tv-connect__hint">Your phone's camera app can scan it too.</p>
+            <p className="tv-connect__hint">{t("Your phone's camera app can scan it too.")}</p>
           </div>
         </section>
       ) : (
@@ -148,7 +154,7 @@ export function TvManagerPage() {
           {sessions.length > 1 && (
             <div className="tv-manager__choice">
               <label className="ui-label" htmlFor="tv-session">
-                Which TV?
+                {t('Which TV?')}
               </label>
               <select
                 id="tv-session"
@@ -158,12 +164,12 @@ export function TvManagerPage() {
                   setSelectedSessionId(event.target.value);
                 }}
               >
-                <option value="">Choose a TV</option>
+                <option value="">{t('Choose a TV')}</option>
                 {sessions.map((session, index) => (
                   <option key={session.id} value={session.id}>
-                    TV {index + 1}:{' '}
+                    {t('TV {number}', { number: index + 1 })}:{' '}
                     {aquariums.find((item) => item.id === session.aquariumId)?.name ??
-                      'Unknown aquarium'}
+                      t('Unknown aquarium')}
                   </option>
                 ))}
               </select>
@@ -172,7 +178,9 @@ export function TvManagerPage() {
 
           {selectedSession && (
             <>
-              <p className="tv-manager__description">Tap an aquarium to show it on the TV.</p>
+              <p className="tv-manager__description">
+                {t('Tap an aquarium to show it on the TV.')}
+              </p>
               <div className="tv-choices">
                 {aquariums.map((aquarium) => {
                   const onTv = selectedSession.aquariumId === aquarium.id;
@@ -189,7 +197,7 @@ export function TvManagerPage() {
                       <AquariumWindow aquarium={aquarium} sizes="(max-width: 720px) 50vw, 300px" />
                       <span className="tv-choices__label">
                         <strong>{aquarium.name}</strong>
-                        {onTv && <span className="tv-choices__on">On TV now</span>}
+                        {onTv && <span className="tv-choices__on">{t('On TV now')}</span>}
                       </span>
                     </button>
                   );
@@ -201,7 +209,7 @@ export function TvManagerPage() {
           <div className="tv-manager__actions">
             <Button variant="secondary" onClick={() => setScannerOpen(true)}>
               <Icon name="camera" size={20} />
-              Connect another TV
+              {t('Connect another TV')}
             </Button>
             {selectedSession && (
               <Button
@@ -209,7 +217,7 @@ export function TvManagerPage() {
                 disabled={actionPending}
                 onClick={() => setDisconnectOpen(true)}
               >
-                Disconnect this TV
+                {t('Disconnect this TV')}
               </Button>
             )}
           </div>
@@ -218,9 +226,9 @@ export function TvManagerPage() {
 
       {disconnectOpen && (
         <ConfirmModal
-          title="Disconnect this TV?"
-          message="The TV stops showing your aquarium. To use it again, scan its code."
-          confirmLabel="Disconnect"
+          title={t('Disconnect this TV?')}
+          message={t('The TV stops showing your aquarium. To use it again, scan its code.')}
+          confirmLabel={t('Disconnect')}
           onConfirm={handleDisconnect}
           onClose={() => setDisconnectOpen(false)}
         />

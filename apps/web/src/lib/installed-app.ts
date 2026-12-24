@@ -1,5 +1,6 @@
 import { listenForInstallPrompt } from './install-offer';
 import { hasNewRelease } from './new-version';
+import { t } from '../i18n';
 
 const CHECK_EVERY_MS = 60 * 60 * 1000;
 
@@ -15,12 +16,12 @@ function showUpdate(onLater: () => void) {
   prompt.style.cssText =
     'position:fixed;bottom:calc(16px + env(safe-area-inset-bottom, 0px));left:16px;right:16px;z-index:2147483647;max-width:420px;margin:auto;padding:14px 16px;border-radius:16px;background:var(--raised);color:var(--text);box-shadow:var(--shadow-float);display:flex;align-items:center;gap:12px;font:14px var(--font)';
   const label = document.createElement('span');
-  label.textContent = 'A new Drawarium version is ready.';
+  label.textContent = t('A new Drawarium version is ready.');
   label.style.flex = '1';
   const later = document.createElement('button');
-  later.textContent = 'Later';
+  later.textContent = t('Later');
   const update = document.createElement('button');
-  update.textContent = 'Update';
+  update.textContent = t('Update');
   for (const button of [later, update]) {
     button.type = 'button';
     button.style.cssText =

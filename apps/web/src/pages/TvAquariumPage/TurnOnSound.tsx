@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 
 import { Icon } from '../../components/ui/Icon';
+import { t } from '../../i18n';
 
 const SHOWN_MS = 30_000;
 
@@ -22,7 +23,7 @@ export function TurnOnSound() {
     // Focused, so that OK on the remote presses it. The press itself starts the sound.
     <button type="button" autoFocus>
       <Icon name="sound" size={20} />
-      Turn on sound
+      {t('Turn on sound')}
     </button>
   );
 }

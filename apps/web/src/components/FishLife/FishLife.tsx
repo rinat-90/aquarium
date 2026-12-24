@@ -2,6 +2,7 @@ import { CHARACTER_INFO, fishCharacter } from '@aquarium/aquarium-engine/charact
 import type { Meals } from '@aquarium/aquarium-engine/growth';
 
 import { growthStory } from '../../lib/fish-life';
+import { t } from '../../i18n';
 import './FishLife.css';
 
 /** How far a fish has grown and what it is like. */
@@ -25,8 +26,8 @@ export function FishLife({ fish }: { fish: Meals & { id: string } }) {
         </div>
       )}
       <div>
-        <dt>{character.name}</dt>
-        <dd>{character.about}</dd>
+        <dt>{t(character.name)}</dt>
+        <dd>{t(character.about)}</dd>
       </div>
     </dl>
   );

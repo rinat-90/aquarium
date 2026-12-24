@@ -8,6 +8,7 @@ import { chooseAquarium } from '../../lib/choose-aquarium';
 import { MakeFishOptions } from '../../components/MakeFish/MakeFishOptions';
 
 import { MakeFishSkeleton } from '../../components/skeletons/PageSkeletons';
+import { errorText, t } from '../../i18n';
 import './CreateFishPage.css';
 
 export function CreateFishPage() {
@@ -35,7 +36,7 @@ export function CreateFishPage() {
         setAquariums(items);
       } catch (err) {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : 'Failed to load aquariums');
+          setError(errorText(err, t('Failed to load aquariums')));
         }
       } finally {
         if (!cancelled) {
@@ -63,12 +64,12 @@ export function CreateFishPage() {
   return (
     <>
       <header className="page-head">
-        <h1>Add a fish</h1>
+        <h1>{t('Add a fish')}</h1>
 
         {/* With a single aquarium there is nothing to choose. */}
         {aquariums.length > 1 && (
           <div className="create-fish-destination">
-            <label htmlFor="create-fish-aquarium">It will live in</label>
+            <label htmlFor="create-fish-aquarium">{t('It will live in')}</label>
             <select
               id="create-fish-aquarium"
               className="ui-native-select"
@@ -93,7 +94,8 @@ export function CreateFishPage() {
 
       {!loading && !error && aquariums.length === 0 && (
         <p className="page-note">
-          Your fish needs an aquarium first. <Link to="/aquariums">Create an aquarium</Link>
+          {t('Your fish needs an aquarium first.')}{' '}
+          <Link to="/aquariums">{t('Create an aquarium')}</Link>
         </p>
       )}
 

@@ -14,13 +14,19 @@
   flex-wrap: wrap;
   gap: 0 26px;
 }
-.site-footer a {
+.site-footer a,
+.site-footer button {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
   color: var(--text);
+  font-size: inherit;
   text-decoration: none;
 }
-.site-footer a:hover {
+.site-footer a:hover,
+.site-footer button:hover {
   text-decoration: underline;
 }

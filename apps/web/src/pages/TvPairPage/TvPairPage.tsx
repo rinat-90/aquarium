@@ -8,6 +8,8 @@ import { loginPath, signupPath } from '../../lib/safe-redirect';
 
 import { AquariumWindow } from '../../components/AquariumWindow/AquariumWindow';
 import { TvChoicesSkeleton } from '../../components/skeletons/PageSkeletons';
+import { errorText, t } from '../../i18n';
+import { rich } from '../../i18n/rich';
 import '../../components/ui/ui.css';
 import '../TvManagerPage/TvManagerPage.css';
 import './TvPairPage.css';
@@ -39,7 +41,7 @@ export function TvPairPage() {
       setNeedsLogin(false);
       setAquariums(await aquariumApi.list());
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not load aquariums.');
+      setError(errorText(err, t('Could not load aquariums.')));
     } finally {
       setLoading(false);
     }
@@ -60,9 +62,9 @@ export function TvPairPage() {
       setConnected(aquarium);
     } catch (err) {
       if (err instanceof TvApiError && err.status === 409) {
-        setError('This code has expired. Scan the new code on your TV.');
+        setError(t('This code has expired. Scan the new code on your TV.'));
       } else {
-        setError(err instanceof Error ? err.message : 'Could not connect the TV.');
+        setError(errorText(err, t('Could not connect the TV.')));
       }
     } finally {
       setConnectingId(null);
@@ -72,41 +74,43 @@ export function TvPairPage() {
   return (
     <main className="tv-pair">
       <section className="tv-pair__content">
-        <h1>{connected ? 'Your TV is connected' : 'Connect your TV'}</h1>
+        <h1>{connected ? t('Your TV is connected') : t('Connect your TV')}</h1>
 
         {connected ? (
           <>
-            <p>{connected.name} will appear on the TV in a moment.</p>
+            <p>
+              {t('{aquarium} will appear on the TV in a moment.', { aquarium: connected.name })}
+            </p>
 
             <Link
               className="ui-button ui-button--primary"
               to={`/aquariums/${encodeURIComponent(connected.id)}`}
             >
-              Open {connected.name}
+              {t('Open {aquarium}', { aquarium: connected.name })}
             </Link>
           </>
         ) : loading ? (
           <TvChoicesSkeleton />
         ) : needsLogin ? (
           <>
-            <p>Sign in to show your aquarium on this TV, or create one for free.</p>
+            <p>{t('Sign in to show your aquarium on this TV, or create one for free.')}</p>
 
             <Link
               className="ui-button ui-button--primary"
               to={loginPath(`/tv/pair/${encodeURIComponent(code)}`)}
             >
-              Sign in
+              {t('Sign in')}
             </Link>
             <Link
               className="ui-button ui-button--secondary"
               to={signupPath(`/tv/pair/${encodeURIComponent(code)}`)}
             >
-              Create an account
+              {t('Create an account')}
             </Link>
           </>
         ) : (
           <>
-            {aquariums.length > 0 && <p>Tap the aquarium you want to see on the TV.</p>}
+            {aquariums.length > 0 && <p>{t('Tap the aquarium you want to see on the TV.')}</p>}
 
             <div className="tv-choices">
               {aquariums.map((aquarium) => (
@@ -120,7 +124,7 @@ export function TvPairPage() {
                   <AquariumWindow aquarium={aquarium} sizes="(max-width: 720px) 50vw, 300px" />
                   <span className="tv-choices__label">
                     <strong>{aquarium.name}</strong>
-                    {connectingId === aquarium.id && <span>Connecting…</span>}
+                    {connectingId === aquarium.id && <span>{t('Connecting…')}</span>}
                   </span>
                 </button>
               ))}
@@ -135,7 +139,7 @@ export function TvPairPage() {
                     className="ui-button ui-button--secondary"
                     onClick={() => void load()}
                   >
-                    Try again
+                    {t('Try again')}
                   </button>
                 )}
               </div>
@@ -143,7 +147,9 @@ export function TvPairPage() {
 
             {aquariums.length === 0 && !error && (
               <p>
-                You don't have an aquarium yet. <Link to="/aquariums">Create one</Link> first.
+                {rich("You don't have an aquarium yet. <create>Create one</create> first.", {
+                  create: (words) => <Link to="/aquariums">{words}</Link>,
+                })}
               </p>
             )}
           </>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { accountApi } from './account-api';
+import { t } from '../i18n';
 
 let answer: Promise<boolean> | undefined;
 
@@ -33,9 +34,9 @@ export function useGoogleOffered(): boolean | null {
 /** What to say when Google sends someone back with an error in the address. */
 export function googleProblem(code: string | null): string {
   if (!code) return '';
-  if (code === 'access_denied') return 'Google sign-in was cancelled.';
+  if (code === 'access_denied') return t('Google sign-in was cancelled.');
   if (code === 'account_not_linked') {
-    return 'This email already has an account. Sign in with your password instead.';
+    return t('This email already has an account. Sign in with your password instead.');
   }
-  return 'Google sign-in did not work. Please try again.';
+  return t('Google sign-in did not work. Please try again.');
 }

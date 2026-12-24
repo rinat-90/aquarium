@@ -4,6 +4,7 @@ import {
   getFishTemplateAssets,
   type FishTemplateId,
 } from '../../lib/image-processing/fishTemplateRegistry';
+import { t } from '../../i18n';
 
 /**
  * The sheet as it is printed. Only black on white: the scanner finds the animal
@@ -13,10 +14,10 @@ export function ColoringSheet({ id }: { id: FishTemplateId }) {
   const name = findFishTemplate(id)?.name ?? '';
   return (
     <div className="coloring__sheet">
-      <p className="coloring__name">Name</p>
+      <p className="coloring__name">{t('Name')}</p>
       <img
         src={getFishTemplateAssets(id).page}
-        alt={`${name} to color in`}
+        alt={t('{name} to color in', { name: t(name) })}
         width={1000}
         height={1000}
       />
@@ -24,8 +25,8 @@ export function ColoringSheet({ id }: { id: FishTemplateId }) {
         {/* On paper for years, so always the real address, wherever it was printed from. */}
         <QRCodeSVG value={`https://drawarium.app/coloring-pages/${id}/scan`} level="M" />
         <p>
-          <strong>Make it swim</strong>
-          Color it, scan this code with a phone and take a photo of the page.
+          <strong>{t('Make it swim')}</strong>
+          {t('Color it, scan this code with a phone and take a photo of the page.')}
           <span>drawarium.app</span>
         </p>
       </div>

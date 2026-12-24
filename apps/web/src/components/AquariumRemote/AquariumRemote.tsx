@@ -6,6 +6,7 @@ import { Icon } from '../ui/Icon';
 import { SwitchRow } from '../ui/SwitchRow';
 import { RemoteBodySkeleton } from '../skeletons/PageSkeletons';
 import { Skeleton } from '../ui/Skeleton';
+import { plural, t } from '../../i18n';
 import './AquariumRemote.css';
 
 type RemoteFish = {
@@ -75,7 +76,7 @@ export function AquariumRemote({
           type="button"
           className="ui-icon-button"
           onClick={onBack}
-          aria-label="Back to aquariums"
+          aria-label={t('Back to aquariums')}
         >
           <Icon name="back" />
         </button>
@@ -84,7 +85,7 @@ export function AquariumRemote({
           type="button"
           className="ui-icon-button"
           onClick={onSettings}
-          aria-label="Aquarium settings"
+          aria-label={t('Aquarium settings')}
         >
           <Icon name="settings" />
         </button>
@@ -105,7 +106,7 @@ export function AquariumRemote({
               <span className="aquarium-remote__loading" />
             )}
             <span className="aquarium-remote__watch-label">
-              {isBroadcasting ? 'Play on TV' : 'Play'}
+              {isBroadcasting ? t('Play on TV') : t('Play')}
               <Icon name="next" size={18} />
             </span>
           </button>
@@ -114,21 +115,21 @@ export function AquariumRemote({
             {empty ? (
               <Button onClick={onAddFish}>
                 <Icon name="fish" />
-                Make your first fish
+                {t('Make your first fish')}
               </Button>
             ) : (
               <>
                 <Button onClick={onFeed} disabled={feedPending || feedCooldownSeconds > 0}>
                   <Icon name="food" />
                   {feedPending
-                    ? 'Feeding…'
+                    ? t('Feeding…')
                     : feedCooldownSeconds > 0
-                      ? `Feed in ${feedCooldownSeconds}s`
-                      : 'Feed'}
+                      ? t('Feed in {seconds}s', { seconds: feedCooldownSeconds })
+                      : t('Feed')}
                 </Button>
                 <Button variant="secondary" onClick={onAddFish}>
                   <Icon name="fish" />
-                  Add fish
+                  {t('Add fish')}
                 </Button>
               </>
             )}
@@ -136,49 +137,51 @@ export function AquariumRemote({
 
           {readyToGrow > 0 && (
             <p className="aquarium-remote__grow">
-              {readyToGrow === 1
-                ? '1 fish will grow when you feed it.'
-                : `${readyToGrow} fish will grow when you feed them.`}
+              {plural(
+                readyToGrow,
+                '1 fish will grow when you feed it.',
+                '{count} fish will grow when you feed them.',
+              )}
             </p>
           )}
 
           <div className="aquarium-remote__list">
-            <SwitchRow icon="moon" label="Evening mode" on={evening} onChange={onEvening} />
+            <SwitchRow icon="moon" label={t('Evening mode')} on={evening} onChange={onEvening} />
             {!empty && (
               <button type="button" onClick={onViewFish}>
                 <Icon name="list" />
-                <span>My fish</span>
+                <span>{t('My fish')}</span>
                 <small>{fish.length}</small>
                 <Icon name="next" size={18} />
               </button>
             )}
             <button type="button" onClick={onDecorate}>
               <Icon name="decorate" />
-              <span>Decorate</span>
+              <span>{t('Decorate')}</span>
               <Icon name="next" size={18} />
             </button>
             <button type="button" onClick={onSettings}>
               <Icon name="user" />
-              <span>Guests</span>
-              <small>{guestsAllowed ? 'On' : 'Off'}</small>
+              <span>{t('Guests')}</span>
+              <small>{guestsAllowed ? t('On') : t('Off')}</small>
               <Icon name="next" size={18} />
             </button>
           </div>
 
           {isBroadcasting && (
             <div className="aquarium-remote__tv">
-              <span>On TV now</span>
+              <span>{t('On TV now')}</span>
               <button
                 type="button"
                 className="ui-icon-button"
                 onClick={() => onTvSound(!tvSound)}
-                aria-label="Sound on TV"
+                aria-label={t('Sound on TV')}
                 aria-pressed={tvSound}
               >
                 <Icon name={tvSound ? 'sound' : 'soundOff'} />
               </button>
               <Button variant="secondary" onClick={onEndBroadcast} disabled={endingBroadcast}>
-                {endingBroadcast ? 'Pausing…' : 'Pause'}
+                {endingBroadcast ? t('Pausing…') : t('Pause')}
               </Button>
             </div>
           )}

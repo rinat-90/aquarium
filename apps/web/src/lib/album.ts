@@ -1,6 +1,7 @@
 import { fitsInAquarium } from '@aquarium/aquarium-engine/capacity';
 import type { ApiAquarium, ApiFish } from './aquarium-api';
 import { lastUsedFirst } from './last-used-first';
+import { formatMonth } from '../i18n';
 
 export type AlbumMonth<T> = { title: string; fish: T[] };
 
@@ -10,10 +11,9 @@ export function byMonth<T extends Pick<ApiFish, 'createdAt'>>(fish: readonly T[]
   const newestFirst = [...fish].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
 
   for (const item of newestFirst) {
-    const title = new Date(item.createdAt).toLocaleDateString(undefined, {
-      month: 'long',
-      year: 'numeric',
-    });
+    const month = formatMonth(item.createdAt);
+    // Russian writes months in lower case, also where a title begins.
+    const title = month.charAt(0).toUpperCase() + month.slice(1);
     const current = months.at(-1);
     if (current?.title === title) current.fish.push(item);
     else months.push({ title, fish: [item] });

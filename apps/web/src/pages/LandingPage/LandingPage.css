@@ -53,6 +53,10 @@
   height: auto;
   margin-left: -8px;
 }
+.landing-bar__links {
+  display: flex;
+  gap: 8px;
+}
 .landing-bar .ui-button {
   background: var(--glass);
 }
@@ -67,6 +71,7 @@
   pointer-events: none;
 }
 .landing-bar a,
+.landing-bar button,
 .landing-hero__actions > * {
   pointer-events: auto;
 }

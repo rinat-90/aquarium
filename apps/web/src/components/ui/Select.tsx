@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from './Icon';
+import { t } from '../../i18n';
 import './ui.css';
 
 type SelectOption = {
@@ -20,7 +21,7 @@ export function Select({
   options,
   onChange,
   disabled = false,
-  ariaLabel = 'Select option',
+  ariaLabel = t('Select option'),
 }: SelectProps) {
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -108,7 +109,7 @@ export function Select({
           setOpen((current) => !current);
         }}
       >
-        <span className="ui-select-label">{selected?.label ?? 'Select aquarium'}</span>
+        <span className="ui-select-label">{selected?.label ?? t('Select aquarium')}</span>
         <svg
           className={`ui-select-chevron ${open ? 'is-open' : ''}`}
           width="18"

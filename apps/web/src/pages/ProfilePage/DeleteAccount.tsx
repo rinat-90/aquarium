@@ -6,6 +6,7 @@ import { ConfirmModal } from '../../components/ui/ConfirmModal';
 import { Modal } from '../../components/ui/Modal';
 import { accountApi, leaveDeletedAccount } from '../../lib/account-api';
 import { googleProblem } from '../../lib/google-sign-in';
+import { t } from '../../i18n';
 
 const RETURN_PATH = '/profile?delete=1';
 
@@ -22,7 +23,7 @@ export function DeleteAccount({ email }: { email: string }) {
       const { needsPassword, needsSignIn } = await accountApi.checkDeletion();
       setStep(needsSignIn ? 'sign-in' : needsPassword ? 'password' : 'word');
     } catch {
-      setError('Could not reach the server. Please try again.');
+      setError(t('Could not reach the server. Please try again.'));
     } finally {
       setChecking(false);
     }
@@ -42,7 +43,7 @@ export function DeleteAccount({ email }: { email: string }) {
   return (
     <section className="profile-delete">
       <Button variant="danger" disabled={checking} onClick={() => void start()}>
-        Delete account
+        {t('Delete account')}
       </Button>
       {error && step === null && (
         <p className="ui-error" role="alert">
@@ -54,8 +55,11 @@ export function DeleteAccount({ email }: { email: string }) {
         <Modal
           open
           size="small"
-          title="Is it you?"
-          description={`Before deleting the account ${email}, sign in again. Nothing is deleted yet.`}
+          title={t('Is it you?')}
+          description={t(
+            'Before deleting the account {email}, sign in again. Nothing is deleted yet.',
+            { email },
+          )}
           onClose={close}
           footer={
             <GoogleButton
@@ -76,10 +80,13 @@ export function DeleteAccount({ email }: { email: string }) {
 
       {(step === 'password' || step === 'word') && (
         <ConfirmModal
-          title="Delete your account?"
-          message={`Everything in ${email} will be deleted for good: aquariums, the album and all drawings, including those from guests. TVs will disconnect and shared links will stop working.`}
-          confirmLabel="Delete account"
-          {...(step === 'password' ? { askPassword: true } : { requiredText: 'delete' })}
+          title={t('Delete your account?')}
+          message={t(
+            'Everything in {email} will be deleted for good: aquariums, the album and all drawings, including those from guests. TVs will disconnect and shared links will stop working.',
+            { email },
+          )}
+          confirmLabel={t('Delete account')}
+          {...(step === 'password' ? { askPassword: true } : { requiredText: t('delete') })}
           onConfirm={async (typed) => {
             await accountApi.delete(step === 'password' ? typed : undefined);
             leaveDeletedAccount();

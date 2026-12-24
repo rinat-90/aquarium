@@ -1,4 +1,5 @@
 import { Icon } from '../../components/ui/Icon';
+import { errorText, t } from '../../i18n';
 import { useEffect, useRef, useState } from 'react';
 import { BrowserQRCodeReader } from '@zxing/browser';
 
@@ -28,12 +29,12 @@ export function TvQrScanner({ onClose, onScanned }: Props) {
 
     async function start() {
       if (!window.isSecureContext) {
-        setError('Camera requires HTTPS.');
+        setError(t('Camera requires HTTPS.'));
         return;
       }
 
       if (!navigator.mediaDevices?.getUserMedia) {
-        setError('Camera access is unavailable in this browser.');
+        setError(t('Camera access is unavailable in this browser.'));
         return;
       }
 
@@ -64,7 +65,7 @@ export function TvQrScanner({ onClose, onScanned }: Props) {
                 /^\/tv\/pair\/[^/]+\/?$/.test(url.pathname);
 
               if (!isValidPairingUrl) {
-                setError("This isn't a Drawarium TV code. Scan the code on your TV.");
+                setError(t("This isn't a Drawarium TV code. Scan the code on your TV."));
                 return;
               }
 
@@ -78,7 +79,7 @@ export function TvQrScanner({ onClose, onScanned }: Props) {
 
               onScannedRef.current(url.pathname + url.search);
             } catch {
-              setError('Invalid QR code. Try again.');
+              setError(t('Invalid QR code. Try again.'));
             }
           },
         );
@@ -104,7 +105,7 @@ export function TvQrScanner({ onClose, onScanned }: Props) {
             if (!cancelled) {
               console.warn('[TV Scanner] Video playback failed:', playbackError);
 
-              setError('Camera started, but video playback failed.');
+              setError(t('Camera started, but video playback failed.'));
             }
           }
         }
@@ -113,7 +114,7 @@ export function TvQrScanner({ onClose, onScanned }: Props) {
 
         console.error('[TV Scanner] Camera error:', cameraError);
 
-        setError(cameraError instanceof Error ? cameraError.message : 'Unable to start camera.');
+        setError(errorText(cameraError, t('Unable to start camera.')));
       }
     }
 
@@ -126,16 +127,21 @@ export function TvQrScanner({ onClose, onScanned }: Props) {
   }, []);
 
   return (
-    <div className="tv-qr-overlay" role="dialog" aria-modal="true" aria-label="Scan TV QR Code">
+    <div
+      className="tv-qr-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-label={t('Scan TV QR Code')}
+    >
       <div className="tv-qr-panel">
         <div className="tv-qr-heading">
-          <h2>Scan the TV code</h2>
+          <h2>{t('Scan the TV code')}</h2>
 
           <button
             type="button"
             className="ui-icon-button"
             onClick={onClose}
-            aria-label="Close scanner"
+            aria-label={t('Close scanner')}
           >
             <Icon name="close" />
           </button>
@@ -149,12 +155,12 @@ export function TvQrScanner({ onClose, onScanned }: Props) {
 
         <p className="tv-qr-status" aria-live="polite">
           {scanned
-            ? 'Code found. Connecting…'
+            ? t('Code found. Connecting…')
             : error
-              ? 'Scanner needs attention'
+              ? t('Scanner needs attention')
               : cameraReady
-                ? 'Point your camera at the code on your TV.'
-                : 'Starting the camera…'}
+                ? t('Point your camera at the code on your TV.')
+                : t('Starting the camera…')}
         </p>
 
         {error && (

@@ -29,6 +29,21 @@
   color: #c4d6dd;
   font-size: 22px;
 }
+.tv-pairing__language {
+  display: block;
+  margin: 28px auto -16px;
+  padding: 12px 24px;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  color: #c4d6dd;
+  font-size: 20px;
+}
+.tv-pairing__language:hover,
+.tv-pairing__language:focus {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
 .tv-pairing__code {
   display: inline-block;
   padding: 22px;

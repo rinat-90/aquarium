@@ -1,5 +1,6 @@
 import type { ApiFish } from './aquarium-api';
 import type { CreatedFish } from '../types/fish';
+import { t } from '../i18n';
 
 type Credited = {
   drawn: boolean;
@@ -9,8 +10,11 @@ type Credited = {
 };
 
 function credit({ drawn, painted, artist, fromGuest }: Credited): string | null {
-  if (artist) return `${drawn ? 'Drawn' : painted ? 'Painted' : 'Made'} by ${artist}`;
-  return drawn && fromGuest ? 'Drawn by a guest' : null;
+  if (artist) {
+    if (drawn) return t('Drawn by {artist}', { artist });
+    return painted ? t('Painted by {artist}', { artist }) : t('Made by {artist}', { artist });
+  }
+  return drawn && fromGuest ? t('Drawn by a guest') : null;
 }
 
 /** Who made this fish, in words, or null when nobody said. */

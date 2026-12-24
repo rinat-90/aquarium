@@ -11,6 +11,7 @@ import { fishApi, type ApiAquarium, type ApiFish } from '../../lib/aquarium-api'
 import { apiFishCredit } from '../../lib/fish-credit';
 import { loadShareFishDialog } from '../../components/ShareFish/load-share-fish-dialog';
 import { AlbumPicture } from './AlbumPicture';
+import { errorText, formatDate, t } from '../../i18n';
 
 const ShareFishDialog = lazy(loadShareFishDialog);
 
@@ -31,7 +32,7 @@ export function AlbumFishDetails({ fish, aquariums, onDeleted, onClose }: Props)
   const [error, setError] = useState<string | null>(null);
 
   const home = aquariums.find((aquarium) => aquarium.id === fish.aquariumId);
-  const made = new Date(fish.createdAt).toLocaleDateString(undefined, { dateStyle: 'long' });
+  const made = formatDate(fish.createdAt, { dateStyle: 'long' });
   const credit = apiFishCredit(fish);
 
   const watch = (aquariumId: string) =>
@@ -45,7 +46,7 @@ export function AlbumFishDetails({ fish, aquariums, onDeleted, onClose }: Props)
       await fishApi.update(fish.id, { aquariumId: destinationId });
       watch(destinationId);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'The fish could not move in. Try again.');
+      setError(errorText(err, t('The fish could not move in. Try again.')));
       setBusy(false);
     }
   }
@@ -54,9 +55,16 @@ export function AlbumFishDetails({ fish, aquariums, onDeleted, onClose }: Props)
   if (confirmingDelete) {
     return (
       <ConfirmModal
-        title={`Delete ${fish.name} for good?`}
-        message={`The fish and its picture will be gone${home ? `, also from “${home.name}”` : ''}. This can't be undone.`}
-        confirmLabel="Delete for good"
+        title={t('Delete {name} for good?', { name: fish.name })}
+        message={
+          home
+            ? t(
+                "The fish and its picture will be gone, also from “{aquarium}”. This can't be undone.",
+                { aquarium: home.name },
+              )
+            : t("The fish and its picture will be gone. This can't be undone.")
+        }
+        confirmLabel={t('Delete for good')}
         onConfirm={async () => {
           await fishApi.deletePermanently(fish.id);
           onDeleted(fish.id);
@@ -78,19 +86,19 @@ export function AlbumFishDetails({ fish, aquariums, onDeleted, onClose }: Props)
     <Modal
       open
       title={fish.name}
-      description={credit ? `${credit}, ${made}` : `Made ${made}`}
+      description={credit ? `${credit}, ${made}` : t('Made {date}', { date: made })}
       onClose={onClose}
       footer={
         <>
           <Button variant="ghost" disabled={busy} onClick={() => setConfirmingDelete(true)}>
             <Icon name="trash" size={18} />
-            Delete
+            {t('Delete')}
           </Button>
           {home ? (
-            <Button onClick={() => watch(home.id)}>Watch it swim</Button>
+            <Button onClick={() => watch(home.id)}>{t('Watch it swim')}</Button>
           ) : (
             <Button disabled={busy || !destinationId} onClick={() => void putInAquarium()}>
-              {busy ? 'Moving in…' : 'Put in aquarium'}
+              {busy ? t('Moving in…') : t('Put in aquarium')}
             </Button>
           )}
         </>
@@ -100,18 +108,19 @@ export function AlbumFishDetails({ fish, aquariums, onDeleted, onClose }: Props)
         <AlbumPicture fish={fish} />
         <FishLife fish={fish} />
         {home ? (
-          <p>Swimming in {home.name}</p>
+          <p>{t('Swimming in {aquarium}', { aquarium: home.name })}</p>
         ) : choices.length === 0 ? (
           <p>
-            None of your aquariums has room for this fish. Move another one to the album first, or
-            make a new aquarium.
+            {t(
+              'None of your aquariums has room for this fish. Move another one to the album first, or make a new aquarium.',
+            )}
           </p>
         ) : choices.length === 1 ? (
-          <p>It will swim in {choices[0].name}</p>
+          <p>{t('It will swim in {aquarium}', { aquarium: choices[0].name })}</p>
         ) : (
           <div>
             <label className="ui-label" htmlFor="album-destination">
-              Where should it swim?
+              {t('Where should it swim?')}
             </label>
             <select
               id="album-destination"
@@ -130,7 +139,7 @@ export function AlbumFishDetails({ fish, aquariums, onDeleted, onClose }: Props)
         )}
         <Button variant="secondary" disabled={busy} onClick={() => setSharing(true)}>
           <Icon name="share" size={18} />
-          Share
+          {t('Share')}
         </Button>
         {error && (
           <p className="ui-error" role="alert">

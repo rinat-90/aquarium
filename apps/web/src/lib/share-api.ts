@@ -1,4 +1,5 @@
 import type { ApiFish } from './aquarium-api';
+import { currentLanguage } from '../i18n';
 import { apiFetch, ApiError } from './api-client';
 
 /** What a stranger with the link gets to know about a fish. */
@@ -14,8 +15,12 @@ export type SharedFish = Pick<
   | 'createdAt'
 >;
 
+/**
+ * Messengers don't say who will read the preview, so its words are in the language of the
+ * person who shares. The page itself opens in the reader's own language.
+ */
 export const shareLink = (code: string) =>
-  `${window.location.origin}/f/${encodeURIComponent(code)}`;
+  `${window.location.origin}/f/${encodeURIComponent(code)}${currentLanguage() === 'en' ? '' : `?preview=${currentLanguage()}`}`;
 
 /** The owner stopped sharing, or the link was never complete. */
 export const isNotShared = (error: unknown) =>

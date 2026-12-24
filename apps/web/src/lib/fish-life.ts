@@ -1,3 +1,4 @@
+import { formatTime, msg, plural, t } from '../i18n';
 import {
   growthStage,
   nextMealAt,
@@ -6,13 +7,6 @@ import {
   type Meals,
 } from '@aquarium/aquarium-engine/growth';
 
-const BECOMES: Record<GrowthStage['id'], string> = {
-  baby: 'a baby',
-  young: 'a young fish',
-  grown: 'grown up',
-  'old-friend': 'an old friend',
-};
-
 export type GrowthStory = {
   stage: string;
   /** Share of the way to the next stage. Null when there is none. */
@@ -20,9 +14,34 @@ export type GrowthStory = {
   text: string;
 };
 
+function daysUntil(stage: GrowthStage['id'], days: number): string {
+  switch (stage) {
+    case 'young':
+      return plural(
+        days,
+        '{count} more day of food and it is a young fish.',
+        '{count} more days of food and it is a young fish.',
+      );
+    case 'grown':
+      return plural(
+        days,
+        '{count} more day of food and it is grown up.',
+        '{count} more days of food and it is grown up.',
+      );
+    default:
+      return plural(
+        days,
+        '{count} more day of food and it is an old friend.',
+        '{count} more days of food and it is an old friend.',
+      );
+  }
+}
+
 function whenItGrowsAgain(next: Date, now: number): string {
-  if (next.toDateString() !== new Date(now).toDateString()) return 'tomorrow';
-  return `after ${next.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}`;
+  if (next.toDateString() !== new Date(now).toDateString()) {
+    return t('It ate today, so feed it again tomorrow.');
+  }
+  return t('It ate today, so feed it again after {time}.', { time: formatTime(next) });
 }
 
 /** How big this fish is and what makes it grow, in words. Null for a fish that does not grow. */
@@ -32,15 +51,19 @@ export function growthStory(fish: Meals, now = Date.now()): GrowthStory | null {
 
   const stage = growthStage(meals);
   const next = nextStage(meals);
-  if (!next) return { stage: stage.name, progress: null, text: `Fed on ${meals} days.` };
+  if (!next)
+    return {
+      stage: t(stage.name),
+      progress: null,
+      text: plural(meals, 'Fed on {count} day.', 'Fed on {count} days.'),
+    };
 
-  const left = next.meals - meals;
-  const goal = `${left} more ${left === 1 ? 'day' : 'days'} of food and it is ${BECOMES[next.id]}.`;
+  const goal = daysUntil(next.id, next.meals - meals);
   const again = nextMealAt(fish, now);
   return {
-    stage: stage.name,
+    stage: t(stage.name),
     progress: (meals - stage.meals) / (next.meals - stage.meals),
-    text: again ? `${goal} It ate today, so feed it again ${whenItGrowsAgain(again, now)}.` : goal,
+    text: again ? `${goal} ${whenItGrowsAgain(again, now)}` : goal,
   };
 }
 
@@ -48,9 +71,9 @@ type Growing = { id: string; name: string; meals?: number };
 
 const NEWS: Record<GrowthStage['id'], [one: string, many: string]> = {
   baby: ['', ''],
-  young: ['is not a baby anymore', 'are not babies anymore'],
-  grown: ['is grown up now', 'are grown up now'],
-  'old-friend': ['is an old friend now', 'are old friends now'],
+  young: [msg('is not a baby anymore'), msg('are not babies anymore')],
+  grown: [msg('is grown up now'), msg('are grown up now')],
+  'old-friend': [msg('is an old friend now'), msg('are old friends now')],
 };
 
 /** Which fish reached a new stage between two looks at the same aquarium. */
@@ -78,7 +101,10 @@ export function growthNews(
   if (!best) return null;
   const [one, many] = NEWS[best.id];
   return {
-    title: names.length > 2 ? `${names.length} fish` : names.join(' and '),
-    text: names.length === 1 ? one : many,
+    title:
+      names.length > 2
+        ? plural(names.length, '{count} fish', '{count} fish')
+        : names.join(t(' and ')),
+    text: t(names.length === 1 ? one : many),
   };
 }

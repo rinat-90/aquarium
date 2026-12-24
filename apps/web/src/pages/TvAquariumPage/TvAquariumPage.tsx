@@ -27,6 +27,7 @@ import {
   DEFAULT_AQUARIUM_CUSTOMIZATION,
   type AquariumCustomization,
 } from '../../features/aquarium-customization/types';
+import { errorText, t } from '../../i18n';
 
 const STORAGE_KEY = 'aquarium-tv-display';
 const MAX_TIMEOUT_MS = 2_147_483_647;
@@ -310,7 +311,7 @@ export function TvAquariumPage() {
       } catch (err) {
         if (!active || broadcastPaused || id !== requestId) return;
 
-        const message = err instanceof Error ? err.message : 'Unable to load aquarium';
+        const message = errorText(err, t('Unable to load aquarium'));
 
         console.error('[TV] Fish API failed:', message);
 
@@ -550,15 +551,15 @@ export function TvAquariumPage() {
             padding: 24,
           }}
         >
-          <h1 style={{ margin: 0, fontSize: 'clamp(28px, 5vw, 56px)' }}>Paused</h1>
-          <p style={{ margin: 0, opacity: 0.8 }}>Resume it in the aquarium's settings.</p>
+          <h1 style={{ margin: 0, fontSize: 'clamp(28px, 5vw, 56px)' }}>{t('Paused')}</h1>
+          <p style={{ margin: 0, opacity: 0.8 }}>{t("Resume it in the aquarium's settings.")}</p>
         </div>
       )}
 
       <div className="tv-controls">
         {sound.blocked && <TurnOnSound />}
         <button type="button" onClick={() => void enterFullscreen()}>
-          Fullscreen
+          {t('Fullscreen')}
         </button>
       </div>
 

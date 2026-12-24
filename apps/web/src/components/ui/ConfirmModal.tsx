@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Button } from './Button';
 import { Modal } from './Modal';
+import { errorText, t } from '../../i18n';
 
 type ConfirmModalProps = {
   title: string;
@@ -44,7 +45,7 @@ export function ConfirmModal({
       await onConfirm(typed);
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Something went wrong. Please try again.');
+      setError(errorText(err, t('Something went wrong. Please try again.')));
       setBusy(false);
     }
   }
@@ -66,10 +67,10 @@ export function ConfirmModal({
       footer={
         <>
           <Button variant="secondary" disabled={busy} onClick={onClose}>
-            Cancel
+            {t('Cancel')}
           </Button>
           <Button variant="danger" disabled={busy || !unlocked} onClick={() => void confirm()}>
-            {busy ? 'Please wait…' : confirmLabel}
+            {busy ? t('Please wait…') : confirmLabel}
           </Button>
         </>
       }
@@ -77,7 +78,9 @@ export function ConfirmModal({
       {(askPassword || requiredText !== undefined) && (
         <form className="ui-confirm" onSubmit={handleSubmit}>
           <label className="ui-label" htmlFor="confirm-modal-text">
-            {askPassword ? 'Your password' : `Type “${requiredText}” to confirm`}
+            {askPassword
+              ? t('Your password')
+              : t('Type “{word}” to confirm', { word: requiredText ?? '' })}
           </label>
           <input
             id="confirm-modal-text"

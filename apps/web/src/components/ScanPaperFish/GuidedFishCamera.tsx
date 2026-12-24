@@ -4,6 +4,7 @@ import {
   getFishTemplateAssets,
   type FishTemplateId,
 } from '../../lib/image-processing/fishTemplateRegistry';
+import { errorText, msg, t } from '../../i18n';
 
 type GuidedFishCameraProps = {
   onCapture: (file: File) => void;
@@ -31,7 +32,7 @@ export function GuidedFishCamera({
     const startCamera = async () => {
       try {
         if (!navigator.mediaDevices?.getUserMedia) {
-          throw new Error('Camera access requires HTTPS or localhost.');
+          throw new Error(msg('Camera access requires HTTPS or localhost.'));
         }
 
         const stream = await navigator.mediaDevices.getUserMedia({
@@ -60,7 +61,7 @@ export function GuidedFishCamera({
         }
       } catch (err) {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : 'Unable to access camera.');
+          setError(errorText(err, t('Unable to access camera.')));
         }
       }
     };
@@ -122,7 +123,7 @@ export function GuidedFishCamera({
     const ctx = canvas.getContext('2d');
 
     if (!ctx) {
-      setError('Unable to capture image.');
+      setError(t('Unable to capture image.'));
       return;
     }
 
@@ -141,7 +142,7 @@ export function GuidedFishCamera({
     canvas.toBlob(
       (blob) => {
         if (!blob) {
-          setError('Unable to capture photo.');
+          setError(t('Unable to capture photo.'));
           return;
         }
 
@@ -179,12 +180,12 @@ export function GuidedFishCamera({
           type="button"
           className="ui-icon-button"
           onClick={onClose}
-          aria-label="Close camera"
+          aria-label={t('Close camera')}
         >
           <Icon name="close" />
         </button>
 
-        <strong>Scan your fish</strong>
+        <strong>{t('Scan your fish')}</strong>
 
         <span style={{ width: 44 }} />
       </div>
@@ -264,7 +265,7 @@ export function GuidedFishCamera({
               color: '#fff',
             }}
           >
-            Starting the camera…
+            {t('Starting the camera…')}
           </p>
         )}
       </div>
@@ -277,8 +278,8 @@ export function GuidedFishCamera({
         }}
       >
         {mode === 'template'
-          ? 'Match your fish to the outline'
-          : 'Keep the whole fish inside the frame'}
+          ? t('Match your fish to the outline')
+          : t('Keep the whole fish inside the frame')}
       </p>
 
       {mode === 'template' && selectedTemplate && (
@@ -291,7 +292,7 @@ export function GuidedFishCamera({
             marginBottom: 16,
           }}
         >
-          <span style={{ whiteSpace: 'nowrap' }}>Guide size</span>
+          <span style={{ whiteSpace: 'nowrap' }}>{t('Guide size')}</span>
           <input
             type="range"
             min={55}
@@ -300,7 +301,7 @@ export function GuidedFishCamera({
             value={guideSize}
             onChange={(event) => setGuideSize(Number(event.target.value))}
             style={{ flex: 1, minWidth: 0 }}
-            aria-label="Adjust fish guide size"
+            aria-label={t('Adjust fish guide size')}
           />
           <span>{guideSize}%</span>
         </label>
@@ -325,7 +326,7 @@ export function GuidedFishCamera({
           background: '#ff9b3f',
           cursor: ready ? 'pointer' : 'not-allowed',
         }}
-        aria-label="Capture fish drawing"
+        aria-label={t('Capture fish drawing')}
       />
     </div>
   );

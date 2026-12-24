@@ -3,6 +3,7 @@ import { Link, Outlet, useLocation } from 'react-router';
 import { readFirstFish } from '../../lib/first-fish';
 import { RESIDENTS, visitorFish } from '../WelcomeTank/welcomeFish';
 import { WelcomeTank } from '../WelcomeTank/WelcomeTank';
+import { LanguageSwitch } from '../LanguageSwitch/LanguageSwitch';
 import { AuthFormSkeleton } from '../skeletons/PageSkeletons';
 import '../ui/ui.css';
 import './AuthScreen.css';
@@ -41,6 +42,7 @@ export function AuthLayout() {
           <Suspense fallback={<AuthFormSkeleton pathname={pathname} />}>
             <Outlet />
           </Suspense>
+          <LanguageSwitch className="auth-language" />
         </div>
       </div>
     </main>

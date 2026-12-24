@@ -5,24 +5,25 @@ import { ApiError } from '../../lib/api-client';
 import { reportError } from '../../lib/report-error';
 import { visitsApi, type VisitReport } from '../../lib/visits-api';
 import { ErrorPage } from '../ErrorPage/ErrorPage';
+import { formatDate, formatNumber, msg, plural, t } from '../../i18n';
 import './VisitorsPage.css';
 
 const PERIODS = [7, 30, 90];
 
 const SOURCE_NAMES: Record<string, string> = {
-  home: 'Home page',
-  shared: 'Shared fish',
-  coloring: 'Coloring pages',
-  printed: 'Code on a printed page',
-  guest: 'Guest code on a TV',
-  other: 'Everything else',
+  home: msg('Home page'),
+  shared: msg('Shared fish'),
+  coloring: msg('Coloring pages'),
+  printed: msg('Code on a printed page'),
+  guest: msg('Guest code on a TV'),
+  other: msg('Everything else'),
 };
 
-const visits = (count: number) => `${count.toLocaleString()} ${count === 1 ? 'visit' : 'visits'}`;
+const visits = (count: number) => plural(count, '{count} visit', '{count} visits');
 
 /** The server counts in UTC days, so the browser must not shift them. */
 const dayName = (day: string) =>
-  new Date(day).toLocaleDateString(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' });
+  formatDate(day, { month: 'short', day: 'numeric', timeZone: 'UTC' });
 
 /** Whether shared fish and coloring pages bring anyone. Only the owner of the site can open it. */
 export function VisitorsPage() {
@@ -59,10 +60,10 @@ export function VisitorsPage() {
   return (
     <div className="visitors">
       <div className="page-head">
-        <h1>Visitors</h1>
+        <h1>{t('Visitors')}</h1>
       </div>
 
-      <div className="ui-segments visitors__period" role="group" aria-label="Period">
+      <div className="ui-segments visitors__period" role="group" aria-label={t('Period')}>
         {PERIODS.map((period) => (
           <button
             key={period}
@@ -70,21 +71,21 @@ export function VisitorsPage() {
             aria-pressed={period === days}
             onClick={() => setDays(period)}
           >
-            {period} days
+            {plural(period, '{count} day', '{count} days')}
           </button>
         ))}
       </div>
 
       {problem === 'failed' ? (
         <div role="alert">
-          <p>The numbers didn&apos;t load. Check your connection and try again.</p>
+          <p>{t("The numbers didn't load. Check your connection and try again.")}</p>
           <Button
             onClick={() => {
               setProblem(null);
               setAttempt(attempt + 1);
             }}
           >
-            Try again
+            {t('Try again')}
           </Button>
         </div>
       ) : report ? (
@@ -106,19 +107,19 @@ function Numbers({ report }: { report: VisitReport }) {
       <table className="visitors__table">
         <thead>
           <tr>
-            <th scope="col">Came through</th>
-            <th scope="col">Visits</th>
-            <th scope="col">Made a fish</th>
-            <th scope="col">New accounts</th>
+            <th scope="col">{t('Came through')}</th>
+            <th scope="col">{t('Visits')}</th>
+            <th scope="col">{t('Made a fish')}</th>
+            <th scope="col">{t('New accounts')}</th>
           </tr>
         </thead>
         <tbody>
           {report.sources.map((row) => (
             <tr key={row.source}>
-              <th scope="row">{SOURCE_NAMES[row.source] ?? row.source}</th>
-              <td>{row.visits.toLocaleString()}</td>
-              <td>{row.fish.toLocaleString()}</td>
-              <td>{row.accounts.toLocaleString()}</td>
+              <th scope="row">{t(SOURCE_NAMES[row.source] ?? row.source)}</th>
+              <td>{formatNumber(row.visits)}</td>
+              <td>{formatNumber(row.fish)}</td>
+              <td>{formatNumber(row.accounts)}</td>
             </tr>
           ))}
         </tbody>
@@ -126,19 +127,20 @@ function Numbers({ report }: { report: VisitReport }) {
 
       <dl className="visitors__more">
         <div>
-          <dt>Coloring pages printed or saved</dt>
-          <dd>{report.printed.toLocaleString()}</dd>
+          <dt>{t('Coloring pages printed or saved')}</dt>
+          <dd>{formatNumber(report.printed)}</dd>
         </div>
         <div>
-          <dt>New links to a fish</dt>
-          <dd>{report.shared.toLocaleString()}</dd>
+          <dt>{t('New links to a fish')}</dt>
+          <dd>{formatNumber(report.shared)}</dd>
         </div>
       </dl>
 
       <p className="visitors__note">
-        A visit is somebody without an account here opening the site. We don&apos;t follow anyone,
-        so a person who comes back counts again. Days start at midnight UTC.
-        {report.since && ` Counting since ${dayName(report.since)}.`}
+        {t(
+          "A visit is somebody without an account here opening the site. We don't follow anyone, so a person who comes back counts again. Days start at midnight UTC.",
+        )}{' '}
+        {report.since && t('Counting since {day}.', { day: dayName(report.since) })}
       </p>
     </>
   );
@@ -161,7 +163,7 @@ function VisitsPerDay({ perDay, total }: PerDayProps) {
       <div
         className="visitors__chart"
         role="img"
-        aria-label={`Visits per day, ${most} at most`}
+        aria-label={t('Visits per day, {count} at most', { count: most })}
         onPointerLeave={(event) => {
           // A finger always leaves. The day it tapped stays.
           if (event.pointerType === 'mouse') setPicked(null);
@@ -180,7 +182,7 @@ function VisitsPerDay({ perDay, total }: PerDayProps) {
       </div>
       <p className="visitors__dates" aria-hidden="true">
         <span>{dayName(perDay[0]!.day)}</span>
-        <span>Today</span>
+        <span>{t('Today')}</span>
       </p>
     </>
   );

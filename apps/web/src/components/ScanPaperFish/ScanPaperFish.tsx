@@ -28,6 +28,7 @@ import { Button } from '../ui/Button';
 import { Icon } from '../ui/Icon';
 import './ScanPaperFish.css';
 import { enhanceScannedFish } from '../../lib/image-processing/enhanceScannedFish';
+import { errorText, msg, t } from '../../i18n';
 
 type ScanPaperFishProps = {
   /** The coloring page in the photo, when it is known already. */
@@ -94,12 +95,12 @@ export function ScanPaperFish({ aquariumId, onSaved, onFish, page = null }: Scan
   // Both camera methods use the same processing pipeline.
   const processPhoto = async (file: File) => {
     if (!file.type.startsWith('image/')) {
-      setError('Please select an image.');
+      setError(t('Please select an image.'));
       return;
     }
 
     if (scanMode === 'template' && !selectedTemplate) {
-      setError('Choose a coloring page first.');
+      setError(t('Choose a coloring page first.'));
       return;
     }
     setError(null);
@@ -127,10 +128,10 @@ export function ScanPaperFish({ aquariumId, onSaved, onFish, page = null }: Scan
     } catch (err) {
       console.error('[ScanPaperFish] Processing failed:', err);
       if (err instanceof PhotoProblem) {
-        setError(err.message);
+        setError(t(err.message));
       } else {
         reportError(err);
-        setError("We couldn't read this photo. Try another one.");
+        setError(t("We couldn't read this photo. Try another one."));
       }
     } finally {
       setIsProcessing(false);
@@ -191,7 +192,7 @@ export function ScanPaperFish({ aquariumId, onSaved, onFish, page = null }: Scan
       const usedCapacity = aquariumFish.reduce((total, item) => total + item.size * item.size, 0);
 
       if (usedCapacity + fishSize * fishSize > AQUARIUM_CAPACITY + 0.0001) {
-        throw new Error('Not enough space in this aquarium.');
+        throw new Error(msg('Not enough space in this aquarium.'));
       }
 
       await createFish(aquariumId, fish, aquariumFish.length);
@@ -202,7 +203,7 @@ export function ScanPaperFish({ aquariumId, onSaved, onFish, page = null }: Scan
         navigate(`/aquariums/${encodeURIComponent(aquariumId)}`);
       }
     } catch (err) {
-      setSaveError(err instanceof Error ? err.message : 'Failed to add fish to aquarium.');
+      setSaveError(errorText(err, t('Failed to add fish to aquarium.')));
     } finally {
       savingRef.current = false;
       setSaving(false);
@@ -224,7 +225,7 @@ export function ScanPaperFish({ aquariumId, onSaved, onFish, page = null }: Scan
 
       setOrientation((current) => (current === 'left' ? 'right' : 'left'));
     } catch (err) {
-      setSaveError(err instanceof Error ? err.message : 'Failed to flip fish.');
+      setSaveError(errorText(err, t('Failed to flip fish.')));
     } finally {
       setIsFlipping(false);
     }
@@ -235,7 +236,11 @@ export function ScanPaperFish({ aquariumId, onSaved, onFish, page = null }: Scan
   return (
     <div className="scan">
       {!page && (
-        <div className="scan__choice ui-segments" role="group" aria-label="What are you scanning?">
+        <div
+          className="scan__choice ui-segments"
+          role="group"
+          aria-label={t('What are you scanning?')}
+        >
           <button
             type="button"
             aria-pressed={scanMode === 'freehand'}
@@ -246,7 +251,7 @@ export function ScanPaperFish({ aquariumId, onSaved, onFish, page = null }: Scan
               setError(null);
             }}
           >
-            My own drawing
+            {t('My own drawing')}
           </button>
           <button
             type="button"
@@ -258,7 +263,7 @@ export function ScanPaperFish({ aquariumId, onSaved, onFish, page = null }: Scan
               setError(null);
             }}
           >
-            A coloring page
+            {t('A coloring page')}
           </button>
         </div>
       )}
@@ -289,7 +294,7 @@ export function ScanPaperFish({ aquariumId, onSaved, onFish, page = null }: Scan
         accept="image/*"
         onChange={handlePhotoSelected}
         hidden
-        aria-label="Choose a fish drawing photo"
+        aria-label={t('Choose a fish drawing photo')}
       />
 
       {!processedImage && (
@@ -305,17 +310,17 @@ export function ScanPaperFish({ aquariumId, onSaved, onFish, page = null }: Scan
           <img
             className={page && !imageUrl ? 'scan__sheet' : undefined}
             src={imageUrl ?? (page ? getFishTemplateAssets(page).page : '/scenes/make-scan.webp')}
-            alt={imageUrl ? 'Your photo' : ''}
+            alt={imageUrl ? t('Your photo') : ''}
           />
           <div className="scan__start">
             {isProcessing ? (
-              <p role="status">Cutting your fish out of the paper…</p>
+              <p role="status">{t('Cutting your fish out of the paper…')}</p>
             ) : (
               <>
                 <p>
                   {scanMode === 'template'
-                    ? 'Keep the whole page in the picture.'
-                    : 'Keep the whole sheet in the picture. Good light works best.'}
+                    ? t('Keep the whole page in the picture.')
+                    : t('Keep the whole sheet in the picture. Good light works best.')}
                 </p>
                 {error && (
                   <p className="ui-error" role="alert">
@@ -327,7 +332,7 @@ export function ScanPaperFish({ aquariumId, onSaved, onFish, page = null }: Scan
                   disabled={(scanMode === 'template' && !selectedTemplate) || busy}
                 >
                   <Icon name="camera" />
-                  Use the camera
+                  {t('Use the camera')}
                 </Button>
                 <Button
                   variant="secondary"
@@ -335,7 +340,7 @@ export function ScanPaperFish({ aquariumId, onSaved, onFish, page = null }: Scan
                   disabled={busy}
                 >
                   <Icon name="upload" />
-                  Choose a photo
+                  {t('Choose a photo')}
                 </Button>
               </>
             )}
@@ -346,23 +351,25 @@ export function ScanPaperFish({ aquariumId, onSaved, onFish, page = null }: Scan
       {processedImage && (
         <div className="scan__result">
           <div className="scan__fish">
-            <img src={previewImage ?? processedImage} alt="Your fish, cut out of the paper" />
+            <img src={previewImage ?? processedImage} alt={t('Your fish, cut out of the paper')} />
           </div>
 
           <div className="scan__details">
             <div className="scan__facing">
-              <span>It looks to the {orientation}</span>
+              <span>
+                {orientation === 'left' ? t('It looks to the left') : t('It looks to the right')}
+              </span>
               <Button
                 variant="secondary"
                 onClick={() => void handleFlip()}
                 disabled={isFlipping || busy}
               >
                 <Icon name="flip" size={18} />
-                {isFlipping ? 'Flipping…' : 'Flip'}
+                {isFlipping ? t('Flipping…') : t('Flip')}
               </Button>
             </div>
             <label htmlFor="scan-fish-color">
-              Color strength <span>{Math.round(colorBoost * 100)}%</span>
+              {t('Color strength')} <span>{Math.round(colorBoost * 100)}%</span>
             </label>
             <input
               id="scan-fish-color"
@@ -375,7 +382,7 @@ export function ScanPaperFish({ aquariumId, onSaved, onFish, page = null }: Scan
               disabled={saving}
             />
             <label htmlFor="scan-fish-size">
-              Size <span>{Math.round(fishSize * 100)}%</span>
+              {t('Size')} <span>{Math.round(fishSize * 100)}%</span>
             </label>
             <input
               id="scan-fish-size"
@@ -388,7 +395,7 @@ export function ScanPaperFish({ aquariumId, onSaved, onFish, page = null }: Scan
               disabled={saving}
             />
             <label htmlFor="scan-fish-name">
-              Name <span>(optional)</span>
+              {t('Name')} <span>{t('(optional)')}</span>
             </label>
             <input
               id="scan-fish-name"
@@ -396,7 +403,7 @@ export function ScanPaperFish({ aquariumId, onSaved, onFish, page = null }: Scan
               value={name}
               maxLength={FISH_NAME_MAX_LENGTH}
               autoComplete="off"
-              placeholder="Bubbles"
+              placeholder={t('Bubbles##fish name')}
               onChange={(event) => setName(event.target.value)}
               disabled={saving}
             />
@@ -412,7 +419,7 @@ export function ScanPaperFish({ aquariumId, onSaved, onFish, page = null }: Scan
               onClick={() => void handleAddToAquarium()}
               disabled={saving || isFlipping || isProcessing}
             >
-              {onFish ? 'Watch it swim' : saving ? 'Adding…' : 'Add to aquarium'}
+              {onFish ? t('Watch it swim') : saving ? t('Adding…') : t('Add to aquarium')}
             </Button>
             <Button
               variant="ghost"
@@ -423,7 +430,7 @@ export function ScanPaperFish({ aquariumId, onSaved, onFish, page = null }: Scan
                 setSaveError(null);
               }}
             >
-              Try another photo
+              {t('Try another photo')}
             </Button>
           </div>
         </div>

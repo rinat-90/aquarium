@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { aquariumApi, type AquariumAmbience, type ApiAquarium } from '../lib/aquarium-api';
 import { socket } from '../lib/socket';
+import { errorText, t } from '../i18n';
 
 export function useAquarium(aquariumId?: string) {
   const [aquariums, setAquariums] = useState<ApiAquarium[]>([]);
@@ -17,7 +18,7 @@ export function useAquarium(aquariumId?: string) {
       setAquariums(items);
       return items;
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load aquariums');
+      setError(errorText(err, t('Failed to load aquariums')));
       throw err;
     }
   }, []);
@@ -79,7 +80,7 @@ export function useAquarium(aquariumId?: string) {
         }
       } catch (err) {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : 'Failed to load aquariums');
+          setError(errorText(err, t('Failed to load aquariums')));
         }
       } finally {
         if (!cancelled) {

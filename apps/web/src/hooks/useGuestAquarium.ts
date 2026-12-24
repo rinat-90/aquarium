@@ -11,6 +11,7 @@ import { reportError } from '../lib/report-error';
 import { createGuestSocket } from '../lib/tv-socket';
 import type { AquariumTouch, AquariumViewHandle } from '../types/aquarium-touch';
 import type { CreatedFish } from '../types/fish';
+import { t } from '../i18n';
 
 type GuestView = {
   id: string;
@@ -80,7 +81,7 @@ export function useGuestAquarium(code: string) {
       });
     });
     socket.on('connect_error', (error) => {
-      if (error.message === 'Guests are not allowed') close();
+      if (error.message === t('Guests are not allowed')) close();
     });
     socket.on('guest:closed', close);
     socket.on('aquarium:changed', () => void load());

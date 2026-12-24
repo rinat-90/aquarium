@@ -13,6 +13,7 @@ import { Loading, Skeleton } from '../ui/Skeleton';
 import { FishFilm } from './FishFilm';
 import { makeSharePicture } from './makeSharePicture';
 import { videoType } from './videoSupport';
+import { t } from '../../i18n';
 import './ShareFish.css';
 
 type File = { blob: Blob; url: string };
@@ -55,7 +56,7 @@ export function ShareFishDialog({ fishId, name, onClose }: Props) {
     load().catch((reason: unknown) => {
       if (cancelled) return;
       reportError(reason);
-      setError('The picture could not be made. Close this and try again.');
+      setError(t('The picture could not be made. Close this and try again.'));
     });
     return () => {
       cancelled = true;
@@ -82,24 +83,24 @@ export function ShareFishDialog({ fishId, name, onClose }: Props) {
   const createLink = () =>
     run(async () => {
       if (picture) setCode((await shareApi.start(fishId, picture.blob)).shareCode);
-    }, "The link wasn't created. Check your connection and try again.");
+    }, t("The link wasn't created. Check your connection and try again."));
 
   const stopSharing = () =>
     run(async () => {
       await shareApi.stop(fishId);
       setCode(null);
-      setNote('The link no longer works. Chats may still show the picture they already have.');
-    }, 'Sharing is still on. Check your connection and try again.');
+      setNote(t('The link no longer works. Chats may still show the picture they already have.'));
+    }, t('Sharing is still on. Check your connection and try again.'));
 
   const copyLink = (link: string) =>
     run(async () => {
       await navigator.clipboard.writeText(link);
-      setNote('Link copied');
-    }, 'Your browser did not allow copying. Select the link and copy it.');
+      setNote(t('Link copied'));
+    }, t('Your browser did not allow copying. Select the link and copy it.'));
 
   async function sendLink(link: string) {
     try {
-      await navigator.share({ title: `Meet ${name}`, url: link });
+      await navigator.share({ title: t('Meet {name}', { name }), url: link });
     } catch (reason) {
       // Closing the share sheet is not a problem.
       if (!(reason instanceof DOMException && reason.name === 'AbortError')) await copyLink(link);
@@ -107,16 +108,21 @@ export function ShareFishDialog({ fishId, name, onClose }: Props) {
   }
 
   const save = (file: File, kind: 'picture' | 'video') =>
-    run(async () => {
-      const ending = file.blob.type === 'video/webm' ? 'webm' : 'mp4';
-      await shareOrDownload(file.blob, `drawarium-fish.${kind === 'picture' ? 'jpg' : ending}`);
-    }, `The ${kind} wasn't saved. Try again.`);
+    run(
+      async () => {
+        const ending = file.blob.type === 'video/webm' ? 'webm' : 'mp4';
+        await shareOrDownload(file.blob, `drawarium-fish.${kind === 'picture' ? 'jpg' : ending}`);
+      },
+      kind === 'picture'
+        ? t("The picture wasn't saved. Try again.")
+        : t("The video wasn't saved. Try again."),
+    );
 
   const link = code && shareLink(code);
   const canSend = typeof navigator.share === 'function';
 
   return (
-    <Modal open size="small" title={`Share ${name}`} onClose={onClose}>
+    <Modal open size="small" title={t('Share {name}', { name })} onClose={onClose}>
       <div className="share-fish">
         {filming && fish && canFilm ? (
           <FishFilm
@@ -129,14 +135,16 @@ export function ShareFishDialog({ fishId, name, onClose }: Props) {
             onFail={(reason) => {
               reportError(reason);
               setFilming(false);
-              setError("The video wasn't made. Keep this page open while it films, and try again.");
+              setError(
+                t("The video wasn't made. Keep this page open while it films, and try again."),
+              );
             }}
           />
         ) : video ? (
           <video
             className="share-fish__video"
             src={video.url}
-            aria-label={`${name} swimming`}
+            aria-label={t('{name} swimming', { name })}
             autoPlay
             loop
             muted
@@ -146,13 +154,13 @@ export function ShareFishDialog({ fishId, name, onClose }: Props) {
           <img
             className="share-fish__picture"
             src={picture.url}
-            alt={`${name} in front of a sunken ship`}
+            alt={t('{name} in front of a sunken ship', { name })}
             width={1200}
             height={630}
           />
         ) : (
           !error && (
-            <Loading label="Making the picture…">
+            <Loading label={t('Making the picture…')}>
               <Skeleton shape="tank" className="share-fish__picture" />
             </Loading>
           )
@@ -167,7 +175,7 @@ export function ShareFishDialog({ fishId, name, onClose }: Props) {
                 onClick={() => void save(picture, 'picture')}
               >
                 <Icon name="download" size={18} />
-                Save picture
+                {t('Save picture')}
               </Button>
               {video ? (
                 <Button
@@ -176,7 +184,7 @@ export function ShareFishDialog({ fishId, name, onClose }: Props) {
                   onClick={() => void save(video, 'video')}
                 >
                   <Icon name="download" size={18} />
-                  Save video
+                  {t('Save video')}
                 </Button>
               ) : (
                 canFilm && (
@@ -190,15 +198,16 @@ export function ShareFishDialog({ fishId, name, onClose }: Props) {
                     }}
                   >
                     <Icon name="camera" size={18} />
-                    Make a video
+                    {t('Make a video')}
                   </Button>
                 )
               )}
             </div>
 
             <p className="share-fish__who">
-              Anyone with the link can see this fish and its name. They won&apos;t see who drew it
-              or your aquarium.
+              {t(
+                "Anyone with the link can see this fish and its name. They won't see who drew it or your aquarium.",
+              )}
             </p>
 
             {link ? (
@@ -207,14 +216,14 @@ export function ShareFishDialog({ fishId, name, onClose }: Props) {
                   className="ui-input"
                   readOnly
                   value={link}
-                  aria-label="Link to this fish"
+                  aria-label={t('Link to this fish')}
                   onFocus={(event) => event.target.select()}
                 />
                 <div className="share-fish__link">
                   {canSend && (
                     <Button disabled={busy} onClick={() => void sendLink(link)}>
                       <Icon name="share" size={18} />
-                      Send link
+                      {t('Send link')}
                     </Button>
                   )}
                   <Button
@@ -222,16 +231,16 @@ export function ShareFishDialog({ fishId, name, onClose }: Props) {
                     disabled={busy}
                     onClick={() => void copyLink(link)}
                   >
-                    Copy link
+                    {t('Copy link')}
                   </Button>
                 </div>
                 <Button variant="ghost" disabled={busy} onClick={() => void stopSharing()}>
-                  Stop sharing
+                  {t('Stop sharing')}
                 </Button>
               </>
             ) : (
               <Button disabled={busy} onClick={() => void createLink()}>
-                {busy ? 'Creating…' : 'Create a link'}
+                {busy ? t('Creating…') : t('Create a link')}
               </Button>
             )}
           </>

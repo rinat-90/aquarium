@@ -11,6 +11,7 @@ import { reportError } from '../../lib/report-error';
 import { isNotShared, shareApi } from '../../lib/share-api';
 import { wasSignedIn } from '../../lib/signed-in-hint';
 import type { CreatedFish } from '../../types/fish';
+import { t } from '../../i18n';
 import '../../components/ui/ui.css';
 import '../LandingPage/LandingPage.css';
 import './SharedFishPage.css';
@@ -85,24 +86,24 @@ export function SharedFishPage() {
         <div className="landing-hero__words">
           {fish ? (
             <>
-              <h1>Meet {fish.name}</h1>
+              <h1>{t('Meet {name}', { name: fish.name })}</h1>
               <p>
                 {fish.type === 'drawn'
-                  ? 'Somebody drew this fish, and now it swims. Yours can too.'
-                  : 'Somebody made this fish in Drawarium. You can draw one of your own.'}
+                  ? t('Somebody drew this fish, and now it swims. Yours can too.')
+                  : t('Somebody made this fish in Drawarium. You can draw one of your own.')}
               </p>
-              <div className="landing-hero__actions">{drawOne('Draw your own fish')}</div>
+              <div className="landing-hero__actions">{drawOne(t('Draw your own fish'))}</div>
             </>
           ) : state === 'gone' ? (
             <>
-              <h1>This fish swam away</h1>
-              <p>The link no longer works. You can still draw a fish of your own.</p>
-              <div className="landing-hero__actions">{drawOne('Draw a fish')}</div>
+              <h1>{t('This fish swam away')}</h1>
+              <p>{t('The link no longer works. You can still draw a fish of your own.')}</p>
+              <div className="landing-hero__actions">{drawOne(t('Draw a fish'))}</div>
             </>
           ) : (
             <>
-              <h1>The fish didn&apos;t load</h1>
-              <p>Check your connection and try again.</p>
+              <h1>{t("The fish didn't load")}</h1>
+              <p>{t('Check your connection and try again.')}</p>
               <div className="landing-hero__actions">
                 <Button
                   className="landing-action"
@@ -111,7 +112,7 @@ export function SharedFishPage() {
                     setAttempt(attempt + 1);
                   }}
                 >
-                  Try again
+                  {t('Try again')}
                 </Button>
               </div>
             </>

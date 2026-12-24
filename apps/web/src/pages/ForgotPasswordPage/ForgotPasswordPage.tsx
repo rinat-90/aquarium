@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { authClient } from '../../lib/auth-client';
+import { t } from '../../i18n';
 
 export function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
@@ -27,7 +28,7 @@ export function ForgotPasswordPage() {
 
       setSent(true);
     } catch {
-      setError('Unable to send the reset email. Please try again.');
+      setError(t('Unable to send the reset email. Please try again.'));
     } finally {
       setLoading(false);
     }
@@ -35,20 +36,21 @@ export function ForgotPasswordPage() {
 
   return (
     <>
-      <h1>Forgot your password?</h1>
+      <h1>{t('Forgot your password?')}</h1>
       <p className="auth-lead">
-        Enter your email address and we'll send you a link to reset your password.
+        {t("Enter your email address and we'll send you a link to reset your password.")}
       </p>
 
       {sent ? (
         <div className="auth-success" role="status">
-          If an account exists for that email address, you'll receive a password reset link shortly.
-          Please check your inbox.
+          {t(
+            "If an account exists for that email address, you'll receive a password reset link shortly. Please check your inbox.",
+          )}
         </div>
       ) : (
         <form onSubmit={handleSubmit}>
           <div className="auth-field">
-            <label htmlFor="reset-email">Email address</label>
+            <label htmlFor="reset-email">{t('Email address')}</label>
             <input
               className="ui-input"
               id="reset-email"
@@ -68,13 +70,13 @@ export function ForgotPasswordPage() {
           )}
 
           <button className="ui-button ui-button--primary" type="submit" disabled={loading}>
-            {loading ? 'Sending…' : 'Send reset link'}
+            {loading ? t('Sending…') : t('Send reset link')}
           </button>
         </form>
       )}
 
       <p className="auth-switch">
-        <Link to="/login">Back to sign in</Link>
+        <Link to="/login">{t('Back to sign in')}</Link>
       </p>
     </>
   );

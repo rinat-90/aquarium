@@ -10,6 +10,7 @@ import { createFishModel } from './createFishModel';
 import type { Fish3DModel } from './fish3DModel';
 import { framingOf } from './framing';
 import { mirrorPaintPoint, type PaintPoint } from './mirrorPaintPoint';
+import { t } from '../../i18n';
 
 type Fish3DPreviewProps = {
   bodyColor: string;
@@ -746,7 +747,11 @@ export function Fish3DPreview({
   return (
     <div className="fish-3d-preview">
       {editable && (
-        <div className="fish-3d-preview__modes" role="group" aria-label="Fish interaction mode">
+        <div
+          className="fish-3d-preview__modes"
+          role="group"
+          aria-label={t('Fish interaction mode')}
+        >
           <button
             type="button"
             className={`fish-3d-preview__mode ${mode === 'paint' ? 'is-active' : ''}`}
@@ -754,7 +759,7 @@ export function Fish3DPreview({
             onClick={() => setMode('paint')}
           >
             <Icon name="brush" size={18} />
-            Paint
+            {t('Paint')}
           </button>
           <button
             type="button"
@@ -763,7 +768,7 @@ export function Fish3DPreview({
             onClick={() => setMode('rotate')}
           >
             <Icon name="turnRight" size={18} />
-            Turn
+            {t('Turn')}
           </button>
         </div>
       )}
@@ -778,13 +783,13 @@ export function Fish3DPreview({
       />
 
       {editable && mode === 'paint' && (
-        <div className="fish-3d-preview__tools" aria-label="Fish painting tools">
+        <div className="fish-3d-preview__tools" aria-label={t('Fish painting tools')}>
           <div className="fish-3d-preview__colors">
             {PAINT_COLORS.map((color) => (
               <button
                 key={color}
                 type="button"
-                aria-label={`Use ${color}`}
+                aria-label={t('Use {color}', { color })}
                 aria-pressed={!eraser && brushColor === color}
                 className={`fish-3d-preview__swatch ${!eraser && brushColor === color ? 'is-active' : ''}`}
                 style={{ backgroundColor: color }}
@@ -798,8 +803,8 @@ export function Fish3DPreview({
               type="color"
               className="fish-3d-preview__color-input"
               value={brushColor}
-              title="Custom color"
-              aria-label="Custom paint color"
+              title={t('Custom color')}
+              aria-label={t('Custom paint color')}
               onChange={(event) => {
                 setBrushColor(event.target.value);
                 setEraser(false);
@@ -824,7 +829,7 @@ export function Fish3DPreview({
               aria-pressed={eraser}
               onClick={() => setEraser((current) => !current)}
             >
-              Eraser
+              {t('Eraser')}
             </button>
             <button
               type="button"
@@ -832,7 +837,7 @@ export function Fish3DPreview({
               aria-pressed={bothSides}
               onClick={() => setBothSides((current) => !current)}
             >
-              Both sides
+              {t('Both sides')}
             </button>
             <button
               type="button"
@@ -840,19 +845,21 @@ export function Fish3DPreview({
               disabled={!canUndo}
               onClick={() => undoRef.current?.()}
             >
-              Undo
+              {t('Undo')}
             </button>
             <button
               type="button"
               className="fish-3d-preview__tool fish-3d-preview__tool--danger"
               onClick={() => clearRef.current?.()}
             >
-              Clear
+              {t('Clear')}
             </button>
           </div>
         </div>
       )}
-      {editable && mode === 'rotate' && <p className="fish-3d-preview__hint">Drag to turn it</p>}
+      {editable && mode === 'rotate' && (
+        <p className="fish-3d-preview__hint">{t('Drag to turn it')}</p>
+      )}
     </div>
   );
 }

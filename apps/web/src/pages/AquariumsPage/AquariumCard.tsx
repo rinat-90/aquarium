@@ -4,6 +4,7 @@ import type { ApiAquarium } from '../../lib/aquarium-api';
 import { AquariumWindow } from '../../components/AquariumWindow/AquariumWindow';
 import { LiveBoundary } from './LiveBoundary';
 import { canShowLiveCards, giveUpLiveCards } from './liveSupport';
+import { plural, t } from '../../i18n';
 
 // The 3D code is large. The page opens without waiting for it.
 const LiveAquarium = lazy(() =>
@@ -71,8 +72,10 @@ export function AquariumCard({
       </AquariumWindow>
       <span className="aquarium-card__label">
         <strong>{aquarium.name}</strong>
-        <span>{count === 0 ? 'No fish yet' : `${count} fish`}</span>
-        {isBroadcasting && <span className="aquarium-card__live">On TV now</span>}
+        <span>
+          {count === 0 ? t('No fish yet') : plural(count, '{count} fish', '{count} fish')}
+        </span>
+        {isBroadcasting && <span className="aquarium-card__live">{t('On TV now')}</span>}
       </span>
     </Link>
   );

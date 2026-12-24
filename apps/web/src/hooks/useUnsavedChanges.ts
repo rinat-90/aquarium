@@ -1,5 +1,6 @@
 import { useCallback, useEffect } from 'react';
 import { useBeforeUnload, useBlocker } from 'react-router';
+import { t } from '../i18n';
 
 /** Asks before leaving the page while there are unsaved changes. */
 export function useUnsavedChanges(unsaved: boolean) {
@@ -10,7 +11,7 @@ export function useUnsavedChanges(unsaved: boolean) {
 
   useEffect(() => {
     if (leaving.state !== 'blocked') return;
-    if (window.confirm('Leave without saving your changes?')) leaving.proceed();
+    if (window.confirm(t('Leave without saving your changes?'))) leaving.proceed();
     else leaving.reset();
   }, [leaving]);
 

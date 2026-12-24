@@ -9,6 +9,7 @@
     "./capacity": "./src/capacity.ts",
     "./character": "./src/character.ts",
     "./growth": "./src/growth.ts",
+    "./language": "./src/language.ts",
     "./theme-scenery": "./src/themeScenery.ts"
   },
   "dependencies": {

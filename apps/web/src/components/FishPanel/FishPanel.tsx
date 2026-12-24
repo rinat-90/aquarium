@@ -15,6 +15,8 @@ import { FishListThumbnail } from './FishListThumbnail';
 
 import { fishCredit } from '../../lib/fish-credit';
 import { FISH_NAME_MAX_LENGTH } from '../../lib/fish-name';
+import { errorText, formatDate, t } from '../../i18n';
+import { rich } from '../../i18n/rich';
 import './FishPanel.css';
 
 const ShareFishDialog = lazy(loadShareFishDialog);
@@ -34,9 +36,9 @@ type FishPanelProps = {
 };
 
 function getFishType(fish: CreatedFish): string {
-  if (fish.type === 'drawn') return fishCredit(fish) ?? 'Hand-drawn';
+  if (fish.type === 'drawn') return fishCredit(fish) ?? t('Hand-drawn');
 
-  return FISH_SPECIES[toFishSpecies(fish.model)].name;
+  return t(FISH_SPECIES[toFishSpecies(fish.model)].name);
 }
 
 function FishPreview({ fish, large = false }: { fish: CreatedFish; large?: boolean }) {
@@ -101,7 +103,7 @@ function NameField({ label, value, required = false, busy, onSave }: NameFieldPr
             if (event.key === 'Enter' && canSave) onSave(typed);
           }}
         />
-        {canSave && <Button onClick={() => onSave(typed)}>Save</Button>}
+        {canSave && <Button onClick={() => onSave(typed)}>{t('Save')}</Button>}
       </div>
     </section>
   );
@@ -142,7 +144,7 @@ function FishDetails({
 
   const formattedDate = Number.isNaN(createdDate.getTime())
     ? ''
-    : createdDate.toLocaleDateString(undefined, {
+    : formatDate(createdDate, {
         month: 'short',
         day: 'numeric',
         year: 'numeric',
@@ -155,7 +157,7 @@ function FishDetails({
     try {
       await onUpdate(fish.id, changes);
     } catch (error) {
-      setError(error instanceof Error ? error.message : "The change wasn't saved. Try again.");
+      setError(errorText(error, t("The change wasn't saved. Try again.")));
     } finally {
       setBusy(false);
     }
@@ -171,7 +173,7 @@ function FishDetails({
       await onMove(fish.id, destinationId);
       onBack();
     } catch (error) {
-      setError(error instanceof Error ? error.message : 'Failed to move fish.');
+      setError(errorText(error, t('Failed to move fish.')));
     } finally {
       setBusy(false);
     }
@@ -184,7 +186,7 @@ function FishDetails({
     try {
       await onMoveToAlbum(fish.id);
     } catch (error) {
-      setError(error instanceof Error ? error.message : 'The fish could not be moved. Try again.');
+      setError(errorText(error, t('The fish could not be moved. Try again.')));
       setBusy(false);
     }
   }
@@ -194,13 +196,13 @@ function FishDetails({
       <FishPreview fish={fish} large />
       <p className="fish-panel__made">
         {getFishType(fish)}
-        {formattedDate && `, made ${formattedDate}`}
+        {formattedDate && t(', made {date}', { date: formattedDate })}
       </p>
       <FishLife fish={fish} />
 
       <NameField
         key={`name-${fish.name}`}
-        label="Name"
+        label={t('Name')}
         value={fish.name}
         required
         busy={busy}
@@ -208,7 +210,7 @@ function FishDetails({
       />
       <NameField
         key={`artist-${fish.artist ?? ''}`}
-        label="Artist"
+        label={t('Artist')}
         value={fish.artist ?? ''}
         busy={busy}
         onSave={(artist) => void save({ artist: artist || null })}
@@ -216,14 +218,14 @@ function FishDetails({
 
       {destinations.length > 0 && (
         <section className="fish-panel__section">
-          <span className="ui-label">Move to another aquarium</span>
+          <span className="ui-label">{t('Move to another aquarium')}</span>
           <Select
-            ariaLabel="Destination aquarium"
+            ariaLabel={t('Destination aquarium')}
             value={destinationId}
             options={[
               {
                 value: '',
-                label: 'Choose an aquarium',
+                label: t('Choose an aquarium'),
               },
               ...destinations.map((aquarium) => ({
                 value: aquarium.id,
@@ -238,7 +240,7 @@ function FishDetails({
           />
           {destinationId && (
             <Button disabled={busy} onClick={() => void handleMove()}>
-              {busy ? 'Moving…' : 'Move fish'}
+              {busy ? t('Moving…') : t('Move fish')}
             </Button>
           )}
         </section>
@@ -247,11 +249,11 @@ function FishDetails({
       <section className="fish-panel__section">
         <Button variant="secondary" disabled={busy} onClick={() => setSharing(true)}>
           <Icon name="share" size={18} />
-          Share
+          {t('Share')}
         </Button>
         <Button variant="secondary" disabled={busy} onClick={() => void handleMoveToAlbum()}>
           <Icon name="album" size={18} />
-          Move to album
+          {t('Move to album')}
         </Button>
       </section>
 
@@ -351,7 +353,7 @@ export function FishPanel({
       <button
         type="button"
         className="fish-panel__backdrop"
-        aria-label="Close fish panel"
+        aria-label={t('Close fish panel')}
         tabIndex={-1}
         onClick={onClose}
       />
@@ -369,21 +371,21 @@ export function FishPanel({
               <button
                 type="button"
                 className="ui-icon-button"
-                aria-label="Back to fish list"
+                aria-label={t('Back to fish list')}
                 onClick={() => onSelectFish(null)}
               >
                 <Icon name="back" />
               </button>
             )}
 
-            <h2 id={titleId}>{selectedFish ? selectedFish.name : 'My fish'}</h2>
+            <h2 id={titleId}>{selectedFish ? selectedFish.name : t('My fish')}</h2>
           </div>
 
           <button
             ref={closeRef}
             type="button"
             className="ui-icon-button"
-            aria-label="Close fish panel"
+            aria-label={t('Close fish panel')}
             onClick={onClose}
           >
             <Icon name="close" />
@@ -393,7 +395,11 @@ export function FishPanel({
         <div className="fish-panel__body">
           {movedToAlbum && !selectedFish && (
             <p className="fish-panel__moved" role="status">
-              {movedToAlbum} is in <Link to="/album">the album</Link> now.
+              {rich(
+                '{name} is in <album>the album</album> now.',
+                { album: (words) => <Link to="/album">{words}</Link> },
+                { name: movedToAlbum },
+              )}
             </p>
           )}
           {selectedFish ? (
@@ -412,9 +418,9 @@ export function FishPanel({
             />
           ) : fish.length === 0 ? (
             <div className="fish-panel__empty">
-              <h3>No fish yet</h3>
-              <p>Make a fish and it will swim here.</p>
-              <Button onClick={onAddFish}>Make a fish</Button>
+              <h3>{t('No fish yet')}</h3>
+              <p>{t('Make a fish and it will swim here.')}</p>
+              <Button onClick={onAddFish}>{t('Make a fish')}</Button>
             </div>
           ) : (
             <div className="fish-panel__list">
@@ -443,7 +449,7 @@ export function FishPanel({
           <footer className="fish-panel__footer">
             <Button onClick={onAddFish}>
               <Icon name="plus" size={18} />
-              Add fish
+              {t('Add fish')}
             </Button>
           </footer>
         )}

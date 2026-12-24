@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from './Icon';
+import { t } from '../../i18n';
 import './ui.css';
 
 type ModalProps = {
@@ -120,7 +121,7 @@ export function Modal({
             type="button"
             className="ui-icon-button"
             onClick={onClose}
-            aria-label="Close dialog"
+            aria-label={t('Close dialog')}
           >
             <Icon name="close" />
           </button>

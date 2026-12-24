@@ -27,6 +27,7 @@ import type {
   AquariumLighting,
   AquariumBubbles,
 } from '../../features/aquarium-customization/types';
+import { msg, t } from '../../i18n';
 
 type Props = {
   open: boolean;
@@ -45,17 +46,17 @@ type Props = {
 };
 
 const backgrounds: { id: AquariumBackground; label: string; gradient: string }[] = [
-  { id: 'ocean', label: 'Ocean', gradient: 'linear-gradient(#075b91, #04132f)' },
-  { id: 'coral', label: 'Coral', gradient: 'linear-gradient(#26b9c5, #07586e)' },
-  { id: 'deep-sea', label: 'Deep Sea', gradient: 'linear-gradient(#182b61, #020818)' },
-  { id: 'fantasy', label: 'Fantasy', gradient: 'linear-gradient(#6951bd, #15113d)' },
+  { id: 'ocean', label: msg('Ocean'), gradient: 'linear-gradient(#075b91, #04132f)' },
+  { id: 'coral', label: msg('Coral'), gradient: 'linear-gradient(#26b9c5, #07586e)' },
+  { id: 'deep-sea', label: msg('Deep Sea'), gradient: 'linear-gradient(#182b61, #020818)' },
+  { id: 'fantasy', label: msg('Fantasy'), gradient: 'linear-gradient(#6951bd, #15113d)' },
   {
     id: 'freshwater',
-    label: 'Freshwater',
+    label: msg('Freshwater'),
     gradient: 'linear-gradient(#6fae7c, #123c30)',
   },
-  { id: 'kelp-forest', label: 'Kelp Forest', gradient: 'linear-gradient(#3aa08c, #06343a)' },
-  { id: 'icy', label: 'Icy', gradient: 'linear-gradient(#7cc3d8, #12506c)' },
+  { id: 'kelp-forest', label: msg('Kelp Forest'), gradient: 'linear-gradient(#3aa08c, #06343a)' },
+  { id: 'icy', label: msg('Icy'), gradient: 'linear-gradient(#7cc3d8, #12506c)' },
 ];
 
 const substrates: {
@@ -66,59 +67,59 @@ const substrates: {
 }[] = [
   {
     id: 'sand',
-    label: 'Sand',
+    label: msg('Sand'),
     gradient: 'linear-gradient(160deg, #e4cf9c, #aa8650)',
   },
   {
     id: 'white-sand',
-    label: 'White Sand',
+    label: msg('White Sand'),
     gradient: 'linear-gradient(160deg, #fff9e9, #c8c5b8)',
   },
   {
     id: 'pebbles',
-    label: 'Pebbles',
+    label: msg('Pebbles'),
     gradient: 'linear-gradient(160deg, #a9a293, #555c58)',
   },
   {
     id: 'dark-gravel',
-    label: 'Dark Gravel',
+    label: msg('Dark Gravel'),
     gradient: 'linear-gradient(160deg, #50545b, #171b23)',
   },
 ];
 
 const lighting: { id: AquariumLighting; label: string }[] = [
-  { id: 'sunny', label: 'Sunny' },
-  { id: 'soft', label: 'Soft' },
-  { id: 'night', label: 'Night' },
+  { id: 'sunny', label: msg('Sunny') },
+  { id: 'soft', label: msg('Soft') },
+  { id: 'night', label: msg('Night') },
 ];
 
 const bubbles: { id: AquariumBubbles; label: string }[] = [
-  { id: 'none', label: 'None' },
-  { id: 'some', label: 'Some' },
-  { id: 'lots', label: 'Lots' },
+  { id: 'none', label: msg('None') },
+  { id: 'some', label: msg('Some') },
+  { id: 'lots', label: msg('Lots') },
 ];
 
 type CatalogCategory = 'all' | DecorationAssetDefinition['category'];
 type EditorTab = 'worlds' | 'decorate' | 'effects';
 
 const decorationColors = [
-  { name: 'Ocean blue', hex: '#739fc8' },
-  { name: 'Leaf green', hex: '#43ca78' },
-  { name: 'Candy pink', hex: '#ff83a9' },
-  { name: 'Sunshine yellow', hex: '#ffcf64' },
-  { name: 'Magic purple', hex: '#aa8be8' },
-  { name: 'Sunset orange', hex: '#ff9466' },
-  { name: 'Coral red', hex: '#c8452b' },
-  { name: 'Shell white', hex: '#e9dcc3' },
-  { name: 'Stone gray', hex: '#8f887c' },
+  { name: msg('Ocean blue'), hex: '#739fc8' },
+  { name: msg('Leaf green'), hex: '#43ca78' },
+  { name: msg('Candy pink'), hex: '#ff83a9' },
+  { name: msg('Sunshine yellow'), hex: '#ffcf64' },
+  { name: msg('Magic purple'), hex: '#aa8be8' },
+  { name: msg('Sunset orange'), hex: '#ff9466' },
+  { name: msg('Coral red'), hex: '#c8452b' },
+  { name: msg('Shell white'), hex: '#e9dcc3' },
+  { name: msg('Stone gray'), hex: '#8f887c' },
 ] as const;
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
 const TABS: { id: EditorTab; label: string }[] = [
-  { id: 'worlds', label: 'Themes' },
-  { id: 'decorate', label: 'Decorations' },
-  { id: 'effects', label: 'Water and light' },
+  { id: 'worlds', label: msg('Themes') },
+  { id: 'decorate', label: msg('Decorations') },
+  { id: 'effects', label: msg('Water and light') },
 ];
 
 const MAX_DECORATIONS = 30;
@@ -149,7 +150,7 @@ function Swatches<Id extends string>({
             onClick={() => onSelect(option.id)}
           >
             <span className="look-choice__art" style={{ background: option.gradient }} />
-            {option.label}
+            {t(option.label)}
           </button>
         ))}
       </div>
@@ -174,7 +175,7 @@ function Segments<Id extends string>({
             aria-pressed={selected === option.id}
             onClick={() => onSelect(option.id)}
           >
-            {option.label}
+            {t(option.label)}
           </button>
         ))}
       </div>
@@ -305,30 +306,30 @@ export function AquariumAppearanceEditor({
 
   const saveButton = (
     <Button onClick={onSave} disabled={saving}>
-      {saving ? 'Saving…' : 'Save'}
+      {saving ? t('Saving…') : t('Save')}
     </Button>
   );
 
   return (
     <aside
       className={`look-editor${compact ? ' look-editor--compact' : ''}`}
-      aria-label="Decorate your aquarium"
+      aria-label={t('Decorate your aquarium')}
     >
       <header className="look-editor__header">
-        <h2>Decorate</h2>
+        <h2>{t('Decorate')}</h2>
         {compact && !askingToLeave && saveButton}
         <button
           type="button"
           className="ui-icon-button"
           onClick={requestClose}
           disabled={saving}
-          aria-label="Close editor"
+          aria-label={t('Close editor')}
         >
           <Icon name="close" />
         </button>
       </header>
 
-      <div className="look-tabs" aria-label="What to change" role="tablist">
+      <div className="look-tabs" aria-label={t('What to change')} role="tablist">
         {TABS.map(({ id, label }) => (
           <button
             key={id}
@@ -340,15 +341,18 @@ export function AquariumAppearanceEditor({
               scrollRef.current?.scrollTo({ top: 0 });
             }}
           >
-            {label}
+            {' '}
+            {t(label)}{' '}
           </button>
         ))}
       </div>
 
       <div className="look-editor__scroll" ref={scrollRef}>
         {activeTab === 'worlds' && (
-          <section aria-label="Themes">
-            <p className="look-editor__hint">Your own decorations stay when you switch themes.</p>
+          <section aria-label={t('Themes')}>
+            <p className="look-editor__hint">
+              {t('Your own decorations stay when you switch themes.')}
+            </p>
             <div className="look-grid look-grid--themes">
               {themes.map((theme) => {
                 const selected = isAquariumThemeSelected(value, theme);
@@ -363,7 +367,7 @@ export function AquariumAppearanceEditor({
                     <span className="look-choice__art" style={{ background: theme.gradient }}>
                       {theme.preview && <img src={theme.preview} alt="" loading="lazy" />}
                     </span>
-                    {theme.name}
+                    {t(theme.name)}
                   </button>
                 );
               })}
@@ -379,7 +383,7 @@ export function AquariumAppearanceEditor({
                     background: 'linear-gradient(#0b6ba3, #0a3557 72%, #cdb98a 73%, #a88f5f)',
                   }}
                 />
-                Empty
+                {t('Empty')}
               </button>
             </div>
           </section>
@@ -390,9 +394,12 @@ export function AquariumAppearanceEditor({
             {decorationInstances.length > 0 && (
               <section>
                 <h3>
-                  In your aquarium
+                  {t('In your aquarium')}
                   <small>
-                    {decorationInstances.length} of {MAX_DECORATIONS}
+                    {t('{count} of {most}', {
+                      count: decorationInstances.length,
+                      most: MAX_DECORATIONS,
+                    })}
                   </small>
                 </h3>
                 <div className="look-owned">
@@ -401,8 +408,11 @@ export function AquariumAppearanceEditor({
                       key={decoration.id}
                       type="button"
                       aria-pressed={activeSelectedId === decoration.id}
-                      aria-label={`Change ${DECORATION_REGISTRY[decoration.assetId].name} ${index + 1}`}
-                      title={DECORATION_REGISTRY[decoration.assetId].name}
+                      aria-label={t('Change {name} {number}', {
+                        name: t(DECORATION_REGISTRY[decoration.assetId].name),
+                        number: index + 1,
+                      })}
+                      title={t(DECORATION_REGISTRY[decoration.assetId].name)}
                       onClick={() => selectDecoration(decoration.id)}
                     >
                       <img src={decorationPicture(decoration.assetId)} alt="" />
@@ -414,14 +424,14 @@ export function AquariumAppearanceEditor({
 
             {selectedDecoration && (
               <div className="look-controls" ref={controlsRef}>
-                <h3>{DECORATION_REGISTRY[selectedDecoration.assetId].name}</h3>
+                <h3>{t(DECORATION_REGISTRY[selectedDecoration.assetId].name)}</h3>
 
-                <div className="look-controls__row" role="group" aria-label="Move decoration">
-                  <span>Move</span>
+                <div className="look-controls__row" role="group" aria-label={t('Move decoration')}>
+                  <span>{t('Move')}</span>
                   <button
                     type="button"
                     className="ui-icon-button"
-                    aria-label="Move left"
+                    aria-label={t('Move left')}
                     disabled={selectedDecoration.x <= 0.06}
                     onClick={() =>
                       updateDecoration(selectedDecoration.id, {
@@ -434,7 +444,7 @@ export function AquariumAppearanceEditor({
                   <button
                     type="button"
                     className="ui-icon-button"
-                    aria-label="Move right"
+                    aria-label={t('Move right')}
                     disabled={selectedDecoration.x >= 0.94}
                     onClick={() =>
                       updateDecoration(selectedDecoration.id, {
@@ -446,12 +456,16 @@ export function AquariumAppearanceEditor({
                   </button>
                 </div>
 
-                <div className="look-controls__row" role="group" aria-label="Rotate decoration">
-                  <span>Turn</span>
+                <div
+                  className="look-controls__row"
+                  role="group"
+                  aria-label={t('Rotate decoration')}
+                >
+                  <span>{t('Turn')}</span>
                   <button
                     type="button"
                     className="ui-icon-button"
-                    aria-label="Rotate left"
+                    aria-label={t('Rotate left')}
                     onClick={() =>
                       updateDecoration(selectedDecoration.id, {
                         rotation: clamp(
@@ -467,7 +481,7 @@ export function AquariumAppearanceEditor({
                   <button
                     type="button"
                     className="ui-icon-button"
-                    aria-label="Rotate right"
+                    aria-label={t('Rotate right')}
                     onClick={() =>
                       updateDecoration(selectedDecoration.id, {
                         rotation: clamp(
@@ -483,7 +497,7 @@ export function AquariumAppearanceEditor({
                 </div>
 
                 <div className="look-controls__row">
-                  <label htmlFor={`decoration-size-${selectedDecoration.id}`}>Size</label>
+                  <label htmlFor={`decoration-size-${selectedDecoration.id}`}>{t('Size')}</label>
                   <input
                     id={`decoration-size-${selectedDecoration.id}`}
                     type="range"
@@ -499,7 +513,7 @@ export function AquariumAppearanceEditor({
                   />
                 </div>
 
-                <div className="look-colors" role="group" aria-label="Decoration colors">
+                <div className="look-colors" role="group" aria-label={t('Decoration colors')}>
                   {decorationColors.map(({ name, hex }) => (
                     <button
                       key={hex}
@@ -515,20 +529,20 @@ export function AquariumAppearanceEditor({
 
                 <Button variant="danger" onClick={() => removeDecoration(selectedDecoration.id)}>
                   <Icon name="trash" size={18} />
-                  Remove
+                  {t('Remove')}
                 </Button>
               </div>
             )}
 
             <section>
-              <h3>Add a decoration</h3>
+              <h3>{t('Add a decoration')}</h3>
               {full && (
                 <p className="look-editor__hint" role="status">
-                  Your aquarium is full. Remove a decoration to add another.
+                  {t('Your aquarium is full. Remove a decoration to add another.')}
                 </p>
               )}
-              <div className="look-filter" role="group" aria-label="Decoration categories">
-                {([{ id: 'all', label: 'All' }, ...DECORATION_CATEGORIES] as const).map(
+              <div className="look-filter" role="group" aria-label={t('Decoration categories')}>
+                {([{ id: 'all', label: t('All') }, ...DECORATION_CATEGORIES] as const).map(
                   ({ id: category, label }) => (
                     <button
                       key={category}
@@ -536,7 +550,8 @@ export function AquariumAppearanceEditor({
                       aria-pressed={catalogCategory === category}
                       onClick={() => setCatalogCategory(category)}
                     >
-                      {label}
+                      {' '}
+                      {t(label)}{' '}
                     </button>
                   ),
                 )}
@@ -551,7 +566,7 @@ export function AquariumAppearanceEditor({
                     className="look-choice"
                     disabled={full}
                     onClick={() => addDecoration(item.id)}
-                    aria-label={`Add ${item.name}`}
+                    aria-label={t('Add {name}', { name: t(item.name) })}
                   >
                     <span className="look-choice__art">
                       <img
@@ -562,7 +577,7 @@ export function AquariumAppearanceEditor({
                         loading="lazy"
                       />
                     </span>
-                    {item.name}
+                    {t(item.name)}
                   </button>
                 ))}
               </div>
@@ -573,25 +588,25 @@ export function AquariumAppearanceEditor({
         {activeTab === 'effects' && (
           <>
             <Swatches
-              title="Water"
+              title={t('Water')}
               options={backgrounds}
               selected={value.background}
               onSelect={(background) => onChange({ ...value, background })}
             />
             <Swatches
-              title="Floor"
+              title={t('Floor')}
               options={substrates}
               selected={value.substrate}
               onSelect={(substrate) => onChange({ ...value, substrate })}
             />
             <Segments
-              title="Light"
+              title={t('Light')}
               options={lighting}
               selected={value.lighting}
               onSelect={(next) => onChange({ ...value, lighting: next })}
             />
             <Segments
-              title="Bubbles"
+              title={t('Bubbles')}
               options={bubbles}
               selected={value.bubbles}
               onSelect={(next) => onChange({ ...value, bubbles: next })}
@@ -608,16 +623,20 @@ export function AquariumAppearanceEditor({
             </p>
           )}
           {askingToLeave ? (
-            <div role="alertdialog" aria-label="Unsaved changes" className="look-editor__leave">
-              <strong>Save your changes?</strong>
+            <div
+              role="alertdialog"
+              aria-label={t('Unsaved changes')}
+              className="look-editor__leave"
+            >
+              <strong>{t('Save your changes?')}</strong>
               <Button onClick={onSave} disabled={saving} autoFocus>
-                {saving ? 'Saving…' : 'Save'}
+                {saving ? t('Saving…') : t('Save')}
               </Button>
               <Button variant="secondary" onClick={onClose} disabled={saving}>
-                Don't save
+                {t("Don't save")}
               </Button>
               <Button variant="ghost" onClick={() => setAskingToLeave(false)} disabled={saving}>
-                Keep decorating
+                {t('Keep decorating')}
               </Button>
             </div>
           ) : (

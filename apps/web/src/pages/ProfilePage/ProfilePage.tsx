@@ -3,11 +3,14 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { authClient } from '../../lib/auth-client';
 import { aquariumApi } from '../../lib/aquarium-api';
 import { visitsApi } from '../../lib/visits-api';
+import { LANGUAGES } from '@aquarium/aquarium-engine/language';
+import { LANGUAGE_NAMES, otherLanguageFont } from '../../components/LanguageSwitch/languageNames';
 import { Button } from '../../components/ui/Button';
 import { Icon } from '../../components/ui/Icon';
 import { InstallHint } from '../../components/InstallHint/InstallHint';
 import { ProfileSkeleton } from '../../components/skeletons/PageSkeletons';
 import { DeleteAccount } from './DeleteAccount';
+import { currentLanguage, errorText, formatMonth, msg, plural, switchLanguage, t } from '../../i18n';
 import './ProfilePage.css';
 
 type ProfileUser = {
@@ -59,7 +62,7 @@ export function ProfilePage() {
         const sessionUser = result.data?.user;
 
         if (!sessionUser) {
-          throw new Error('Your session has expired.');
+          throw new Error(msg('Your session has expired.'));
         }
 
         if (!cancelled) {
@@ -74,7 +77,7 @@ export function ProfilePage() {
         }
       } catch (err) {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : 'Failed to load profile');
+          setError(errorText(err, t('Failed to load profile')));
         }
       } finally {
         if (!cancelled) {
@@ -149,7 +152,7 @@ export function ProfilePage() {
       setName(trimmedName);
       setSuccess(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to update profile');
+      setError(errorText(err, t('Failed to update profile')));
     } finally {
       setSaving(false);
     }
@@ -157,12 +160,7 @@ export function ProfilePage() {
 
   const initials = user?.name?.trim().charAt(0).toUpperCase() || 'U';
 
-  const memberSince = user?.createdAt
-    ? new Date(user.createdAt).toLocaleDateString(undefined, {
-        month: 'long',
-        year: 'numeric',
-      })
-    : '';
+  const memberSince = user?.createdAt ? formatMonth(user.createdAt) : '';
 
   async function handleResendVerification() {
     if (!user || user.emailVerified || sendingVerification) return;
@@ -178,9 +176,9 @@ export function ProfilePage() {
       if (result.error) {
         throw new Error(result.error.message ?? 'Unable to send verification email');
       }
-      setVerificationMessage('Verification email sent. Please check your inbox.');
+      setVerificationMessage(t('Verification email sent. Please check your inbox.'));
     } catch {
-      setVerificationError('Unable to send verification email. Please try again.');
+      setVerificationError(t('Unable to send verification email. Please try again.'));
     } finally {
       setSendingVerification(false);
     }
@@ -191,7 +189,7 @@ export function ProfilePage() {
     if (!user || changingEmail) return;
     const nextEmail = newEmail.trim().toLowerCase();
     if (!nextEmail || nextEmail === user.email.toLowerCase()) {
-      setChangeEmailError('Enter a different email address.');
+      setChangeEmailError(t('Enter a different email address.'));
       return;
     }
     setChangingEmail(true);
@@ -204,12 +202,14 @@ export function ProfilePage() {
       });
       if (result.error) throw new Error(result.error.message ?? 'Unable to change email');
       setChangeEmailMessage(
-        'Verification email sent to your new address. Open that email and click Verify My Email to complete the change.',
+        t(
+          'Verification email sent to your new address. Open that email and click Verify My Email to complete the change.',
+        ),
       );
       setEditingEmail(false);
       setNewEmail('');
     } catch (err) {
-      setChangeEmailError(err instanceof Error ? err.message : 'Unable to change email.');
+      setChangeEmailError(errorText(err, t('Unable to change email.')));
     } finally {
       setChangingEmail(false);
     }
@@ -230,7 +230,7 @@ export function ProfilePage() {
 
       navigate('/login', { replace: true });
     } catch (err) {
-      setSignOutError(err instanceof Error ? err.message : 'Failed to sign out');
+      setSignOutError(errorText(err, t('Failed to sign out')));
     } finally {
       setSigningOut(false);
     }
@@ -249,22 +249,23 @@ export function ProfilePage() {
           {initials}
         </span>
         <div>
-          <h1>{user?.name ?? 'Profile'}</h1>
+          <h1>{user?.name ?? t('Profile')}</h1>
           <p>
             {aquariumCount !== null && fishCount !== null && (
               <>
-                {aquariumCount} {aquariumCount === 1 ? 'aquarium' : 'aquariums'}, {fishCount} fish
+                {plural(aquariumCount, '{count} aquarium', '{count} aquariums')},{' '}
+                {plural(fishCount, '{count} fish', '{count} fish')}
                 {memberSince && ', '}
               </>
             )}
-            {memberSince && `since ${memberSince}`}
+            {memberSince && t('since {date}', { date: memberSince })}
           </p>
         </div>
       </header>
 
       <form className="profile-row" onSubmit={(event) => void handleSave(event)}>
         <label className="ui-label" htmlFor="profile-name">
-          Name
+          {t('Name')}
         </label>
         <div className="profile-row__field">
           <input
@@ -281,7 +282,7 @@ export function ProfilePage() {
           />
           {(nameChanged || saving) && (
             <Button type="submit" disabled={saving}>
-              {saving ? 'Saving…' : 'Save'}
+              {saving ? t('Saving…') : t('Save')}
             </Button>
           )}
         </div>
@@ -292,14 +293,14 @@ export function ProfilePage() {
         )}
         {success && (
           <p className="ui-success" role="status">
-            Name saved.
+            {t('Name saved.')}
           </p>
         )}
       </form>
 
       <form className="profile-row" onSubmit={(event) => void handleChangeEmail(event)}>
         <label className="ui-label" htmlFor={editingEmail ? 'profile-new-email' : 'profile-email'}>
-          {editingEmail ? 'New email' : 'Email'}
+          {editingEmail ? t('New email') : t('Email')}
         </label>
         <div className="profile-row__field">
           {editingEmail ? (
@@ -315,7 +316,7 @@ export function ProfilePage() {
                 required
               />
               <Button type="submit" disabled={changingEmail || !newEmail.trim()}>
-                {changingEmail ? 'Sending…' : 'Continue'}
+                {changingEmail ? t('Sending…') : t('Continue')}
               </Button>
               <Button
                 variant="ghost"
@@ -326,7 +327,7 @@ export function ProfilePage() {
                   setChangeEmailError('');
                 }}
               >
-                Cancel
+                {t('Cancel')}
               </Button>
             </>
           ) : (
@@ -341,12 +342,14 @@ export function ProfilePage() {
                   setChangeEmailMessage('');
                 }}
               >
-                Change
+                {t('Change')}
               </Button>
             </>
           )}
         </div>
-        {editingEmail && <p className="profile-hint">We will send a link to the new address.</p>}
+        {editingEmail && (
+          <p className="profile-hint">{t('We will send a link to the new address.')}</p>
+        )}
         {changeEmailMessage && (
           <p className="ui-success" role="status">
             {changeEmailMessage}
@@ -359,13 +362,13 @@ export function ProfilePage() {
         )}
         {user && !user.emailVerified && !editingEmail && (
           <div className="profile-verify">
-            <p>This email address isn't verified yet.</p>
+            <p>{t("This email address isn't verified yet.")}</p>
             <Button
               variant="secondary"
               onClick={() => void handleResendVerification()}
               disabled={sendingVerification}
             >
-              {sendingVerification ? 'Sending…' : 'Send the link again'}
+              {sendingVerification ? t('Sending…') : t('Send the link again')}
             </Button>
             {verificationMessage && (
               <p className="ui-success" role="status">
@@ -381,17 +384,39 @@ export function ProfilePage() {
         )}
       </form>
 
+      <div className="profile-row">
+        <span className="ui-label" id="profile-language">
+          {t('Language')}
+        </span>
+        <div className="ui-segments" role="group" aria-labelledby="profile-language">
+          {LANGUAGES.map((language) => (
+            <button
+              key={language}
+              type="button"
+              lang={language}
+              style={otherLanguageFont(language)}
+              aria-pressed={language === currentLanguage()}
+              onClick={() => {
+                if (language !== currentLanguage()) switchLanguage(language);
+              }}
+            >
+              {LANGUAGE_NAMES[language]}
+            </button>
+          ))}
+        </div>
+      </div>
+
       <InstallHint />
 
       <div className="profile-actions">
         {ownsSite && (
           <Link className="ui-button ui-button--secondary" to="/visitors">
-            Visitors
+            {t('Visitors')}
           </Link>
         )}
         <Button variant="secondary" onClick={() => void handleSignOut()} disabled={signingOut}>
           <Icon name="signout" size={18} />
-          {signingOut ? 'Signing out…' : 'Sign out'}
+          {signingOut ? t('Signing out…') : t('Sign out')}
         </Button>
       </div>
       {signOutError && (

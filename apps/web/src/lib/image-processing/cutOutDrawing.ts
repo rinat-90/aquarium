@@ -1,5 +1,6 @@
 import { findDrawing } from './findDrawing';
 import { PhotoProblem } from './photoProblem';
+import { msg } from '../../i18n';
 
 const MAX_SIZE = 1200;
 
@@ -22,7 +23,9 @@ export async function cutOutDrawing(file: File): Promise<string> {
   const drawing = findDrawing(ctx.getImageData(0, 0, canvas.width, canvas.height));
   if (!drawing) {
     throw new PhotoProblem(
-      "We couldn't find a drawing in this photo. Show the whole sheet and make sure the outline is closed.",
+      msg(
+        "We couldn't find a drawing in this photo. Show the whole sheet and make sure the outline is closed.",
+      ),
     );
   }
   canvas.width = drawing.width;

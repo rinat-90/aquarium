@@ -3,6 +3,7 @@ import { socket } from '../lib/socket';
 import { aquariumApi } from '../lib/aquarium-api';
 import type { CreatedFish } from '../types/fish';
 import { mapAquariumFish } from '../lib/mapApiFish';
+import { errorText, t } from '../i18n';
 
 export function useLiveAquariumFish(aquariumId?: string) {
   const [fish, setFish] = useState<CreatedFish[]>([]);
@@ -57,7 +58,7 @@ export function useLiveAquariumFish(aquariumId?: string) {
           return;
         }
 
-        setError(err instanceof Error ? err.message : 'Failed to load fish');
+        setError(errorText(err, t('Failed to load fish')));
       } finally {
         if (!cancelled && version === requestVersion.current) {
           setLoading(false);

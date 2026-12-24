@@ -1,4 +1,5 @@
 import type { FishCreation } from '../components/FishDrawing/FishDrawingCanvas';
+import { t } from '../i18n';
 
 export type FirstFish = Extract<FishCreation, { type: 'drawn' }>;
 
@@ -39,5 +40,5 @@ export function forgetFirstFish() {
 
 /** What to call it in a sentence. */
 export function firstFishName(fish: FirstFish): string {
-  return fish.name?.trim() || 'Your fish';
+  return fish.name?.trim() || t('Your fish');
 }

@@ -64,7 +64,5 @@ export function getFishTemplateAssets(id: FishTemplateId) {
     reference: `/fish-templates/references/${id}.png`,
     mask: `/fish-templates/masks/${id}.png`,
     guide: `/fish-templates/guides/${id}.png`,
-    /** Ready to print, with the code that opens the scanner. */
-    pdf: `/fish-templates/print/${id}.pdf`,
   };
 }

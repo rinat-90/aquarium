@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { authClient } from '../../lib/auth-client';
 import { newAccountAddress } from '../../lib/visit-counts';
 import { Button } from '../ui/Button';
+import { t } from '../../i18n';
 
 type GoogleButtonProps = {
   /** The page to open after signing in. */
@@ -64,14 +65,14 @@ export function GoogleButton({ returnTo, errorPath, email, onError }: GoogleButt
     } catch {
       // Told below.
     }
-    onError('Could not open Google. Please try again.');
+    onError(t('Could not open Google. Please try again.'));
     setLeaving(false);
   }
 
   return (
     <Button variant="secondary" disabled={leaving} onClick={() => void signIn()}>
       <GoogleLogo />
-      {leaving ? 'Opening Google…' : 'Continue with Google'}
+      {leaving ? t('Opening Google…') : t('Continue with Google')}
     </Button>
   );
 }

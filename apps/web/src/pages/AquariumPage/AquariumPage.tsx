@@ -33,6 +33,7 @@ import { useWaterSound } from '../../features/ambience/useWaterSound';
 import { AquariumRemote } from '../../components/AquariumRemote/AquariumRemote';
 
 import { MobileAquariumViewer } from '../../components/AquariumRemote/MobileAquariumViewer';
+import { errorText, msg, t } from '../../i18n';
 
 /** How long the first fish swims before anything covers the water. */
 const FIRST_LOOK_MS = 6000;
@@ -176,9 +177,7 @@ export function AquariumPage() {
       }
     } catch (err) {
       if (activeAquariumId.current === id) {
-        setAppearanceSaveError(
-          err instanceof Error ? err.message : 'Could not save aquarium appearance.',
-        );
+        setAppearanceSaveError(errorText(err, t('Could not save aquarium appearance.')));
       }
     } finally {
       setAppearanceSaving(false);
@@ -237,7 +236,7 @@ export function AquariumPage() {
   const aquariumName =
     renamedAquarium && renamedAquarium.id === aquarium?.id
       ? renamedAquarium.name
-      : (aquarium?.name ?? 'My Aquarium');
+      : (aquarium?.name ?? t('My Aquarium'));
 
   const activeAquariumId = useRef<string | null>(null);
   activeAquariumId.current = aquarium?.id ?? null;
@@ -422,7 +421,7 @@ export function AquariumPage() {
     const trimmedName = name.trim();
 
     if (!trimmedName) {
-      throw new Error('Aquarium name cannot be empty.');
+      throw new Error(msg('Aquarium name cannot be empty.'));
     }
 
     const updated = await aquariumApi.update(aquarium.id, trimmedName);
@@ -446,7 +445,7 @@ export function AquariumPage() {
     if (!aquarium) return;
     setError(null);
     changeAmbience(aquarium.id, changes).catch(() => {
-      setError("Couldn't save that. Check your connection and try again.");
+      setError(t("Couldn't save that. Check your connection and try again."));
     });
   };
   const handleEvening = (eveningMode: boolean) => handleAmbience({ eveningMode });
@@ -498,7 +497,7 @@ export function AquariumPage() {
     try {
       await handleSettingsEndBroadcast();
     } catch (error) {
-      setError(error instanceof Error ? error.message : 'Failed to pause TV broadcast.');
+      setError(errorText(error, t('Failed to pause TV broadcast.')));
     } finally {
       setEndingBroadcast(false);
     }
@@ -511,7 +510,9 @@ export function AquariumPage() {
     const assigned = sessions.filter((session) => session.aquariumId === id);
 
     if (assigned.length > 1) {
-      throw new Error('Multiple TVs are assigned to this aquarium. Choose a TV before resuming.');
+      throw new Error(
+        msg('Multiple TVs are assigned to this aquarium. Choose a TV before resuming.'),
+      );
     }
 
     if (assigned.length === 1) {
@@ -545,7 +546,9 @@ export function AquariumPage() {
       return;
     }
     if (assigned.length > 1) {
-      throw new Error('Multiple TVs are assigned to this aquarium. Choose a TV before pausing.');
+      throw new Error(
+        msg('Multiple TVs are assigned to this aquarium. Choose a TV before pausing.'),
+      );
     }
 
     // Pausing keeps the TV token valid; revoking would force QR pairing again.
@@ -582,7 +585,9 @@ export function AquariumPage() {
     if (sessions.some((session) => session.aquariumId === id)) {
       setBroadcastStatus('offline');
       throw new Error(
-        'Disconnect the paired TV before deleting this aquarium. Pausing does not revoke its session.',
+        msg(
+          'Disconnect the paired TV before deleting this aquarium. Pausing does not revoke its session.',
+        ),
       );
     }
 
@@ -722,13 +727,13 @@ export function AquariumPage() {
         !mobileViewerOpen && (
           <section className="finny-first-fish" aria-labelledby="finny-first-fish-title">
             <div className="finny-first-fish__copy">
-              <h2 id="finny-first-fish-title">Nobody lives here yet</h2>
-              <p>Make a fish and watch it swim.</p>
+              <h2 id="finny-first-fish-title">{t('Nobody lives here yet')}</h2>
+              <p>{t('Make a fish and watch it swim.')}</p>
             </div>
             <Button
               onClick={() => navigate(`/fish/create?aquariumId=${encodeURIComponent(aquarium.id)}`)}
             >
-              Make a fish
+              {t('Make a fish')}
             </Button>
           </section>
         )}
@@ -740,10 +745,10 @@ export function AquariumPage() {
           aria-labelledby="finny-celebration-title"
         >
           <section className="finny-first-fish-celebration__card">
-            <h2 id="finny-celebration-title">Your first fish is swimming!</h2>
-            <p>It is still a baby. Feed it every day and it will grow.</p>
+            <h2 id="finny-celebration-title">{t('Your first fish is swimming!')}</h2>
+            <p>{t('It is still a baby. Feed it every day and it will grow.')}</p>
             <div className="finny-first-fish-celebration__actions">
-              <Button onClick={dismissFirstFishCelebration}>Keep watching</Button>
+              <Button onClick={dismissFirstFishCelebration}>{t('Keep watching')}</Button>
               <Button
                 variant="secondary"
                 onClick={() => {
@@ -752,7 +757,7 @@ export function AquariumPage() {
                   setAppearanceOpen(true);
                 }}
               >
-                Decorate
+                {t('Decorate')}
               </Button>
               <Button
                 variant="secondary"
@@ -762,7 +767,7 @@ export function AquariumPage() {
                     navigate(`/fish/create?aquariumId=${encodeURIComponent(aquariumId)}`);
                 }}
               >
-                Add a friend
+                {t('Add a friend')}
               </Button>
             </div>
           </section>

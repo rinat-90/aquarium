@@ -15,6 +15,7 @@ import { guestApi } from '../../lib/guest-api';
 import { reportError } from '../../lib/report-error';
 import { countStep } from '../../lib/visit-counts';
 import { SceneSkeleton } from '../../components/skeletons/PageSkeletons';
+import { errorText, t } from '../../i18n';
 import '../DrawFishPage/DrawFishPage.css';
 import './GuestPage.css';
 
@@ -47,8 +48,8 @@ export function GuestPage() {
   if (closed) {
     return (
       <main className="guest-page__message">
-        <h1>This aquarium is closed to guests</h1>
-        <p>Ask its owner to let guests in, then scan the new code.</p>
+        <h1>{t('This aquarium is closed to guests')}</h1>
+        <p>{t('Ask its owner to let guests in, then scan the new code.')}</p>
       </main>
     );
   }
@@ -56,9 +57,9 @@ export function GuestPage() {
   if (failed) {
     return (
       <main className="guest-page__message">
-        <h1>The aquarium didn't load</h1>
-        <p>Check your connection and try again.</p>
-        <Button onClick={retry}>Try again</Button>
+        <h1>{t("The aquarium didn't load")}</h1>
+        <p>{t('Check your connection and try again.')}</p>
+        <Button onClick={retry}>{t('Try again')}</Button>
       </main>
     );
   }
@@ -90,7 +91,7 @@ export function GuestPage() {
       closeDrawing();
     } catch (error) {
       reportError(error);
-      setSaveError(error instanceof Error ? error.message : "Your fish wasn't saved. Try again.");
+      setSaveError(errorText(error, t("Your fish wasn't saved. Try again.")));
     } finally {
       savingRef.current = false;
       setSaving(false);
@@ -106,11 +107,11 @@ export function GuestPage() {
             className="ui-icon-button"
             onClick={closeDrawing}
             disabled={saving}
-            aria-label="Back to the aquarium"
+            aria-label={t('Back to the aquarium')}
           >
             <Icon name="back" />
           </button>
-          <h1>Draw a fish</h1>
+          <h1>{t('Draw a fish')}</h1>
         </header>
 
         {saveError && (
@@ -129,7 +130,7 @@ export function GuestPage() {
           />
           {saving && (
             <div className="fish-studio__saving" role="status">
-              Saving your fish…
+              {t('Saving your fish…')}
             </div>
           )}
         </div>
@@ -157,16 +158,16 @@ export function GuestPage() {
 
       <div className="guest-page__actions">
         {addedName ? (
-          <p role="status">{addedName} is on the way. Watch the TV!</p>
+          <p role="status">{t('{name} is on the way. Watch the TV!', { name: addedName })}</p>
         ) : full ? (
-          <p>This aquarium is full. Ask its owner to make room for your fish.</p>
+          <p>{t('This aquarium is full. Ask its owner to make room for your fish.')}</p>
         ) : (
           !touched &&
-          aquarium.fish.length > 0 && <p>Tap the water to feed. Tap a fish to say hello.</p>
+          aquarium.fish.length > 0 && <p>{t('Tap the water to feed. Tap a fish to say hello.')}</p>
         )}
         <Button disabled={full} onClick={() => setSearchParams({ draw: '1' })}>
           <Icon name="brush" />
-          Draw a fish
+          {t('Draw a fish')}
         </Button>
       </div>
     </main>

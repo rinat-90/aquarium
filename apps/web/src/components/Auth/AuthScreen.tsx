@@ -8,6 +8,8 @@ import { wasSignedIn } from '../../lib/signed-in-hint';
 import { GoogleButton } from '../GoogleButton/GoogleButton';
 import { countStep } from '../../lib/visit-counts';
 import { AuthFormSkeleton } from '../skeletons/PageSkeletons';
+import { errorText, t } from '../../i18n';
+import { rich } from '../../i18n/rich';
 
 export function AuthScreen() {
   const location = useLocation();
@@ -66,7 +68,9 @@ export function AuthScreen() {
           });
 
       if (result.error) {
-        setError(result.error.message ?? 'Authentication failed');
+        setError(
+          errorText(result.error, t('Could not sign you in. Check what you typed and try again.')),
+        );
         return;
       }
 
@@ -77,7 +81,7 @@ export function AuthScreen() {
         navigate(redirectTo, { replace: true });
       }
     } catch {
-      setError('Unable to connect to the server. Please try again.');
+      setError(t('Unable to connect to the server. Please try again.'));
     } finally {
       setLoading(false);
     }
@@ -85,16 +89,16 @@ export function AuthScreen() {
 
   return (
     <>
-      <h1>{isSignUp ? 'Create an account' : 'Sign in'}</h1>
+      <h1>{isSignUp ? t('Create an account') : t('Sign in')}</h1>
       <p className="auth-lead">
         {firstFish
-          ? `${firstFishName(firstFish)} will be waiting for you inside.`
-          : 'Draw a fish and watch it swim in your own aquarium.'}
+          ? t('{name} will be waiting for you inside.', { name: firstFishName(firstFish) })
+          : t('Draw a fish and watch it swim in your own aquarium.')}
       </p>
 
       {params.has('deleted') && !isSignUp && (
         <div className="auth-success" role="status">
-          Your account and everything in it have been deleted.
+          {t('Your account and everything in it have been deleted.')}
         </div>
       )}
 
@@ -108,14 +112,14 @@ export function AuthScreen() {
               onError={setError}
             />
           )}
-          <p className="auth-or">or</p>
+          <p className="auth-or">{t('or')}</p>
         </div>
       )}
 
       <form onSubmit={handleSubmit}>
         {isSignUp && (
           <div className="auth-field">
-            <label htmlFor="auth-name">Your name</label>
+            <label htmlFor="auth-name">{t('Your name')}</label>
             <input
               className="ui-input"
               id="auth-name"
@@ -129,7 +133,7 @@ export function AuthScreen() {
         )}
 
         <div className="auth-field">
-          <label htmlFor="auth-email">Email address</label>
+          <label htmlFor="auth-email">{t('Email address')}</label>
           <input
             className="ui-input"
             id="auth-email"
@@ -142,7 +146,7 @@ export function AuthScreen() {
         </div>
 
         <div className="auth-field">
-          <label htmlFor="auth-password">Password</label>
+          <label htmlFor="auth-password">{t('Password')}</label>
 
           <div className="auth-password-wrapper">
             <input
@@ -160,16 +164,16 @@ export function AuthScreen() {
               type="button"
               className="auth-password-toggle"
               onClick={() => setShowPassword(!showPassword)}
-              aria-label={showPassword ? 'Hide password' : 'Show password'}
+              aria-label={showPassword ? t('Hide password') : t('Show password')}
             >
-              {showPassword ? 'Hide' : 'Show'}
+              {showPassword ? t('Hide') : t('Show')}
             </button>
           </div>
         </div>
 
         {!isSignUp && (
           <p className="auth-forgot">
-            <Link to="/forgot-password">Forgot password?</Link>
+            <Link to="/forgot-password">{t('Forgot password?')}</Link>
           </p>
         )}
 
@@ -180,23 +184,28 @@ export function AuthScreen() {
         )}
 
         <button className="ui-button ui-button--primary" type="submit" disabled={loading}>
-          {loading ? 'Please wait…' : isSignUp ? 'Create account' : 'Sign in'}
+          {loading ? t('Please wait…') : isSignUp ? t('Create account') : t('Sign in')}
         </button>
       </form>
 
       <p className="auth-switch">
-        {isSignUp ? 'Already have an account?' : 'New here?'}{' '}
+        {isSignUp ? t('Already have an account?') : t('New here?')}{' '}
         <Link
           to={isSignUp ? loginPath(redirectTo) : signupPath(redirectTo)}
           onClick={() => setError('')}
         >
-          {isSignUp ? 'Sign in' : 'Create an account'}
+          {isSignUp ? t('Sign in') : t('Create an account')}
         </Link>
       </p>
 
       <p className="auth-terms">
-        By continuing, you agree to the <Link to="/terms">Terms</Link> and{' '}
-        <Link to="/privacy">Privacy</Link>.
+        {rich(
+          'By continuing, you agree to the <terms>Terms</terms> and <privacy>Privacy</privacy>.',
+          {
+            terms: (words) => <Link to="/terms">{words}</Link>,
+            privacy: (words) => <Link to="/privacy">{words}</Link>,
+          },
+        )}
       </p>
     </>
   );

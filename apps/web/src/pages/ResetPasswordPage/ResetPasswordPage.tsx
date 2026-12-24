@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { authClient } from '../../lib/auth-client';
+import { t } from '../../i18n';
 
 export function ResetPasswordPage() {
   const [params] = useSearchParams();
@@ -19,11 +20,11 @@ export function ResetPasswordPage() {
     setError('');
 
     if (password.length < 8) {
-      setError('Use a password with at least 8 characters.');
+      setError(t('Use a password with at least 8 characters.'));
       return;
     }
     if (password !== confirmPassword) {
-      setError('Passwords do not match.');
+      setError(t('Passwords do not match.'));
       return;
     }
 
@@ -34,14 +35,14 @@ export function ResetPasswordPage() {
         token,
       });
       if (result.error) {
-        setError('This reset link may be invalid or expired. Request a new link and try again.');
+        setError(t('This reset link may be invalid or expired. Request a new link and try again.'));
         return;
       }
       setCompleted(true);
       setPassword('');
       setConfirmPassword('');
     } catch {
-      setError('Unable to reset your password right now. Please try again.');
+      setError(t('Unable to reset your password right now. Please try again.'));
     } finally {
       setLoading(false);
     }
@@ -49,26 +50,26 @@ export function ResetPasswordPage() {
 
   return (
     <>
-      <h1>{completed ? 'Password updated!' : 'Create a new password'}</h1>
+      <h1>{completed ? t('Password updated!') : t('Create a new password')}</h1>
       <p className="auth-lead">
         {completed
-          ? 'Your password has been reset. You can now sign in.'
-          : 'Choose a new password for your Drawarium account.'}
+          ? t('Your password has been reset. You can now sign in.')
+          : t('Choose a new password for your Drawarium account.')}
       </p>
 
       {completed ? (
         <p className="auth-switch" role="status">
-          <Link to="/login">Sign in</Link>
+          <Link to="/login">{t('Sign in')}</Link>
         </p>
       ) : !token || linkError ? (
         <div role="alert" className="auth-error">
-          This password reset link is invalid or has expired.{' '}
-          <Link to="/forgot-password">Request a new link</Link>.
+          {t('This password reset link is invalid or has expired.')}{' '}
+          <Link to="/forgot-password">{t('Request a new link')}</Link>.
         </div>
       ) : (
         <form onSubmit={(event) => void handleSubmit(event)}>
           <div className="auth-field">
-            <label htmlFor="new-password">New password</label>
+            <label htmlFor="new-password">{t('New password')}</label>
             <div className="auth-password-wrapper">
               <input
                 className="ui-input"
@@ -85,14 +86,14 @@ export function ResetPasswordPage() {
                 type="button"
                 className="auth-password-toggle"
                 onClick={() => setShowPassword((current) => !current)}
-                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                aria-label={showPassword ? t('Hide password') : t('Show password')}
               >
-                {showPassword ? 'Hide' : 'Show'}
+                {showPassword ? t('Hide') : t('Show')}
               </button>
             </div>
           </div>
           <div className="auth-field">
-            <label htmlFor="confirm-password">Confirm new password</label>
+            <label htmlFor="confirm-password">{t('Confirm new password')}</label>
             <input
               className="ui-input"
               id="confirm-password"
@@ -111,12 +112,12 @@ export function ResetPasswordPage() {
             </div>
           )}
           <button className="ui-button ui-button--primary" type="submit" disabled={loading}>
-            {loading ? 'Updating password…' : 'Save new password'}
+            {loading ? t('Updating password…') : t('Save new password')}
           </button>
         </form>
       )}
       <p className="auth-switch">
-        <Link to="/login">Back to sign in</Link>
+        <Link to="/login">{t('Back to sign in')}</Link>
       </p>
     </>
   );

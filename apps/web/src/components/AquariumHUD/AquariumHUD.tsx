@@ -1,5 +1,6 @@
 import { Icon } from '../ui/Icon';
 import { Skeleton } from '../ui/Skeleton';
+import { plural, t } from '../../i18n';
 import './AquariumHUD.css';
 
 type AquariumHUDProps = {
@@ -48,7 +49,7 @@ export function AquariumHUD({
           className="aquarium-hud__icon-button"
           type="button"
           onClick={onBack}
-          aria-label="Back to aquariums"
+          aria-label={t('Back to aquariums')}
         >
           <Icon name="back" />
         </button>
@@ -62,7 +63,9 @@ export function AquariumHUD({
             <>
               <strong>{name}</strong>
               <span>
-                {fishCount} fish{readyToGrow > 0 && `, ${readyToGrow} ready to grow`}
+                {plural(fishCount, '{count} fish', '{count} fish')}
+                {readyToGrow > 0 &&
+                  plural(readyToGrow, ', {count} ready to grow', ', {count} ready to grow')}
               </span>
             </>
           )}
@@ -72,9 +75,9 @@ export function AquariumHUD({
           className="aquarium-hud__icon-button aquarium-hud__first-setting"
           type="button"
           onClick={() => onSound(!sound)}
-          aria-label="Water sounds"
+          aria-label={t('Water sounds')}
           aria-pressed={sound}
-          title={sound ? 'Turn sound off' : 'Turn sound on'}
+          title={sound ? t('Turn sound off') : t('Turn sound on')}
         >
           <Icon name={sound ? 'sound' : 'soundOff'} />
         </button>
@@ -83,9 +86,9 @@ export function AquariumHUD({
           className="aquarium-hud__icon-button"
           type="button"
           onClick={() => onEvening(!evening)}
-          aria-label="Evening mode"
+          aria-label={t('Evening mode')}
           aria-pressed={evening}
-          title="Evening mode"
+          title={t('Evening mode')}
         >
           <Icon name="moon" />
         </button>
@@ -94,38 +97,38 @@ export function AquariumHUD({
           className="aquarium-hud__icon-button"
           type="button"
           onClick={onSettings}
-          aria-label="Aquarium settings"
-          title="Settings"
+          aria-label={t('Aquarium settings')}
+          title={t('Settings')}
         >
           <Icon name="settings" />
         </button>
       </header>
 
-      <nav className="aquarium-hud__actions" aria-label="Aquarium actions">
+      <nav className="aquarium-hud__actions" aria-label={t('Aquarium actions')}>
         <button type="button" onClick={onAddFish}>
           <Icon name="fish" size={24} />
-          Add fish
+          {t('Add fish')}
         </button>
 
         <button type="button" onClick={onFeed} disabled={feedPending || feedCooldownSeconds > 0}>
           <Icon name="food" size={24} />
           <span>
             {feedPending
-              ? 'Feeding…'
+              ? t('Feeding…')
               : feedCooldownSeconds > 0
-                ? `Feed in ${feedCooldownSeconds}s`
-                : 'Feed'}
+                ? t('Feed in {seconds}s', { seconds: feedCooldownSeconds })
+                : t('Feed')}
           </span>
         </button>
 
         <button type="button" onClick={onViewFish}>
           <Icon name="list" size={24} />
-          My fish
+          {t('My fish')}
         </button>
 
         <button type="button" onClick={onDecorate}>
           <Icon name="decorate" size={24} />
-          Decorate
+          {t('Decorate')}
         </button>
       </nav>
     </div>
