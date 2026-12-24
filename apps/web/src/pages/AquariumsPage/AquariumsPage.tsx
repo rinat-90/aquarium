@@ -196,8 +196,12 @@ export function AquariumsPage() {
     let cancelled = false;
     void onboardingApi
       .complete()
-      .then(() => {
-        if (!cancelled) setOnboardingCompleted(true);
+      // Two fish may have moved in to keep the first one company.
+      .then(() => aquariumApi.list())
+      .then((items) => {
+        if (cancelled) return;
+        setAquariums(items);
+        setOnboardingCompleted(true);
       })
       .catch((err: unknown) => {
         if (!cancelled) console.error('Could not complete Drawarium onboarding:', err);
@@ -213,6 +217,8 @@ export function AquariumsPage() {
     setOnboardingError(null);
     try {
       await onboardingApi.complete();
+      // Two fish have moved in, so that the aquarium is not empty.
+      setAquariums(await aquariumApi.list());
       setOnboardingCompleted(true);
     } catch (err) {
       setOnboardingError(err instanceof Error ? err.message : 'Could not save your preference');
