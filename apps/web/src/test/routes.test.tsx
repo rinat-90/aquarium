@@ -23,6 +23,7 @@ describe('routes', () => {
     '/coloring-pages/betta/color',
     '/privacy',
     '/terms',
+    '/feedback',
   ])('%s needs no web login', (path) => {
     expect(matchRoutes(router.routes, path)).toHaveLength(1);
   });

@@ -1,0 +1,40 @@
+.legal-page .feedback__lead {
+  margin: 14px 0 28px;
+  color: var(--muted);
+}
+.feedback {
+  display: grid;
+  gap: 26px;
+}
+.feedback .feedback__message {
+  display: block;
+  font-family: inherit;
+  line-height: 1.5;
+  resize: vertical;
+}
+.legal-page .feedback__hint {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+.feedback__choice {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.feedback__choice legend {
+  padding: 0;
+}
+.legal-page .feedback .ui-error {
+  margin: 0;
+}
+.feedback__send {
+  justify-self: start;
+  min-width: 160px;
+}
+@media (max-width: 600px) {
+  .feedback__send {
+    justify-self: stretch;
+  }
+}

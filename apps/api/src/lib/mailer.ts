@@ -5,6 +5,8 @@ type EmailOptions = {
   subject: string;
   text: string;
   html?: string;
+  /** Where an answer goes, if not to the sender. */
+  replyTo?: string;
 };
 
 /**
@@ -41,6 +43,7 @@ async function sendWithResend(options: EmailOptions) {
       subject: options.subject,
       text: options.text,
       ...(options.html ? { html: options.html } : {}),
+      ...(options.replyTo ? { reply_to: options.replyTo } : {}),
     }),
     signal: AbortSignal.timeout(15_000),
   });

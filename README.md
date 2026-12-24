@@ -82,6 +82,10 @@ The website, the TV page and the API report unexpected errors to the API at `/ap
 
 To get them by email, set `ERROR_ALERT_EMAIL` for the API. It uses the same mail settings as the sign-up emails. The same problem is emailed at most once a day.
 
+## Feedback
+
+Anyone can write to the site's owner at `/feedback`. The message is emailed to `OWNER_EMAIL`, or to `ERROR_ALERT_EMAIL` if that is not set, and is not stored. At most 30 are sent a day, so that spam cannot use up the emails that sign-ups need.
+
 ## Visitor numbers
 
 The website counts visits, new fish and new accounts by where the visit began, for example a shared fish or a coloring page. The database keeps one total per day and nothing about the visitor: no cookie, address or device.

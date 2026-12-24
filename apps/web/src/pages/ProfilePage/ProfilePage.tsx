@@ -389,6 +389,9 @@ export function ProfilePage() {
             Visitors
           </Link>
         )}
+        <Link className="ui-button ui-button--secondary" to="/feedback">
+          Send feedback
+        </Link>
         <Button variant="secondary" onClick={() => void handleSignOut()} disabled={signingOut}>
           <Icon name="signout" size={18} />
           {signingOut ? 'Signing out…' : 'Sign out'}

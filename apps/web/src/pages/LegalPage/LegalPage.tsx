@@ -8,7 +8,7 @@ export function ContactLink() {
   return <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>;
 }
 
-type Props = { title: string; updated: string; children: ReactNode };
+type Props = { title: string; updated?: string; children: ReactNode };
 
 /** A plain page to read, open to everyone. */
 export function LegalPage({ title, updated, children }: Props) {
@@ -21,7 +21,7 @@ export function LegalPage({ title, updated, children }: Props) {
       </header>
       <main>
         <h1>{title}</h1>
-        <p className="legal-page__updated">Last updated {updated}</p>
+        {updated && <p className="legal-page__updated">Last updated {updated}</p>}
         {children}
       </main>
       <SiteFooter />

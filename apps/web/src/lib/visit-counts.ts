@@ -16,7 +16,7 @@ export function visitSource(pathname: string): Source | null {
   // The address in the code on every printed page.
   if (/^\/coloring-pages\/[^/]+\/scan$/.test(path)) return 'printed';
   if (/^\/coloring-pages(\/|$)/.test(path)) return 'coloring';
-  if (/^\/(login|signup|privacy|terms)$/.test(path)) return 'other';
+  if (/^\/(login|signup|privacy|terms|feedback)$/.test(path)) return 'other';
   return null;
 }
 

@@ -69,6 +69,13 @@ export function PrivacyPage() {
         Videos are made on your own device and are not sent to us.
       </p>
 
+      <h2>Feedback</h2>
+      <p>
+        What you write on our feedback page comes to us as an email, with the kind of browser and
+        device you use. We don&apos;t add your name or account to it. If you leave an email address,
+        we use it only to answer you.
+      </p>
+
       <h2>Children</h2>
       <p>
         Accounts are for adults. Children can draw and play on a parent&apos;s or guardian&apos;s
@@ -108,7 +115,7 @@ export function PrivacyPage() {
         </li>
         <li>
           <strong>Resend</strong> delivers our emails, such as the one that confirms your address.
-          It receives your name and email address.
+          It receives your name and email address, and what you write on the feedback page.
         </li>
       </ul>
       <p>

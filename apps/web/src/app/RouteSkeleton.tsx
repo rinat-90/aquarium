@@ -7,6 +7,7 @@ import {
   AuthSkeleton,
   ColoringPageSkeleton,
   ColoringPagesSkeleton,
+  FeedbackSkeleton,
   LegalSkeleton,
   MakeFishSkeleton,
   ProfileSkeleton,
@@ -36,6 +37,7 @@ function fullScreenSkeleton(path: string): ReactNode {
   if (path === '') return wasSignedIn() ? <DashboardSkeleton /> : null;
   if (path === '/privacy') return <LegalSkeleton title="Privacy" />;
   if (path === '/terms') return <LegalSkeleton title="Terms" />;
+  if (path === '/feedback') return <FeedbackSkeleton title="Feedback" />;
   if (path === '/coloring-pages') return <ColoringPagesSkeleton />;
   if (path.startsWith('/coloring-pages/')) {
     if (path.endsWith('/scan')) return <ScanSkeleton />;
