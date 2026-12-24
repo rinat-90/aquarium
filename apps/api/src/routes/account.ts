@@ -3,37 +3,21 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 
 import { auth } from '../lib/auth.js';
-import { authHeaders, hasPassword, isRightPassword } from '../lib/confirm-identity.js';
+import { authHeaders, checkIdentity, isRightPassword } from '../lib/confirm-identity.js';
 import { googleProvider } from '../lib/google-sign-in.js';
 import { passwordLimit } from '../lib/rate-limit.js';
 import { deleteAccount } from '../services/account.service.js';
-
-/** Without a password, having just signed in is the proof that this is the owner. */
-const RECENT_SIGN_IN_MS = 15 * 60 * 1000;
 
 const deletionSchema = z.object({ password: z.string().max(128).optional() });
 
 export async function accountRoutes(app: FastifyInstance) {
   const api = app.withTypeProvider<ZodTypeProvider>();
 
-  /** Who is asking, and what they have to show before the account can be deleted. */
-  async function deletionCheck(headers: Headers) {
-    const current = await auth.api.getSession({ headers });
-    if (!current) return null;
-    const needsPassword = await hasPassword(current.user.id);
-    const age = Date.now() - new Date(current.session.createdAt).getTime();
-    return {
-      userId: current.user.id,
-      needsPassword,
-      needsSignIn: !needsPassword && age > RECENT_SIGN_IN_MS,
-    };
-  }
-
   // Which ways to sign in the page can offer.
   api.get('/api/sign-in-options', async () => ({ google: googleProvider() !== undefined }));
 
   api.get('/api/account/deletion', async (request, reply) => {
-    const check = await deletionCheck(authHeaders(request));
+    const check = await checkIdentity(authHeaders(request));
     if (!check) return reply.code(401).send({ error: 'Unauthorized' });
     return { needsPassword: check.needsPassword, needsSignIn: check.needsSignIn };
   });
@@ -43,7 +27,7 @@ export async function accountRoutes(app: FastifyInstance) {
     { ...passwordLimit, schema: { body: deletionSchema } },
     async (request, reply) => {
       const headers = authHeaders(request);
-      const check = await deletionCheck(headers);
+      const check = await checkIdentity(headers);
       if (!check) return reply.code(401).send({ error: 'Unauthorized' });
 
       if (check.needsSignIn) {

@@ -92,6 +92,14 @@ The website counts visits, new fish and new accounts by where the visit began, f
 
 The site's owner sees them at `/admin/visitors`. `/admin`, the area for the site's owner, is linked from their profile. The owner is the account with the confirmed address in `OWNER_EMAIL`, or in `ERROR_ALERT_EMAIL` if that is not set.
 
+## Admin
+
+The site's owner looks after the site at `/admin`: families, shared fish, payments and visitor numbers. For everyone else it is an unknown address, and the API answers 404 to every request under `/api/admin`.
+
+- **Families:** find an account, block it or delete it. Blocking deletes nothing except the TV pairings: it signs the family out, stops new sign-ins, and pauses their shared links and guest codes. Deleting asks for the owner's password.
+- **Drawings are private.** A family's fish are loaded only when the owner presses a button, and the Privacy page says when that may happen. Fish that a family shares with a link are listed on their own page.
+- **Payments:** see every payment for a pack and refund it within 14 days.
+
 ## Packs and payments
 
 Some themes, animals and decorations are in packs. Only the site's owner sees them; for everyone else everything is free.

@@ -10,7 +10,7 @@ export const newGuestCode = () => randomBytes(12).toString('base64url');
 export async function findGuestAquarium(code: unknown) {
   if (typeof code !== 'string' || !GUEST_CODE_PATTERN.test(code)) return null;
   return prisma.aquarium.findUnique({
-    where: { guestCode: code },
+    where: { guestCode: code, owner: { blockedAt: null } },
     select: {
       id: true,
       name: true,

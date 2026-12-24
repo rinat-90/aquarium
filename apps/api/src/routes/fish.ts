@@ -5,10 +5,10 @@ import { prisma } from '@aquarium/database';
 import { getAuthenticatedUser } from '../lib/get-authenticated-user.js';
 import { notifyAquariumChanged } from '../realtime/socket.js';
 import { createLimit } from '../lib/rate-limit.js';
-import { removeTextures } from '../lib/texture-storage.js';
 
 import { moveToAlbum } from '../services/album.service.js';
 import { hasRoom, lockOwner, MAX_FISH_PER_USER, NO_ROOM } from '../services/capacity.service.js';
+import { deleteFish } from '../services/fish.service.js';
 import { speciesPackProblem } from '../services/pack.service.js';
 import { fishIdParamsSchema, createFishSchema, updateFishSchema } from '../schemas/fish.schema.js';
 
@@ -310,23 +310,10 @@ export async function fishRoutes(app: FastifyInstance) {
         });
       }
 
-      const mine = { id: request.params.id, ownerId: user.id };
-
-      const fish = await prisma.fish.findFirst({
-        where: mine,
-        select: { aquariumId: true, paintKey: true, sharePictureKey: true },
-      });
-
-      if (!fish || (await prisma.fish.deleteMany({ where: mine })).count === 0) {
+      if (!(await deleteFish({ id: request.params.id, ownerId: user.id }, request.log))) {
         return reply.code(404).send({
           error: 'Fish not found',
         });
-      }
-
-      await removeTextures([fish.paintKey, fish.sharePictureKey], request.log);
-
-      if (fish.aquariumId) {
-        notifyAquariumChanged(fish.aquariumId);
       }
 
       return reply.code(204).send();

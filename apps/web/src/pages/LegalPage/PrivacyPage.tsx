@@ -1,3 +1,4 @@
+import { Link } from 'react-router';
 import { ContactLink, LegalPage } from './LegalPage';
 
 // A draft until a lawyer has read it. Every statement describes what the code does,
@@ -69,6 +70,16 @@ export function PrivacyPage() {
         aquarium, and we ask search engines not to list the page. You can stop sharing at any time,
         and the link stops working. A messenger or a person you sent it to may keep the picture.
         Videos are made on your own device and are not sent to us.
+      </p>
+
+      <h2>What we can see</h2>
+      <p>
+        The person who runs Drawarium can see a list of the accounts: the name and email address,
+        how you sign in, when the account was created and last used, and how many aquariums and fish
+        it has. They can also see the fish that you share with a link. They open your other fish and
+        drawings only when there is a reason, such as when you ask for help or someone reports a
+        problem. If something breaks our <Link to="/terms">Terms</Link>, they can remove a fish,
+        stop a shared link, or block or delete the account.
       </p>
 
       <h2>Feedback</h2>

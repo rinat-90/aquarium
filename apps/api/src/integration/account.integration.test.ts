@@ -190,6 +190,16 @@ describe('Google sign-in', () => {
     expect(cookie).not.toContain('session_token=');
   });
 
+  it('does not open a blocked account, and says why', async () => {
+    const email = newEmail();
+    const sub = randomUUID();
+    await signInWithGoogle(email, { sub });
+    await prisma.user.update({ where: { email }, data: { blockedAt: new Date() } });
+    const { location, cookie } = await signInWithGoogle(email, { sub });
+    expect(location).toContain('/login?redirect=%2Ftv%2Fpair%2Fabc&error=ACCOUNT_BLOCKED');
+    expect(cookie).not.toContain('session_token=');
+  });
+
   it('is offered only when its keys are set', async () => {
     const options = async () =>
       (await app.inject({ method: 'GET', url: '/api/sign-in-options' })).json();

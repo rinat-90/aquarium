@@ -23,6 +23,7 @@ describe('skeletons', () => {
     ['/fish/create', 'Loading your aquariums…'],
     ['/tv/manage', 'Looking for your TV…'],
     ['/profile', 'Loading your profile…'],
+    ['/admin/families', 'Loading…'],
     ['/admin/visitors', 'Loading the numbers…'],
     ['/aquariums/abc', 'Loading the aquarium…'],
     ['/tv', 'Loading the aquarium…'],

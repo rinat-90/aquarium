@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { GoogleButton } from '../../components/GoogleButton/GoogleButton';
+import { SignInAgain } from '../../components/SignInAgain/SignInAgain';
 import { Button } from '../../components/ui/Button';
 import { ConfirmModal } from '../../components/ui/ConfirmModal';
-import { Modal } from '../../components/ui/Modal';
 import { accountApi, leaveDeletedAccount } from '../../lib/account-api';
 import { googleProblem } from '../../lib/google-sign-in';
 
@@ -51,27 +50,12 @@ export function DeleteAccount({ email, hasPacks = false }: { email: string; hasP
       )}
 
       {step === 'sign-in' && (
-        <Modal
-          open
-          size="small"
-          title="Is it you?"
+        <SignInAgain
           description={`Before deleting the account ${email}, sign in again. Nothing is deleted yet.`}
+          returnTo={RETURN_PATH}
+          email={email}
           onClose={close}
-          footer={
-            <GoogleButton
-              returnTo={RETURN_PATH}
-              errorPath={RETURN_PATH}
-              email={email}
-              onError={setError}
-            />
-          }
-        >
-          {error && (
-            <p className="ui-error" role="alert">
-              {error}
-            </p>
-          )}
-        </Modal>
+        />
       )}
 
       {(step === 'password' || step === 'word') && (

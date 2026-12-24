@@ -7,6 +7,7 @@ import '../AquariumWindow/AquariumWindow.css';
 import '../Auth/AuthScreen.css';
 import '../FishDrawing/FishDrawingCanvas.css';
 import '../MakeFish/MakeFishOptions.css';
+import '../../pages/AdminPage/AdminPage.css';
 import '../../pages/AlbumPage/AlbumPage.css';
 import '../../pages/AquariumsPage/AquariumsPage.css';
 import '../../pages/ColoringPages/ColoringPages.css';
@@ -209,7 +210,24 @@ export function VisitorsSkeleton({ title }: Titled) {
 /** The pages for the owner of the site. Its navigation shows only once the server has said yes. */
 export function AdminSkeleton({ path }: { path: string }) {
   if (path === '/admin/visitors') return <VisitorsSkeleton title="Visitors" />;
-  return <Loading label="Loading…">{line('8em')}</Loading>;
+  if (path === '/admin' || path === '/admin/families')
+    return <AdminListSkeleton title="Families" />;
+  if (path === '/admin/shared-fish') return <AdminListSkeleton title="Shared fish" />;
+  if (path === '/admin/payments') return <AdminListSkeleton title="Payments" />;
+  return <AdminListSkeleton />;
+}
+
+export function AdminListSkeleton({ title }: Titled) {
+  return (
+    <Loading label="Loading…" className={title && 'admin'}>
+      {title && <PageHead title={title} />}
+      <div className="skeleton-list">
+        {times(6, (index) => (
+          <span key={index}>{line('100%')}</span>
+        ))}
+      </div>
+    </Loading>
+  );
 }
 
 const editorSection = (key: string, content: ReactNode, className = '') => (

@@ -136,7 +136,7 @@ export const aquariumApi = {
     }),
 };
 
-async function downloadTexture(path: string): Promise<Blob> {
+export async function downloadTexture(path: string): Promise<Blob> {
   const response = await fetch(`${API_URL}${path}`, { credentials: 'include' });
 
   if (!response.ok) {
