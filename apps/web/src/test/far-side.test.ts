@@ -2,7 +2,11 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { createFarScenery } from '../components/Aquarium3D/environment/createFarScenery';
 import { createFishSchool } from '../components/Aquarium3D/environment/createFishSchool';
-import { createSchoolPath, LONGEST_LAG } from '../components/Aquarium3D/environment/schoolPath';
+import {
+  createSchoolPath,
+  LONGEST_LAG,
+  TURNING_ROOM,
+} from '../components/Aquarium3D/environment/schoolPath';
 import { createRandom } from '../components/Aquarium3D/reef/meshBuilder';
 import { AQUARIUM_THEMES } from '../features/aquarium-customization/themeRegistry';
 import {
@@ -65,6 +69,19 @@ describe('the way of a school', () => {
       expect(Math.abs(point.x)).toBeLessThan(water.halfWidth * 1.3 + 8);
     }
     expect(seen).toBe(true);
+  });
+
+  it('never turns too close to the tank, whatever way it takes', () => {
+    const point = { x: 0, y: 0, z: 0 };
+    let nearest = -Infinity;
+    for (let seed = 1; seed <= 60; seed += 1) {
+      const path = createSchoolPath(water, createRandom(seed));
+      for (let step = 0; step < 10 * 600; step += 1) {
+        path.update(1 / 10);
+        nearest = Math.max(nearest, path.at(2, point).z);
+      }
+    }
+    expect(nearest).toBeLessThanOrEqual(water.maxZ + TURNING_ROOM);
   });
 });
 
