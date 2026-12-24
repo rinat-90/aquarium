@@ -9,6 +9,7 @@ import { Icon } from '../ui/Icon';
 import './AquariumQuickActions.css';
 
 import { Aquarium, toEngineSpecies } from '@aquarium/aquarium-engine';
+import { growthScale } from '@aquarium/aquarium-engine/growth';
 
 import { createThreeFish, type ThreeFish } from './ThreeFish';
 
@@ -28,6 +29,7 @@ import type { CreatedFish } from '../../types/fish.ts';
 import type { WaterEffect } from '../../features/ambience/synthesizeWater';
 import type { AquariumTouch, AquariumViewHandle } from '../../types/aquarium-touch';
 
+import { createFishGrowth, type FishGrowth } from './fishGrowth';
 import { createFishIntroductions, planShot } from './fishIntroduction';
 import { isNewSinceLastVisit, restoredFishPosition, type SwimmingPosition } from './fishPlacement';
 
@@ -174,6 +176,9 @@ type RenderedFish = {
   swimClock: number;
   /** Nose up or down, in radians. */
   tilt: number;
+  growth: FishGrowth;
+  /** The scale of its model when it is grown up. */
+  fullScale: number;
 };
 
 const pictureOf = (fish: CreatedFish) => (fish.type === 'drawn' ? fish.image : fish.paintImage);
@@ -329,6 +334,7 @@ export function ThreeAquariumView({
 
     // Paint is uploaded after the fish itself, so a fish can get its picture later.
     const shown = threeFishRef.current.get(created.id);
+    shown?.growth.growTo(growthScale(created.meals));
     const picture = pictureOf(created);
     if (shown ? shown.picture === picture : created.type === 'drawn' && !picture) {
       return;
@@ -352,9 +358,10 @@ export function ThreeAquariumView({
     const model = toFishSpecies(created.type === '3d' ? created.model : undefined);
     const species = toEngineSpecies(model);
 
+    const growth = shown?.growth ?? createFishGrowth(growthScale(created.meals));
     const fish =
       (shown && aquarium.getFish().find((item) => item.id === created.id)) ??
-      aquarium.createFish(created.id, created.size, species);
+      aquarium.createFish(created.id, created.size * growth.scale(), species);
 
     // Fish that were here before do not make an entrance again.
     const isNew =
@@ -460,6 +467,9 @@ export function ThreeAquariumView({
        */
       view.group.userData.fishId = created.id;
 
+      const fullScale = view.group.scale.x;
+      view.group.scale.setScalar(fullScale * growth.scale());
+
       addUnderwaterLightToObject(view.group);
 
       view.group.traverse((object) => {
@@ -474,6 +484,8 @@ export function ThreeAquariumView({
         picture,
         swimClock: shown?.swimClock ?? 0,
         tilt: shown?.tilt ?? 0,
+        growth,
+        fullScale,
       });
 
       arrivingFishRef.current.delete(created.id);
@@ -1196,7 +1208,17 @@ export function ThreeAquariumView({
           continue;
         }
 
-        const { view } = rendered;
+        const { view, growth } = rendered;
+
+        if (growth.isGrowing()) {
+          const eats = aquarium.getNibbleProgress(fish.id) > 0;
+          if (growth.update(deltaTime, eats) === 'started' && view.group.visible) {
+            showSparkles(fish.id, view.group.position);
+          }
+          view.group.scale.setScalar(rendered.fullScale * growth.scale());
+          const size = createdFishRef.current.find((item) => item.id === fish.id)?.size;
+          if (size !== undefined) aquarium.setFishSize(fish.id, size * growth.scale());
+        }
 
         view.group.visible = !introductions.isWaiting(fish.id);
 

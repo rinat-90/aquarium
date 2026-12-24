@@ -1,4 +1,5 @@
 import type { Fish, Food, Vector3 } from '@aquarium/types';
+import { fishCharacter, hashString, seededRandom, type FishCharacter } from './character';
 
 export type FishSpecies =
   'basic' | 'angelfish' | 'guppy' | 'finny' | 'turtle' | 'jellyfish' | 'seahorse';
@@ -108,6 +109,62 @@ const SPECIES_TRAITS: Record<FishSpecies, SpeciesTraits> = {
   },
 };
 
+/** What a character changes in the traits of its kind. */
+type CharacterTraits = {
+  cruiseSpeed: number;
+  turnResponsiveness: number;
+  foodExcitement: number;
+  /** How often it pauses and how long, compared with others of its kind. */
+  pauseEvery: number;
+  pauseLength: number;
+  /** Where in the depth it likes to swim: -1 at the back, 1 at the glass, 0 anywhere. */
+  depth: -1 | 0 | 1;
+  /** Seconds to stop after a bite. */
+  chewing: number;
+  /** Who picks a pellet first. */
+  appetite: number;
+};
+
+const EVEN_CHARACTER: CharacterTraits = {
+  cruiseSpeed: 1,
+  turnResponsiveness: 1,
+  foodExcitement: 1,
+  pauseEvery: 1,
+  pauseLength: 1,
+  depth: 0,
+  chewing: 0.8,
+  appetite: 1,
+};
+
+const CHARACTER_TRAITS: Record<FishCharacter, CharacterTraits> = {
+  shy: { ...EVEN_CHARACTER, cruiseSpeed: 0.92, foodExcitement: 0.85, depth: -1, appetite: 0 },
+  playful: {
+    ...EVEN_CHARACTER,
+    cruiseSpeed: 1.2,
+    turnResponsiveness: 1.2,
+    pauseEvery: 1.6,
+    pauseLength: 0.6,
+  },
+  dreamy: {
+    ...EVEN_CHARACTER,
+    cruiseSpeed: 0.68,
+    foodExcitement: 0.8,
+    pauseEvery: 0.5,
+    pauseLength: 1.8,
+  },
+  brave: { ...EVEN_CHARACTER, cruiseSpeed: 1.06, depth: 1 },
+  curious: { ...EVEN_CHARACTER, depth: 1 },
+  foodie: { ...EVEN_CHARACTER, foodExcitement: 1.4, chewing: 0.45, appetite: 2 },
+};
+
+/** Seconds between two ideas of a fish: the least, and how much longer it may take. */
+const VISIT_PAUSE: Trait = [28, 30];
+const CHASE_PAUSE: Trait = [18, 22];
+const LONGEST_CHASE_SECONDS = 6;
+const CAUGHT_DISTANCE = 1.3;
+/** On a quiet evening fish have no such ideas. */
+const TOO_CALM_TO_PLAY = 0.5;
+
 type FishActivity = {
   idleUntil: number;
   nextIdleAt: number;
@@ -161,6 +218,17 @@ export class Aquarium {
 
   /** Greeting fish that have reached the glass. */
   private greeted = new Set<string>();
+
+  private characters = new Map<string, FishCharacter>();
+
+  /** When a curious or playful fish does something on its own next. */
+  private nextIdeaAt = new Map<string, number>();
+
+  /** Whom each chasing fish is after. */
+  private chased = new Map<string, string>();
+
+  /** Playful fish that come to the glass after they ran away. */
+  private comingBack = new Set<string>();
 
   private options: AquariumOptions;
 
@@ -267,11 +335,22 @@ export class Aquarium {
     this.eatingUntil.delete(id);
     this.reactingUntil.delete(id);
     this.greeted.delete(id);
+    this.characters.delete(id);
+    this.nextIdeaAt.delete(id);
+    this.chased.delete(id);
+    this.comingBack.delete(id);
+  }
+
+  /** A fish that has grown keeps swimming where it is. */
+  setFishSize(id: string, size: number) {
+    const fish = this.fish.get(id);
+    if (fish) fish.size = size;
   }
 
   /**
-   * A touch makes a shy fish dart away and a brave one swim up to the glass.
-   * It depends on the fish alone, so the phone and the TV show the same answer.
+   * A touch makes a shy fish dart away and a brave one swim up to the glass. A
+   * playful fish does both. It depends on the fish alone, so the phone and the
+   * TV show the same answer.
    */
   touchFish(id: string) {
     const fish = this.fish.get(id);
@@ -281,19 +360,96 @@ export class Aquarium {
     this.foodSeekProgress.delete(id);
     this.greeted.delete(id);
 
-    if (this.isShy(id)) {
-      fish.behavior = 'startled';
-      fish.target = this.createEscapeTarget(fish);
-      this.reactingUntil.set(id, this.elapsedTime + STARTLED_SECONDS);
+    this.comingBack.delete(id);
+
+    const character = this.getCharacter(id);
+    if (character === 'shy' || character === 'playful') {
+      this.startle(fish);
+      if (character === 'playful') this.comingBack.add(id);
     } else {
-      fish.behavior = 'greeting';
-      fish.target = this.createGreetingTarget(fish);
-      this.reactingUntil.set(id, this.elapsedTime + LONGEST_GREETING_SECONDS);
+      this.greet(fish);
     }
   }
 
-  isShy(id: string): boolean {
-    return this.seededRandom(this.hashString(id) + 83) < 0.5;
+  private startle(fish: Fish) {
+    fish.behavior = 'startled';
+    fish.targetFoodId = undefined;
+    fish.target = this.createEscapeTarget(fish);
+    this.reactingUntil.set(fish.id, this.elapsedTime + STARTLED_SECONDS);
+  }
+
+  private greet(fish: Fish) {
+    fish.behavior = 'greeting';
+    fish.target = this.createGreetingTarget(fish);
+    this.reactingUntil.set(fish.id, this.elapsedTime + LONGEST_GREETING_SECONDS);
+  }
+
+  private getCharacter(id: string): FishCharacter {
+    let character = this.characters.get(id);
+    if (!character) {
+      character = fishCharacter(id);
+      this.characters.set(id, character);
+    }
+    return character;
+  }
+
+  private getCharacterTraits(id: string): CharacterTraits {
+    return CHARACTER_TRAITS[this.getCharacter(id)];
+  }
+
+  /** Curious fish come to look, and playful ones start a chase. */
+  private haveIdeas(fish: Fish) {
+    const character = this.getCharacter(fish.id);
+    if (character !== 'curious' && character !== 'playful') return;
+
+    const pause = character === 'curious' ? VISIT_PAUSE : CHASE_PAUSE;
+    const nextAt = this.nextIdeaAt.get(fish.id);
+    if (nextAt === undefined) {
+      // The first one comes sooner, so people who just look in see it too.
+      this.nextIdeaAt.set(fish.id, this.elapsedTime + 6 + Math.random() * pause[0]);
+      return;
+    }
+    if (this.elapsedTime < nextAt || fish.behavior !== 'wandering') return;
+
+    this.nextIdeaAt.set(fish.id, this.elapsedTime + pause[0] + Math.random() * pause[1]);
+    if (this.calm > TOO_CALM_TO_PLAY) return;
+
+    if (character === 'curious') {
+      this.greet(fish);
+      return;
+    }
+
+    let friend: Fish | undefined;
+    let nearest = Infinity;
+    for (const other of this.fish.values()) {
+      if (other.id === fish.id || other.behavior !== 'wandering') continue;
+      const distance = this.distance(fish.position, other.position);
+      if (distance < nearest) {
+        nearest = distance;
+        friend = other;
+      }
+    }
+    if (!friend) return;
+
+    fish.behavior = 'chasing';
+    this.chased.set(fish.id, friend.id);
+    this.reactingUntil.set(fish.id, this.elapsedTime + LONGEST_CHASE_SECONDS);
+  }
+
+  /** Follows the other fish until it is caught. Then that one gets away fast. */
+  private chase(fish: Fish) {
+    const friend = this.fish.get(this.chased.get(fish.id) ?? '');
+    const givesUp = this.elapsedTime >= (this.reactingUntil.get(fish.id) ?? 0);
+    if (!friend || givesUp) {
+      this.returnToWandering(fish);
+      return;
+    }
+    fish.target = { ...friend.position };
+    if (this.distance(fish.position, friend.position) > CAUGHT_DISTANCE) return;
+
+    this.returnToWandering(fish);
+    // One that eats or greets somebody is left alone.
+    if (friend.behavior === 'wandering') this.startle(friend);
   }
 
   getFish(): Fish[] {
@@ -308,7 +464,7 @@ export class Aquarium {
     }
 
     // Nibbling occurs during the first 0.45 seconds after eating.
-    const elapsed = 0.8 - remaining;
+    const elapsed = this.getCharacterTraits(fishId).chewing - remaining;
 
     if (elapsed >= 0.45) {
       return 0;
@@ -394,10 +550,15 @@ export class Aquarium {
       };
     }
 
+    if (this.food.size === 0) return;
+
     /*
-     * Assign nearest available food.
+     * Assign nearest available food. Snack lovers choose first and shy fish last.
      */
-    for (const fish of this.fish.values()) {
+    const byAppetite = [...this.fish.values()].sort(
+      (a, b) => this.getCharacterTraits(b.id).appetite - this.getCharacterTraits(a.id).appetite,
+    );
+    for (const fish of byAppetite) {
       if (this.elapsedTime < (this.eatingUntil.get(fish.id) ?? 0)) {
         continue;
       }
@@ -589,6 +750,10 @@ export class Aquarium {
   private updateFish(fish: Fish, deltaTime: number) {
     const personality = this.getPersonality(fish);
 
+    this.haveIdeas(fish);
+
+    if (fish.behavior === 'chasing') this.chase(fish);
+
     const isIdling = this.updateActivity(fish);
 
     if (fish.behavior === 'seeking-food' && fish.targetFoodId) {
@@ -616,7 +781,9 @@ export class Aquarium {
     }
 
     if (this.isReacting(fish) && this.elapsedTime >= (this.reactingUntil.get(fish.id) ?? 0)) {
+      const comesBack = this.comingBack.has(fish.id);
       this.returnToWandering(fish);
+      if (comesBack) this.greet(fish);
     }
 
     let distanceToTarget = this.distance(fish.position, fish.target);
@@ -626,7 +793,7 @@ export class Aquarium {
      * completely stopping.
      */
     if (fish.behavior === 'wandering' && distanceToTarget < 0.75) {
-      fish.target = this.createRandomTarget(fish.position, personality, fish.size);
+      fish.target = this.createWanderingTarget(fish, personality);
 
       distanceToTarget = this.distance(fish.position, fish.target);
     }
@@ -675,7 +842,9 @@ export class Aquarium {
       targetSpeed *= approachFactor;
     }
 
-    if (fish.behavior === 'startled') {
+    if (fish.behavior === 'chasing') {
+      targetSpeed = fish.speed * 2.4 * this.getTraits(fish.id).dash;
+    } else if (fish.behavior === 'startled') {
       targetSpeed = fish.speed * 3.6 * this.getTraits(fish.id).dash;
     } else if (fish.behavior === 'greeting') {
       targetSpeed = fish.speed * 2.2 * this.getTraits(fish.id).dash;
@@ -709,7 +878,9 @@ export class Aquarium {
     const steering =
       (fish.behavior === 'startled'
         ? 9
-        : fish.behavior === 'seeking-food' || fish.behavior === 'greeting'
+        : fish.behavior === 'seeking-food' ||
+            fish.behavior === 'greeting' ||
+            fish.behavior === 'chasing'
           ? 2.8
           : isSlowingDown
             ? 0.65
@@ -788,7 +959,7 @@ export class Aquarium {
     this.returnToWandering(fish);
 
     // Brief pause after eating before chasing another pellet.
-    this.eatingUntil.set(fish.id, this.elapsedTime + 0.8);
+    this.eatingUntil.set(fish.id, this.elapsedTime + this.getCharacterTraits(fish.id).chewing);
   }
 
   private returnToWandering(fish: Fish) {
@@ -799,10 +970,12 @@ export class Aquarium {
     this.foodSeekProgress.delete(fish.id);
     this.reactingUntil.delete(fish.id);
     this.greeted.delete(fish.id);
+    this.chased.delete(fish.id);
+    this.comingBack.delete(fish.id);
 
     const personality = this.getPersonality(fish);
 
-    fish.target = this.createRandomTarget(fish.position, personality, fish.size);
+    fish.target = this.createWanderingTarget(fish, personality);
   }
 
   private isReacting(fish: Fish): boolean {
@@ -936,6 +1109,23 @@ export class Aquarium {
     };
   }
 
+  private createWanderingTarget(fish: Fish, personality: FishPersonality): Vector3 {
+    const target = this.createRandomTarget(fish.position, personality, fish.size);
+    const { depth } = this.getCharacterTraits(fish.id);
+    // Without company there is nobody to hide behind or to lead.
+    if (depth === 0 || this.fish.size < 2) return target;
+
+    // Halfway from anywhere to the favorite place, so it still moves about.
+    const favorite = depth * this.options.depth * 0.36;
+    const z = target.z + (favorite - target.z) * 0.5;
+    const { minX, maxX, minY, maxY } = this.getSwimArea(z, fish.size);
+    return {
+      x: Math.max(minX, Math.min(maxX, target.x)),
+      y: Math.max(minY, Math.min(maxY, target.y)),
+      z,
+    };
+  }
+
   private createRandomTarget(from?: Vector3, personality?: FishPersonality, size = 1): Vector3 {
     const { depthPadding } = this.getFishBounds(size);
 
@@ -994,6 +1184,7 @@ export class Aquarium {
 
   private updateActivity(fish: Fish): boolean {
     const { pause } = this.getTraits(fish.id);
+    const { pauseEvery, pauseLength } = this.getCharacterTraits(fish.id);
 
     let activity = this.activities.get(fish.id);
 
@@ -1001,7 +1192,7 @@ export class Aquarium {
       activity = {
         idleUntil: 0,
 
-        nextIdleAt: this.elapsedTime + pause.first + Math.random() * 10,
+        nextIdleAt: this.elapsedTime + (pause.first + Math.random() * 10) * pauseEvery,
       };
 
       this.activities.set(fish.id, activity);
@@ -1019,11 +1210,11 @@ export class Aquarium {
     }
 
     if (this.elapsedTime >= activity.nextIdleAt) {
-      const idleDuration = pause.length[0] + Math.random() * pause.length[1];
+      const idleDuration = (pause.length[0] + Math.random() * pause.length[1]) * pauseLength;
 
       activity.idleUntil = this.elapsedTime + idleDuration * (1 + this.calm);
 
-      activity.nextIdleAt = activity.idleUntil + pause.between + Math.random() * 10;
+      activity.nextIdleAt = activity.idleUntil + (pause.between + Math.random() * 10) * pauseEvery;
 
       return true;
     }
@@ -1049,46 +1240,26 @@ export class Aquarium {
      * The same fish therefore keeps the same
      * personality after a page refresh.
      */
-    const seed = this.hashString(fish.id);
+    const seed = hashString(fish.id);
 
-    const random = (offset: number) => this.seededRandom(seed + offset);
+    const random = (offset: number) => seededRandom(seed + offset);
 
     const traits = this.getTraits(fish.id);
     const pick = ([least, spread]: Trait, offset: number) => least + random(offset) * spread;
 
+    const character = this.getCharacterTraits(fish.id);
+
     const personality: FishPersonality = {
-      cruiseSpeed: pick(traits.cruiseSpeed, 11),
-      turnResponsiveness: pick(traits.turnResponsiveness, 23),
+      cruiseSpeed: pick(traits.cruiseSpeed, 11) * character.cruiseSpeed,
+      turnResponsiveness: pick(traits.turnResponsiveness, 23) * character.turnResponsiveness,
       verticalRange: pick(traits.verticalRange, 37),
       depthRange: pick(traits.depthRange, 51),
-      foodExcitement: pick(traits.foodExcitement, 67),
+      foodExcitement: pick(traits.foodExcitement, 67) * character.foodExcitement,
     };
 
     this.personalities.set(fish.id, personality);
 
     return personality;
-  }
-
-  private hashString(value: string): number {
-    let hash = 2166136261;
-
-    for (let index = 0; index < value.length; index += 1) {
-      hash ^= value.charCodeAt(index);
-
-      hash = Math.imul(hash, 16777619);
-    }
-
-    return hash >>> 0;
-  }
-
-  private seededRandom(seed: number): number {
-    let value = seed + 0x6d2b79f5;
-
-    value = Math.imul(value ^ (value >>> 15), value | 1);
-
-    value ^= value + Math.imul(value ^ (value >>> 7), value | 61);
-
-    return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
   }
 
   private distance(a: Vector3, b: Vector3) {

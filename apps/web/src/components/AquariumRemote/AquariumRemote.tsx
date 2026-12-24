@@ -21,6 +21,8 @@ type AquariumRemoteProps = {
   /** What the picture shows, or null when it could not be loaded. */
   picture: ComponentProps<typeof AquariumWindow>['aquarium'] | null;
   fish: RemoteFish[];
+  /** How many fish grow when they are fed now. */
+  readyToGrow: number;
   onBack: () => void;
   onFeed: () => void;
   onAddFish: () => void;
@@ -45,6 +47,7 @@ export function AquariumRemote({
   name,
   picture,
   fish,
+  readyToGrow,
   onBack,
   onFeed,
   onAddFish,
@@ -130,6 +133,14 @@ export function AquariumRemote({
               </>
             )}
           </div>
+
+          {readyToGrow > 0 && (
+            <p className="aquarium-remote__grow">
+              {readyToGrow === 1
+                ? '1 fish will grow when you feed it.'
+                : `${readyToGrow} fish will grow when you feed them.`}
+            </p>
+          )}
 
           <div className="aquarium-remote__list">
             <SwitchRow icon="moon" label="Evening mode" on={evening} onChange={onEvening} />

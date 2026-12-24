@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { Aquarium, MAX_FOOD } from '@aquarium/aquarium-engine';
+import { fishCharacter } from '@aquarium/aquarium-engine/character';
 
 const STEP = 1 / 30;
 const createTank = () => new Aquarium({ width: 16, height: 10, depth: 10 });
 const ids = Array.from({ length: 40 }, (_, index) => `fish-${index}`);
-const shyId = ids.find((id) => createTank().isShy(id))!;
-const braveId = ids.find((id) => !createTank().isShy(id))!;
+const shyId = ids.find((id) => fishCharacter(id) === 'shy')!;
+const braveId = ids.find((id) => fishCharacter(id) === 'brave')!;
 
 const run = (aquarium: Aquarium, seconds: number, each?: () => void) => {
   for (let time = 0; time < seconds; time += STEP) {
@@ -15,12 +16,6 @@ const run = (aquarium: Aquarium, seconds: number, each?: () => void) => {
 };
 
 describe('touching a fish', () => {
-  it('finds both shy and brave fish', () => {
-    const shy = ids.filter((id) => createTank().isShy(id)).length;
-    expect(shy).toBeGreaterThan(10);
-    expect(shy).toBeLessThan(30);
-  });
-
   it('makes a shy fish dart away and then calm down', () => {
     const aquarium = createTank();
     const fish = aquarium.createFish(shyId);

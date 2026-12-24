@@ -4,22 +4,30 @@ import { fishCredit } from '../../lib/fish-credit';
 import type { CreatedFish } from '../../types/fish';
 import './FishCaption.css';
 
-/** The name of the fish that is being introduced, and who made it. */
-export function FishCaption({ fish }: { fish: CreatedFish | null }) {
-  // Keeps the words on screen while they fade out.
-  const [shown, setShown] = useState(fish);
-  useEffect(() => {
-    if (fish) setShown(fish);
-  }, [fish]);
+export type Caption = { title: string; text: string };
 
-  const credit = shown && fishCredit(shown);
+type Props = {
+  /** The fish that is being introduced. Its name and who made it come before any news. */
+  fish: CreatedFish | null;
+  news?: Caption | null;
+};
+
+export function FishCaption({ fish, news = null }: Props) {
+  const title = fish?.name ?? news?.title ?? null;
+  const text = fish ? fishCredit(fish) : (news?.text ?? null);
+
+  // Keeps the words on screen while they fade out.
+  const [shown, setShown] = useState({ title, text });
+  useEffect(() => {
+    if (title !== null) setShown({ title, text });
+  }, [title, text]);
 
   return (
-    <div className={`fish-caption${fish ? ' is-visible' : ''}`} role="status">
-      {shown && (
+    <div className={`fish-caption${title !== null ? ' is-visible' : ''}`} role="status">
+      {shown.title !== null && (
         <>
-          <strong>{shown.name}</strong>
-          {credit && <span>{credit}</span>}
+          <strong>{shown.title}</strong>
+          {shown.text && <span>{shown.text}</span>}
         </>
       )}
     </div>

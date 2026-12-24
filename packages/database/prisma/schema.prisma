@@ -60,6 +60,9 @@ model Fish {
   fromGuest     Boolean  @default(false)
   /// Who made it, as typed by the person who added it.
   artist        String?
+  /// Feedings that made it grow, at most one a day. It never goes down.
+  meals         Int      @default(0)
+  lastMealAt    DateTime?
   /// Opens a public page with this one fish. Null: not shared.
   shareCode     String?  @unique
   /// The picture that messengers show next to that link.

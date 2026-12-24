@@ -7,6 +7,8 @@
     ".": "./src/index.ts",
     "./content": "./src/content.ts",
     "./capacity": "./src/capacity.ts",
+    "./character": "./src/character.ts",
+    "./growth": "./src/growth.ts",
     "./theme-scenery": "./src/themeScenery.ts"
   },
   "dependencies": {
