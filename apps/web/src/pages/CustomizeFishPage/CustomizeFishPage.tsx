@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 
-import type { Pack } from '@aquarium/aquarium-engine/packs';
 import { toFishSpecies } from '../../config/fishSpecies';
 import { keepTrial, readPackReturn, readTrial, withoutPackReturn } from '../../lib/pack-trial';
 import { PackWindow } from '../../components/PackWindow/PackWindow';
@@ -43,12 +42,13 @@ export function CustomizeFishPage() {
   // Stripe and Google bring the person back to the pack they were getting.
   const [cameBack] = useState(() => readPackReturn(searchParams));
   const [startFish] = useState(() => {
-    if (!cameBack.pack) return undefined;
+    if (!cameBack.packId) return undefined;
     const { fish: tried } = readTrial(aquariumId);
     return tried && { ...tried, model: toFishSpecies(tried.model) };
   });
-  const [shownPack, setShownPack] = useState<Pack | null>(cameBack.pack ?? null);
-  useUnsavedChanges(started && !saving && !shownPack);
+  const [shownPackId, setShownPackId] = useState(cameBack.packId);
+  const shownPack = packs.packs.find((pack) => pack.id === shownPackId);
+  useUnsavedChanges(started && !saving && !shownPackId);
 
   useEffect(() => {
     let cancelled = false;
@@ -198,10 +198,10 @@ export function CustomizeFishPage() {
               packs={
                 packs.open
                   ? {
-                      owned: packs.owned,
+                      ...packs,
                       onSeePack: (pack, tried) => {
                         keepTrial({ aquariumId, fish: tried });
-                        setShownPack(pack);
+                        setShownPackId(pack.id);
                       },
                     }
                   : undefined
@@ -217,14 +217,14 @@ export function CustomizeFishPage() {
         </div>
       )}
 
-      {shownPack && packs.open && (
+      {shownPack && (
         <PackWindow
           pack={shownPack}
           returnTo={`/fish/create/3d?${new URLSearchParams({ aquariumId, pack: shownPack.id })}`}
           cameBack={searchParams.has('pack') ? readPackReturn(searchParams) : null}
           onGot={packs.refresh}
           onClose={() => {
-            setShownPack(null);
+            setShownPackId(null);
             setSearchParams(withoutPackReturn(searchParams), { replace: true });
           }}
         />

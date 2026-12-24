@@ -7,8 +7,7 @@ import { tvPairingApi } from '../../lib/tv-pairing-api';
 import { firstFishName, readFirstFish } from '../../lib/first-fish';
 import { findWaitingFish } from '../../lib/waiting-fish';
 import { saveAquariumAppearance } from '../../lib/save-aquarium-appearance';
-import { packOfTheme } from '@aquarium/aquarium-engine/packs';
-import { usePacks } from '../../lib/packs-api';
+import { isHeldBack, lockedPack, usePacks } from '../../lib/packs-api';
 import { AQUARIUM_THEMES } from '../../features/aquarium-customization/themeRegistry';
 import { DEFAULT_AQUARIUM_CUSTOMIZATION } from '../../features/aquarium-customization/types';
 
@@ -45,7 +44,10 @@ export function AquariumsPage() {
   const [newAquariumName, setNewAquariumName] = useState('');
   const [creating, setCreating] = useState(false);
   // null starts from an empty aquarium.
-  const { isLocked } = usePacks();
+  const packs = usePacks();
+  const freeThemes = AQUARIUM_THEMES.filter(
+    ({ id }) => !lockedPack(packs, 'themes', id) && !isHeldBack(packs, 'themes', id),
+  );
   const [starterThemeId, setStarterThemeId] = useState<string | null>(AQUARIUM_THEMES[0].id);
   const [createError, setCreateError] = useState<string | null>(null);
 
@@ -398,30 +400,28 @@ export function AquariumsPage() {
           <fieldset className="aquariums-create-choices" disabled={creating}>
             <legend>Choose a look. You can change it later.</legend>
             <div className="aquariums-create-choices__grid">
-              {[...AQUARIUM_THEMES.filter((theme) => !isLocked(packOfTheme(theme.id))), null].map(
-                (theme) => {
-                  const themeId = theme?.id ?? null;
-                  return (
-                    <label
-                      key={themeId ?? 'empty'}
-                      className={`aquariums-create-choice${starterThemeId === themeId ? ' is-selected' : ''}`}
-                    >
-                      <input
-                        type="radio"
-                        name="aquarium-start"
-                        checked={starterThemeId === themeId}
-                        onChange={() => setStarterThemeId(themeId)}
-                      />
-                      {theme?.preview ? (
-                        <img src={theme.preview} alt="" />
-                      ) : (
-                        <span className="aquariums-create-choice__empty" />
-                      )}
-                      {theme?.name ?? 'Empty'}
-                    </label>
-                  );
-                },
-              )}
+              {[...freeThemes, null].map((theme) => {
+                const themeId = theme?.id ?? null;
+                return (
+                  <label
+                    key={themeId ?? 'empty'}
+                    className={`aquariums-create-choice${starterThemeId === themeId ? ' is-selected' : ''}`}
+                  >
+                    <input
+                      type="radio"
+                      name="aquarium-start"
+                      checked={starterThemeId === themeId}
+                      onChange={() => setStarterThemeId(themeId)}
+                    />
+                    {theme?.preview ? (
+                      <img src={theme.preview} alt="" />
+                    ) : (
+                      <span className="aquariums-create-choice__empty" />
+                    )}
+                    {theme?.name ?? 'Empty'}
+                  </label>
+                );
+              })}
             </div>
           </fieldset>
 

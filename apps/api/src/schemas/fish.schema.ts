@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 const colorSchema = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Must be a valid hex color');
 
-const speciesSchema = z.enum([
+export const speciesSchema = z.enum([
   'classic',
   'angelfish',
   'guppy',

@@ -13,12 +13,13 @@
   padding: 0;
   list-style: none;
 }
-.pack-window__scene {
+.pack-scene {
+  display: block;
   position: relative;
   overflow: hidden;
   border-radius: 14px;
 }
-.pack-window__scene > img {
+.pack-scene > img {
   display: block;
   width: 100%;
   aspect-ratio: 16 / 8;

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import type { Pack } from '@aquarium/aquarium-engine/packs';
+import type { Pack, PackThings } from '@aquarium/aquarium-engine/packs';
 import { FISH_SPECIES, type FishSpeciesId } from '../../config/fishSpecies';
 import {
   DECORATION_REGISTRY,
@@ -8,7 +8,7 @@ import {
 import { AQUARIUM_THEMES } from '../../features/aquarium-customization/themeRegistry';
 import { googleProblem } from '../../lib/google-sign-in';
 import type { PackReturn } from '../../lib/pack-trial';
-import { formatPrice, packsApi, type PackAccess } from '../../lib/packs-api';
+import { formatPrice, packPicture, packsApi, type PackAccess } from '../../lib/packs-api';
 import { ModelSprite } from '../AquariumWindow/FishSprite';
 import { GoogleButton } from '../GoogleButton/GoogleButton';
 import { Button } from '../ui/Button';
@@ -23,13 +23,50 @@ type Props = {
   cameBack?: Pick<PackReturn, 'error' | 'checkout'> | null;
   onGot: () => Promise<void>;
   onClose: () => void;
+  /** Only shows what is inside, without a way to buy it. */
+  lookOnly?: boolean;
 };
 
 const NUMBERS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'];
 const count = (many: number, word: string) =>
   `${NUMBERS[many] ?? many} ${word}${many === 1 ? '' : 's'}`;
 
-const animalsOf = (pack: Pack) => pack.species.map((id) => FISH_SPECIES[id as FishSpeciesId]);
+const animalsOf = (pack: PackThings) =>
+  pack.species.map((id) => FISH_SPECIES[id as FishSpeciesId]).filter(Boolean);
+
+/** The first theme with up to two of the animals swimming in it. */
+export function PackScene({ pack }: { pack: PackThings }) {
+  return (
+    <span className="pack-scene">
+      <img src={packPicture(pack, 'scenes')} alt="" />
+      {animalsOf(pack)
+        .slice(0, 2)
+        .map((animal, index) => (
+          <ModelSprite
+            key={animal.id}
+            species={animal.id}
+            bodyColor={animal.bodyColor}
+            finColor={animal.finColor}
+            style={{ width: '38%', left: `${52 - index * 44}%`, top: `${26 - index * 12}%` }}
+          />
+        ))}
+    </span>
+  );
+}
+
+/** For example "Two themes, one animal and five decorations". */
+export function packSummary({ themes, species, decorations }: PackThings) {
+  const parts = [
+    themes.length > 0 && count(themes.length, 'theme'),
+    species.length > 0 && count(species.length, 'animal'),
+    decorations.length > 0 && count(decorations.length, 'decoration'),
+  ]
+    .filter((part) => part !== false)
+    .map((part, index) => (index === 0 ? part : part.toLowerCase()));
+  return parts.length < 2
+    ? (parts[0] ?? '')
+    : `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`;
+}
 
 function PackContents({ pack }: { pack: Pack }) {
   const themes = AQUARIUM_THEMES.filter((theme) =>
@@ -39,32 +76,30 @@ function PackContents({ pack }: { pack: Pack }) {
 
   return (
     <div className="pack-window">
-      <div className="pack-window__scene">
-        <img src={`/scenes/${pack.themes[0]}.webp`} alt="" />
-        {animals.map((animal, index) => (
-          <ModelSprite
-            key={animal.id}
-            species={animal.id}
-            bodyColor={animal.bodyColor}
-            finColor={animal.finColor}
-            style={{ width: '38%', left: `${52 - index * 44}%`, top: `${26 - index * 12}%` }}
-          />
-        ))}
-      </div>
+      <PackScene pack={pack} />
 
-      <h3>{count(themes.length, 'theme')}</h3>
-      <ul className="pack-window__themes">
-        {themes.map((theme) => (
-          <li key={theme.id}>
-            <img src={theme.preview} alt="" />
-            {theme.name}
-          </li>
-        ))}
-      </ul>
+      {themes.length > 0 && (
+        <>
+          <h3>{count(themes.length, 'theme')}</h3>
+          <ul className="pack-window__themes">
+            {themes.map((theme) => (
+              <li key={theme.id}>
+                <img src={theme.preview} alt="" />
+                {theme.name}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
 
       <h3>
-        {animals.map((animal) => animal.name).join(', ')} and{' '}
-        {count(pack.decorations.length, 'decoration').toLowerCase()}
+        {[
+          animals.map((animal) => animal.name).join(', '),
+          pack.decorations.length > 0 && count(pack.decorations.length, 'decoration'),
+        ]
+          .filter(Boolean)
+          .map((part, index) => (index === 0 ? part : part && part.toLowerCase()))
+          .join(' and ')}
       </h3>
       <ul className="pack-window__things">
         {animals.map((animal) => (
@@ -93,7 +128,7 @@ function PackContents({ pack }: { pack: Pack }) {
 function PackSum({ pack }: { pack: Pack }) {
   return (
     <div className="pack-window__sum">
-      <img src={`/themes/${pack.themes[0]}.webp`} alt="" />
+      <img src={packPicture(pack)} alt="" />
       <span>
         <strong>{pack.name}</strong>
         One payment, no subscription
@@ -177,7 +212,14 @@ function FinishPayment({
 }
 
 /** What is in a pack, and then the step where a grown-up confirms. */
-export function PackWindow({ pack, returnTo, cameBack = null, onGot, onClose }: Props) {
+export function PackWindow({
+  pack,
+  returnTo,
+  cameBack = null,
+  onGot,
+  onClose,
+  lookOnly = false,
+}: Props) {
   const [confirming, setConfirming] = useState(
     cameBack !== null && !cameBack.error && !cameBack.checkout,
   );
@@ -257,14 +299,16 @@ export function PackWindow({ pack, returnTo, cameBack = null, onGot, onClose }: 
         title={pack.name}
         onClose={close}
         footer={
-          <Button
-            onClick={() => {
-              setError('');
-              setConfirming(true);
-            }}
-          >
-            Get it for {formatPrice(pack.price)}
-          </Button>
+          !lookOnly && (
+            <Button
+              onClick={() => {
+                setError('');
+                setConfirming(true);
+              }}
+            >
+              Get it for {formatPrice(pack.price)}
+            </Button>
+          )
         }
       >
         <PackContents pack={pack} />

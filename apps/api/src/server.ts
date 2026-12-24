@@ -28,6 +28,7 @@ import { feedbackRoutes } from './routes/feedback.js';
 import { fishRoutes } from './routes/fish.js';
 import { fishTextureRoutes } from './routes/fish-textures.js';
 import { guestRoutes } from './routes/guests.js';
+import { adminPackRoutes } from './routes/admin-packs.js';
 import { packRoutes } from './routes/packs.js';
 import { stripeWebhookRoutes } from './routes/stripe-webhook.js';
 import { checkPaymentSettings } from './lib/stripe.js';
@@ -221,6 +222,7 @@ async function start() {
     await app.register(waitingFishRoutes);
     await app.register(feedbackRoutes);
     await app.register(packRoutes);
+    await app.register(adminPackRoutes);
     await app.register(stripeWebhookRoutes);
 
     // Start API server.

@@ -3,58 +3,41 @@ import type { z } from 'zod';
 
 type ThemeId = z.infer<typeof themeIdSchema>;
 
-export type PackId = 'lost-worlds' | 'night-glow' | 'big-reef';
-
-export type Pack = {
-  id: PackId;
-  name: string;
-  /** In US cents, before tax. */
-  price: number;
+export type PackThings = {
+  /** The first one is the picture of the pack. */
   themes: readonly ThemeId[];
   /** Kinds of 3D animals. Drawing any animal by hand is always free. */
   species: readonly string[];
   decorations: readonly ReefAssetId[];
 };
 
-/** Everything that is not listed here is free. The web and the API both read this list. */
-export const PACKS: readonly Pack[] = [
-  {
-    id: 'lost-worlds',
-    name: 'Lost Worlds',
-    price: 499,
-    themes: ['sunken-city', 'sunken-ruins'],
-    species: ['octopus'],
-    decorations: ['temple', 'statue', 'step-temple', 'ruin-column', 'ruin-arch'],
-  },
-  {
-    id: 'night-glow',
-    name: 'Night Glow',
-    price: 499,
-    themes: ['glowing-reef', 'midnight-sea'],
-    species: ['jellyfish'],
-    decorations: ['starlight-coral', 'starlight-fingers', 'glow-mushroom', 'glow-plant'],
-  },
-  {
-    id: 'big-reef',
-    name: 'Big Reef',
-    price: 499,
-    themes: ['coral-canyon', 'reef-cave'],
-    species: ['shark', 'stingray'],
-    decorations: ['coral-tower', 'reef-arch', 'plate-coral', 'tube-sponge'],
-  },
-];
+/** Made and published in the admin area. What is in no pack is free. */
+export type Pack = PackThings & {
+  id: string;
+  name: string;
+  /** In US cents, tax included. */
+  price: number;
+};
 
-export const findPack = (id: string | null | undefined) => PACKS.find((pack) => pack.id === id);
+export const PACK_PRICE = { min: 99, max: 9999 };
+
+/** New aquariums, first fish and refunds rely on these, so no pack can have them. */
+export const ALWAYS_FREE = {
+  themes: ['sunny-reef', 'sunken-ship'],
+  species: ['classic', 'clownfish', 'blue-tang'],
+} as const satisfies { themes: readonly ThemeId[]; species: readonly string[] };
 
 const includes = (list: readonly string[], id: string | null | undefined) =>
   id != null && list.includes(id);
 
-export const packOfTheme = (id: string | null | undefined) =>
-  PACKS.find((pack) => includes(pack.themes, id));
-export const packOfSpecies = (id: string | null | undefined) =>
-  PACKS.find((pack) => includes(pack.species, id));
-export const packOfDecoration = (id: string) =>
-  PACKS.find((pack) => includes(pack.decorations, id));
+type Kind = keyof PackThings;
+
+/** The pack that a theme, an animal or a decoration is in. Each is in one at most. */
+export const packOf = <P extends PackThings>(
+  packs: readonly P[],
+  kind: Kind,
+  id: string | null | undefined,
+): P | undefined => packs.find((pack) => includes(pack[kind], id));
 
 /** The parts of an aquarium's look that can come from a pack. */
 type Look = {
@@ -66,15 +49,20 @@ type Look = {
  * Packs that this look needs and the person does not have. What the aquarium
  * already has stays allowed, so moving something into a pack takes nothing away.
  */
-export function missingPacks(next: Look, saved: Look, owned: readonly string[]): Pack[] {
-  const needed = new Set<Pack>();
+export function missingPacks<P extends Pack>(
+  packs: readonly P[],
+  next: Look,
+  saved: Look,
+  owned: readonly string[],
+): P[] {
+  const needed = new Set<P>();
 
-  const themePack = packOfTheme(next.themeId);
+  const themePack = packOf(packs, 'themes', next.themeId);
   if (themePack && next.themeId !== saved.themeId) needed.add(themePack);
 
   const before = new Map(saved.decorationInstances?.map((item) => [item.id, item.assetId]));
   for (const { id, assetId } of next.decorationInstances ?? []) {
-    const pack = packOfDecoration(assetId);
+    const pack = packOf(packs, 'decorations', assetId);
     if (pack && before.get(id) !== assetId) needed.add(pack);
   }
 
