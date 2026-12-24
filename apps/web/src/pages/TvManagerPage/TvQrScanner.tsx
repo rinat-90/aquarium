@@ -1,6 +1,9 @@
 import { Icon } from '../../components/ui/Icon';
 import { useEffect, useRef, useState } from 'react';
 import { BrowserQRCodeReader } from '@zxing/browser';
+import { cameraProblem } from '../../lib/camera-problem';
+
+const OTHER_WAY = "scan the code with your phone's own camera app";
 
 type Props = {
   onClose: () => void;
@@ -28,12 +31,12 @@ export function TvQrScanner({ onClose, onScanned }: Props) {
 
     async function start() {
       if (!window.isSecureContext) {
-        setError('Camera requires HTTPS.');
+        setError(cameraProblem(null, OTHER_WAY));
         return;
       }
 
       if (!navigator.mediaDevices?.getUserMedia) {
-        setError('Camera access is unavailable in this browser.');
+        setError(cameraProblem(null, OTHER_WAY));
         return;
       }
 
@@ -113,7 +116,7 @@ export function TvQrScanner({ onClose, onScanned }: Props) {
 
         console.error('[TV Scanner] Camera error:', cameraError);
 
-        setError(cameraError instanceof Error ? cameraError.message : 'Unable to start camera.');
+        setError(cameraProblem(cameraError, OTHER_WAY));
       }
     }
 

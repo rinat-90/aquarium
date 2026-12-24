@@ -13,7 +13,6 @@ import {
   type FishOrientation,
 } from '../../lib/image-processing/detectFishOrientation';
 import { PhotoProblem } from '../../lib/image-processing/photoProblem';
-import { flipFishImage } from '../../lib/image-processing/flipFishImage';
 
 import { GuidedFishCamera } from './GuidedFishCamera';
 import { FishTemplateSelector } from './FishTemplateSelector';
@@ -59,7 +58,6 @@ export function ScanPaperFish({ aquariumId, onSaved, onFish, page = null }: Scan
   const [orientation, setOrientation] = useState<FishOrientation>('right');
 
   const [isProcessing, setIsProcessing] = useState(false);
-  const [isFlipping, setIsFlipping] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const [error, setError] = useState<string | null>(null);
@@ -162,7 +160,7 @@ export function ScanPaperFish({ aquariumId, onSaved, onFish, page = null }: Scan
   };
 
   const handleAddToAquarium = async () => {
-    if (!processedImage || savingRef.current || isProcessing || isFlipping) {
+    if (!processedImage || savingRef.current || isProcessing) {
       return;
     }
 
@@ -206,27 +204,6 @@ export function ScanPaperFish({ aquariumId, onSaved, onFish, page = null }: Scan
     } finally {
       savingRef.current = false;
       setSaving(false);
-    }
-  };
-
-  const handleFlip = async () => {
-    if (!processedImage || isFlipping || savingRef.current) {
-      return;
-    }
-
-    setIsFlipping(true);
-    setSaveError(null);
-
-    try {
-      const flipped = await flipFishImage(processedImage);
-
-      setProcessedImage(flipped);
-
-      setOrientation((current) => (current === 'left' ? 'right' : 'left'));
-    } catch (err) {
-      setSaveError(err instanceof Error ? err.message : 'Failed to flip fish.');
-    } finally {
-      setIsFlipping(false);
     }
   };
 
@@ -351,15 +328,26 @@ export function ScanPaperFish({ aquariumId, onSaved, onFish, page = null }: Scan
 
           <div className="scan__details">
             <div className="scan__facing">
-              <span>It looks to the {orientation}</span>
-              <Button
-                variant="secondary"
-                onClick={() => void handleFlip()}
-                disabled={isFlipping || busy}
-              >
-                <Icon name="flip" size={18} />
-                {isFlipping ? 'Flipping…' : 'Flip'}
-              </Button>
+              <span>It looks to the</span>
+              {/* Only the answer changes, never the picture: the guess about it can be wrong. */}
+              <div className="ui-segments" role="group" aria-label="Fish head direction">
+                <button
+                  type="button"
+                  aria-pressed={orientation === 'left'}
+                  disabled={busy}
+                  onClick={() => setOrientation('left')}
+                >
+                  Left
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={orientation === 'right'}
+                  disabled={busy}
+                  onClick={() => setOrientation('right')}
+                >
+                  Right
+                </button>
+              </div>
             </div>
             <label htmlFor="scan-fish-color">
               Color strength <span>{Math.round(colorBoost * 100)}%</span>
@@ -408,10 +396,7 @@ export function ScanPaperFish({ aquariumId, onSaved, onFish, page = null }: Scan
               </p>
             )}
 
-            <Button
-              onClick={() => void handleAddToAquarium()}
-              disabled={saving || isFlipping || isProcessing}
-            >
+            <Button onClick={() => void handleAddToAquarium()} disabled={busy}>
               {onFish ? 'Watch it swim' : saving ? 'Adding…' : 'Add to aquarium'}
             </Button>
             <Button

@@ -53,8 +53,17 @@
   height: auto;
   margin-left: -8px;
 }
+.landing-bar nav {
+  display: flex;
+  gap: 8px;
+}
 .landing-bar .ui-button {
   background: var(--glass);
+}
+@media (max-width: 899px) {
+  .landing-bar .landing-bar__tv {
+    display: none;
+  }
 }
 .landing-bar .ui-button:hover {
   background: var(--wall);

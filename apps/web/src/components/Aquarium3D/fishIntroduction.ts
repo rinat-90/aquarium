@@ -104,6 +104,8 @@ export function introductionPosition(shot: IntroductionShot, time: number, home:
  */
 export function createFishIntroductions(onCaption: (fishId: string | null) => void) {
   const waiting: string[] = [];
+  /** In the queue, but their picture is not here yet. */
+  const loading = new Set<string>();
   let current: {
     id: string;
     time: number;
@@ -120,13 +122,19 @@ export function createFishIntroductions(onCaption: (fishId: string | null) => vo
 
   return {
     /** False when too many are waiting: the fish then simply swims in the tank. */
-    add(id: string): boolean {
+    add(id: string, isLoading = false): boolean {
       if (waiting.length >= MAX_WAITING) return false;
       waiting.push(id);
+      if (isLoading) loading.add(id);
       return true;
     },
 
+    loaded(id: string) {
+      loading.delete(id);
+    },
+
     remove(id: string) {
+      loading.delete(id);
       const index = waiting.indexOf(id);
       if (index >= 0) waiting.splice(index, 1);
       if (current?.id === id) {
@@ -137,6 +145,7 @@ export function createFishIntroductions(onCaption: (fishId: string | null) => vo
 
     clear() {
       waiting.length = 0;
+      loading.clear();
       current = null;
       setCaption(null);
     },
@@ -149,7 +158,8 @@ export function createFishIntroductions(onCaption: (fishId: string | null) => vo
         current.time += deltaTime;
         if (current.time >= END) current = null;
       }
-      if (!current) {
+      // A drawing takes longer to load than a 3D fish, but keeps its place in the queue.
+      if (!current && !loading.has(waiting[0]!)) {
         const id = waiting.shift();
         if (id !== undefined) current = { id, time: 0, shot: null, leaving: null };
       }

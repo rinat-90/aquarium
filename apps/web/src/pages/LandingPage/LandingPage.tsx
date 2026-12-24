@@ -94,9 +94,16 @@ function Landing() {
 
         <header className="landing-bar">
           <img src="/drawarium-header.webp" alt="Drawarium" width={720} height={195} />
-          <Link className="ui-button ui-button--ghost" to="/login">
-            Sign in
-          </Link>
+          <nav aria-label="Account">
+            {/* Only on wide screens: somebody who opened the site on the TV needs the code. */}
+            <Link className="ui-button ui-button--ghost landing-bar__tv" to="/tv">
+              <Icon name="tv" size={20} />
+              Use this screen as a TV
+            </Link>
+            <Link className="ui-button ui-button--ghost" to="/login">
+              Sign in
+            </Link>
+          </nav>
         </header>
 
         <div className="landing-hero__words">
@@ -193,7 +200,10 @@ function Landing() {
             <h2>Everyone in the room can play</h2>
             <dl>
               <dt>Put it on the TV</dt>
-              <dd>Open Drawarium in the TV&apos;s browser and scan the code with your phone.</dd>
+              <dd>
+                Open <strong>drawarium.app/tv</strong> in the TV&apos;s browser and scan the code
+                with your phone.
+              </dd>
               <dt>Feed the fish from the sofa</dt>
               <dd>Tap the water on your phone. The food drops in the same place on the TV.</dd>
               <dt>Let guests add their own</dt>

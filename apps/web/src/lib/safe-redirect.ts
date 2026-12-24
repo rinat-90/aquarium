@@ -10,6 +10,20 @@ export function safeRedirect(target: string | null | undefined): string {
   return target;
 }
 
+/**
+ * An email link that is too old or was used up opens its page with an error in
+ * the address. Returns that page without it.
+ */
+export function withoutLinkError(target: string): { path: string; brokenLink: boolean } {
+  const url = new URL(target, window.location.origin);
+  const error = url.searchParams.get('error');
+  if (error !== 'TOKEN_EXPIRED' && error !== 'INVALID_TOKEN') {
+    return { path: target, brokenLink: false };
+  }
+  url.searchParams.delete('error');
+  return { path: url.pathname + url.search, brokenLink: true };
+}
+
 function withRedirect(path: string, target: string | null | undefined, params = {}): string {
   const query = new URLSearchParams(params);
   const redirect = safeRedirect(target);

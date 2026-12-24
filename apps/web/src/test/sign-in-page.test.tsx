@@ -4,10 +4,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const useSession = vi.hoisted(() => vi.fn());
 const signUp = vi.hoisted(() => vi.fn());
+const signIn = vi.hoisted(() => vi.fn());
 const sendVerificationEmail = vi.hoisted(() => vi.fn());
 const tank = vi.hoisted(() => ({ opened: 0, fish: [] as { name: string }[] }));
 vi.mock('../lib/auth-client', () => ({
-  authClient: { useSession, signUp: { email: signUp }, sendVerificationEmail },
+  authClient: {
+    useSession,
+    signUp: { email: signUp },
+    signIn: { email: signIn },
+    sendVerificationEmail,
+  },
 }));
 vi.mock('../components/WelcomeTank/WelcomeTank', async () => {
   const { useEffect } = await import('react');
@@ -80,6 +86,27 @@ describe('sign-in page', () => {
       'href',
       '/tv/pair/abc',
     );
+  });
+
+  it('offers a new link to someone who has not confirmed their email', async () => {
+    signIn.mockResolvedValue({
+      data: null,
+      error: { code: 'EMAIL_NOT_VERIFIED', message: 'Email not verified' },
+    });
+    sendVerificationEmail.mockResolvedValue({ data: {}, error: null });
+
+    // Where a confirmation link that is too old ends.
+    open('/login?redirect=%2Ftv%2Fpair%2Fabc%3Ferror%3DTOKEN_EXPIRED');
+    expect(await screen.findByRole('alert')).toHaveTextContent('That link no longer works.');
+    fireEvent.change(screen.getByLabelText('Email address'), { target: { value: 'a@b.test' } });
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'long-enough' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Resend verification email' }));
+    expect(sendVerificationEmail).toHaveBeenLastCalledWith({
+      email: 'a@b.test',
+      callbackURL: `${window.location.origin}/tv/pair/abc`,
+    });
   });
 
   it('has the fish that the visitor drew', async () => {

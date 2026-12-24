@@ -91,7 +91,6 @@ const PATHS = {
   ),
   soundOff: <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4ZM16 9.5l5 5M21 9.5l-5 5" />,
   undo: <path d="M8.5 5 4 9.5 8.5 14M4 9.5h10a5.5 5.5 0 0 1 0 11h-3" />,
-  flip: <path d="M12 3v18M8.5 7 3 17h5.5V7ZM15.5 7 21 17h-5.5V7Z" />,
   trash: <path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13" />,
   signout: <path d="M10 4.5H5.5v15H10M10 12h10.5m-4-4 4 4-4 4" />,
 } satisfies Record<string, ReactNode>;

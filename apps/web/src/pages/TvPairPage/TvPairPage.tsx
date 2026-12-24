@@ -4,12 +4,15 @@ import { Link, useParams } from 'react-router';
 import { aquariumApi, type ApiAquarium } from '../../lib/aquarium-api';
 import { TvApiError, tvPairingApi } from '../../lib/tv-pairing-api';
 import { authClient } from '../../lib/auth-client';
+import { firstFishName, readFirstFish } from '../../lib/first-fish';
 import { loginPath, signupPath } from '../../lib/safe-redirect';
 
 import { AquariumWindow } from '../../components/AquariumWindow/AquariumWindow';
+import { WaitingFish } from '../AquariumsPage/WaitingFish';
 import { TvChoicesSkeleton } from '../../components/skeletons/PageSkeletons';
 import '../../components/ui/ui.css';
 import '../TvManagerPage/TvManagerPage.css';
+import '../AquariumsPage/AquariumsPage.css';
 import './TvPairPage.css';
 
 export function TvPairPage() {
@@ -21,6 +24,8 @@ export function TvPairPage() {
   const [connected, setConnected] = useState<ApiAquarium | null>(null);
   const [needsLogin, setNeedsLogin] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Made before signing up. Otherwise the TV would show an empty aquarium.
+  const [firstFish] = useState(readFirstFish);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -78,8 +83,15 @@ export function TvPairPage() {
           <>
             <p>{connected.name} will appear on the TV in a moment.</p>
 
+            {firstFish && (
+              <>
+                <h2>{firstFishName(firstFish)} is ready to move in</h2>
+                <WaitingFish fish={firstFish} aquariums={[connected]} />
+              </>
+            )}
+
             <Link
-              className="ui-button ui-button--primary"
+              className={`ui-button ui-button--${firstFish ? 'secondary' : 'primary'}`}
               to={`/aquariums/${encodeURIComponent(connected.id)}`}
             >
               Open {connected.name}

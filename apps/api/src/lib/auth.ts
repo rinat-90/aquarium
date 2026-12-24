@@ -3,7 +3,12 @@ import { prismaAdapter } from 'better-auth/adapters/prisma';
 import { prisma } from '@aquarium/database';
 import { googleProvider } from './google-sign-in.js';
 import { verificationReturnUrl } from './verification-return-url.js';
-import { sendWelcomeEmail, sendPasswordResetEmail, sendVerificationEmail } from './auth-emails.js';
+import {
+  sendAccountExistsEmail,
+  sendWelcomeEmail,
+  sendPasswordResetEmail,
+  sendVerificationEmail,
+} from './auth-emails.js';
 
 const isProduction = process.env.NODE_ENV === 'production';
 
@@ -38,6 +43,30 @@ async function welcome(user: { email: string; name: string }) {
   }
 }
 
+/**
+ * Signing up twice looks like a normal sign-up, so that strangers can't find out
+ * who has an account. Without an email its owner would wait for one forever.
+ */
+async function answerRepeatedSignUp(
+  user: { email: string; name: string; emailVerified: boolean },
+  request?: Request,
+): Promise<void> {
+  if (user.emailVerified) {
+    const loginUrl = new URL('/login', process.env.WEB_APP_URL ?? 'http://localhost:5173');
+    await sendAccountExistsEmail(user.email, user.name, loginUrl.toString());
+    return;
+  }
+  const body: unknown = await request?.json().catch(() => null);
+  const callbackURL =
+    body && typeof body === 'object' && 'callbackURL' in body ? body.callbackURL : null;
+  await auth.api.sendVerificationEmail({
+    body: {
+      email: user.email,
+      callbackURL: typeof callbackURL === 'string' ? callbackURL : undefined,
+    },
+  });
+}
+
 const google = googleProvider();
 
 export const auth = betterAuth({
@@ -51,6 +80,7 @@ export const auth = betterAuth({
     enabled: true,
     requireEmailVerification: true,
     resetPasswordTokenExpiresIn: 60 * 60,
+    onExistingUserSignUp: ({ user }, request): Promise<void> => answerRepeatedSignUp(user, request),
 
     sendResetPassword: async ({ user, token }) => {
       const webUrl = (process.env.WEB_APP_URL ?? 'http://localhost:5173').replace(/\/$/, '');

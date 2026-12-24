@@ -34,7 +34,7 @@ export function VerifyEmailPage() {
     <>
       <h1>Check your email</h1>
       <p className="auth-lead">
-        We've sent a verification link to your inbox. Open it to finish signing up.
+        We've sent a link to your inbox. Open it to finish signing up. It works for one hour.
       </p>
 
       {email && <p className="auth-email">{email}</p>}
