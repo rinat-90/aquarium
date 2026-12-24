@@ -12,6 +12,8 @@ export type BodyShape = {
    * `sphere` has its poles at the back and belly, `rings` run from tail to nose.
    */
   paintLayout: 'sphere' | 'rings';
+  /** How fine the mesh is. Fish that are only seen small need less than 1. */
+  detail?: number;
 };
 
 export type FinShape = {
@@ -25,6 +27,8 @@ export type FinShape = {
   bow?: number;
   /** Fins in pairs sit this far from the middle and paddle instead of waving. */
   pairAt?: number;
+  /** Makes a double fin: two that share their root and part this far towards the edge. */
+  splay?: number;
   /** How much of the body color the whole fin takes, from 0 to 1. */
   bodyColor?: number;
   /** How black the outer edge is, and the first and last rays. */
@@ -63,13 +67,13 @@ export function sectionAt(sections: Section[], place: number): Section {
   return [place, ease(1) * round, ease(2) * round, ease(3) * round];
 }
 
-export function buildBody({ sections, halfLength, paintLayout }: BodyShape) {
+export function buildBody({ sections, halfLength, paintLayout, detail = 1 }: BodyShape) {
   let geometry: THREE.BufferGeometry;
   if (paintLayout === 'sphere') {
-    geometry = new THREE.SphereGeometry(1, 72, 36);
+    geometry = new THREE.SphereGeometry(1, Math.round(72 * detail), Math.round(36 * detail));
   } else {
-    const rings = 56;
-    const around = 40;
+    const rings = Math.round(56 * detail);
+    const around = Math.round(40 * detail);
     const points: number[] = [];
     const uvs: number[] = [];
     const indices: number[] = [];
@@ -140,10 +144,10 @@ const curve = (points: [number, number][]) =>
     'centripetal',
   );
 
-function buildFin(shape: FinShape, side: number) {
+function buildFin(shape: FinShape, detail: number, side: number, splay = 0) {
   const { wave = 1, bow = 0, pairAt = 0, bodyColor = 0, blackEdge = 0, blackSides = 0 } = shape;
-  const columns = 26;
-  const rows = 10;
+  const columns = Math.round(26 * detail);
+  const rows = Math.round(10 * detail);
   const root = curve(shape.root);
   const edge = curve(shape.edge);
   const points: number[] = [];
@@ -161,7 +165,7 @@ function buildFin(shape: FinShape, side: number) {
       const point = from.clone().lerp(to, v);
       point.y += bow * (1 - 2 * u) * Math.sin(v * Math.PI);
       const cup = side ? 0 : 0.03 * Math.sin(v * Math.PI) * Math.sin(u * Math.PI);
-      points.push(point.x, point.y, side * pairAt + cup);
+      points.push(point.x, point.y, side * pairAt + cup + splay * v);
       uvs.push(u, v);
       moves.push(v * wave, hinge.x, side * pairAt, side);
       looks.push(bodyColor, blackEdge, blackSides);
@@ -189,11 +193,13 @@ export function mergeParts(parts: THREE.BufferGeometry[]) {
 }
 
 /** All fins in one mesh. */
-export function buildFins(shapes: FinShape[]) {
+export function buildFins(shapes: FinShape[], detail = 1) {
   return mergeParts(
-    shapes.flatMap((shape) =>
-      shape.pairAt === undefined ? [buildFin(shape, 0)] : [buildFin(shape, 1), buildFin(shape, -1)],
-    ),
+    shapes.flatMap((shape) => {
+      if (shape.pairAt !== undefined) return [1, -1].map((side) => buildFin(shape, detail, side));
+      if (shape.splay) return [1, -1].map((to) => buildFin(shape, detail, 0, to * shape.splay!));
+      return [buildFin(shape, detail, 0)];
+    }),
   );
 }
 
@@ -201,14 +207,18 @@ export function buildFins(shapes: FinShape[]) {
 export function buildEyes(body: BodyShape, place: number, height: number, radius: number) {
   const [, top, , width] = sectionAt(body.sections, place);
   const depth = width * Math.sqrt(Math.max(0, 1 - (height / top) ** 2));
-  return buildEyePair(place * body.halfLength, height, depth, radius);
+  return buildEyePair(place * body.halfLength, height, depth, radius, body.detail);
 }
 
 /** Two eyes at this distance from the middle of the head. */
-export function buildEyePair(x: number, y: number, depth: number, radius: number) {
+export function buildEyePair(x: number, y: number, depth: number, radius: number, detail = 1) {
   return mergeParts(
     [1, -1].map((side) => {
-      const geometry = new THREE.SphereGeometry(1, 28, 18);
+      const geometry = new THREE.SphereGeometry(
+        1,
+        Math.round(28 * detail),
+        Math.round(18 * detail),
+      );
       const local = geometry.getAttribute('position').clone();
       for (let i = 0; i < local.count; i += 1) local.setZ(i, local.getZ(i) * side);
       geometry.setAttribute('aEye', local);

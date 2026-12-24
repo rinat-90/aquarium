@@ -19,6 +19,8 @@ export type SkinPattern = {
   bands?: [number, number, number][];
   /** A black marking of any shape: how black it is, from 0 to 1, at a place and a height. */
   marking?: (x: number, y: number) => number;
+  /** Silver skin, skin in the color of the fins, and shade, each from 0 to 1, at a place and a height. */
+  tones?: (x: number, y: number) => { pale: number; accent: number; dark: number };
   /** How pale the belly is, from 0 to 1. */
   belly?: number;
   /** Dark spots: how many, and how dark. */
@@ -49,6 +51,7 @@ export function drawSkin({
   bars = [],
   bands = [],
   marking,
+  tones,
   belly = 0.48,
   spots,
   patches = [],
@@ -117,6 +120,12 @@ export function drawSkin({
       }
 
       let pale = smooth(0.5, 0.92, y) * belly;
+      if (tones) {
+        const tone = tones(x, y);
+        accent = Math.max(accent, tone.accent);
+        dark *= 1 - tone.dark;
+        pale = Math.max(pale * (1 - tone.accent), tone.pale);
+      }
       for (const [place, width, lean] of bands) {
         const middle = place + lean * Math.exp(-(((y - 0.46) / 0.2) ** 2));
         const reach = Math.abs(x - middle) + (tint - 0.5) * 0.004;

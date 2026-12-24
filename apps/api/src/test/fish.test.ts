@@ -165,20 +165,27 @@ describe('fish HTTP routes', () => {
     expect(mocks.notify).toHaveBeenCalledWith('tank-1');
   });
 
-  it.each(['clownfish', 'blue-tang', 'turtle', 'jellyfish', 'seahorse', 'finny'])(
-    'creates a %s',
-    async (species) => {
-      const response = await request({
-        method: 'POST',
-        url: '/fish',
-        payload: { name: 'Bubbles', species },
-      });
-      expect(response.statusCode).toBe(201);
-      expect(mocks.fishCreate).toHaveBeenCalledWith({
-        data: { name: 'Bubbles', species, ownerId: owner.id },
-      });
-    },
-  );
+  it.each([
+    'clownfish',
+    'blue-tang',
+    'betta',
+    'goldfish',
+    'neon-tetras',
+    'turtle',
+    'jellyfish',
+    'seahorse',
+    'finny',
+  ])('creates a %s', async (species) => {
+    const response = await request({
+      method: 'POST',
+      url: '/fish',
+      payload: { name: 'Bubbles', species },
+    });
+    expect(response.statusCode).toBe(201);
+    expect(mocks.fishCreate).toHaveBeenCalledWith({
+      data: { name: 'Bubbles', species, ownerId: owner.id },
+    });
+  });
 
   it('rejects creation in an aquarium owned by someone else', async () => {
     mocks.aquariumFindFirst.mockResolvedValue(null);

@@ -12,10 +12,20 @@ export type SwimUniforms = {
 
 type Uniforms = Record<string, { value: unknown }>;
 
+// Phase of the tail stroke and of the fins. In a school each fish has its own.
+const BEAT_GLSL = /* glsl */ `
+#ifdef USE_INSTANCING
+attribute vec2 aBeat;
+vec2 beat() { return uSwim.xw + aBeat; }
+#else
+vec2 beat() { return uSwim.xw; }
+#endif
+`;
+
 // The whole fish bends along one curve, so the fins stay on the body.
 const SWIM_GLSL = /* glsl */ `
 float spineOffset(float s) {
-  float stroke = (0.012 + 0.115 * s * s) * uSpine.z * uSwim.y * sin(uSwim.x - s * 3.6);
+  float stroke = (0.012 + 0.115 * s * s) * uSpine.z * uSwim.y * sin(beat().x - s * 3.6);
   return (stroke - uSwim.z * (s - 0.42) * (s - 0.42)) * uSpine.y;
 }
 
@@ -84,7 +94,7 @@ export function addPart(
     shader.vertexShader = shader.vertexShader
       .replace(
         '#include <common>',
-        `#include <common>\nuniform vec4 uSwim;\nuniform vec4 uSpine;\n${motion.glsl}\n${part.vertexHead}`,
+        `#include <common>\nuniform vec4 uSwim;\nuniform vec4 uSpine;\n${BEAT_GLSL}\n${motion.glsl}\n${part.vertexHead}`,
       )
       .replace(
         '#include <beginnormal_vertex>',
@@ -192,15 +202,15 @@ export function createFinMaterial(swim: SwimUniforms, uniforms: FinUniforms, mot
       vFin = uv;
       vFinLook = aFinLook;
       if (aFin.w != 0.0) {
-        float open = aFin.w * (0.42 + 0.3 * sin(uSwim.w + aFin.w * 0.5));
+        float open = aFin.w * (0.42 + 0.3 * sin(beat().y + aFin.w * 0.5));
         vec2 arm = transformed.xz - aFin.yz;
         transformed.xz = aFin.yz + vec2(arm.x * cos(open) + arm.y * sin(open),
           arm.y * cos(open) - arm.x * sin(open));
-        transformed.y += sin(uSwim.w - 0.9) * length(arm) * 0.16;
+        transformed.y += sin(beat().y - 0.9) * length(arm) * 0.16;
       } else {
-        float lag = uSwim.x - spineShare(transformed.x) * 3.6 - aFin.x * 1.5;
+        float lag = beat().x - spineShare(transformed.x) * 3.6 - aFin.x * 1.5;
         transformed.z += aFin.x * aFin.x * uSpine.w *
-          (sin(lag) * (0.35 + 0.65 * uSwim.y) + 0.35 * sin(uSwim.w * 0.7 + uv.x * 7.0));
+          (sin(lag) * (0.35 + 0.65 * uSwim.y) + 0.35 * sin(beat().y * 0.7 + uv.x * 7.0));
       }`,
       fragmentHead: /* glsl */ `
       varying vec2 vFin;

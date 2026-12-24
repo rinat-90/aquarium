@@ -7,6 +7,9 @@ const FISH: Framing = { preview: 1.35, picture: 1.32 };
 // Kinds that fill the sphere around them less, or have to be turned less, get closer.
 const CLOSER: Partial<Record<FishSpeciesId, Framing>> = {
   guppy: { preview: 1.14, picture: 1.22 },
+  betta: { preview: 1.08, picture: 1.02 },
+  goldfish: { preview: 1.12, picture: 1.04 },
+  'neon-tetras': { preview: 1.04, picture: 1 },
   turtle: { preview: 0.88, picture: 0.88 },
   jellyfish: { preview: 1.08, picture: 1.08 },
   seahorse: { preview: 1.08, picture: 1.08 },

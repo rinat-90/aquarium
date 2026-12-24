@@ -51,7 +51,12 @@ export function addUnderwaterLight(material: THREE.Material) {
       .replace('#include <common>', '#include <common>\nvarying vec3 vWaterPosition;')
       .replace(
         '#include <project_vertex>',
-        '#include <project_vertex>\nvWaterPosition = (modelMatrix * vec4(transformed, 1.0)).xyz;',
+        `#include <project_vertex>
+        vec4 waterPosition = vec4(transformed, 1.0);
+        #ifdef USE_INSTANCING
+          waterPosition = instanceMatrix * waterPosition;
+        #endif
+        vWaterPosition = (modelMatrix * waterPosition).xyz;`,
       );
 
     shader.fragmentShader = shader.fragmentShader
