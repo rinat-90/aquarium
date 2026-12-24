@@ -41,7 +41,7 @@ describe('routes', () => {
 describe('toFishSpecies', () => {
   it('keeps every fish we know and shows any other as classic', () => {
     for (const { id } of FISH_SPECIES_LIST) expect(toFishSpecies(id)).toBe(id);
-    for (const other of ['basic', 'shark', 'toString', undefined]) {
+    for (const other of ['basic', 'whale', 'toString', undefined]) {
       expect(toFishSpecies(other)).toBe('classic');
     }
   });

@@ -7,7 +7,7 @@ import { createThreeModelFish } from '../components/Aquarium3D/ThreeModelFish';
 import { createFishModel } from '../components/Fish3D/createFishModel';
 import { FISH_SPECIES_LIST } from '../config/fishSpecies';
 
-const ANIMALS = ['turtle', 'jellyfish', 'seahorse'] as const;
+const ANIMALS = ['turtle', 'jellyfish', 'seahorse', 'stingray', 'octopus', 'shark'] as const;
 
 beforeAll(() => {
   // jsdom has no canvas, and nothing is painted here.
@@ -101,6 +101,22 @@ describe('how sea animals turn', () => {
     expect(jelly.group.rotation.z).toBeGreaterThan(0.1);
     expect(Math.abs(jelly.group.rotation.y)).toBeLessThan(0.8);
     jelly.destroy();
+  });
+
+  it('keeps a stingray lower than other fish', () => {
+    const heightOf = (kind: FishSpecies) => {
+      let sum = 0;
+      for (let n = 0; n < 6; n += 1) {
+        const tank = new Aquarium({ width: 16, height: 10, depth: 10 });
+        const fish = tank.createFish(`swimmer-${n}`, 1, kind);
+        for (let i = 0; i < 3600; i += 1) {
+          tank.update(1 / 30);
+          if (i > 900) sum += fish.position.y;
+        }
+      }
+      return sum / (6 * 2699);
+    };
+    expect(heightOf('stingray')).toBeLessThan(heightOf('basic') - 0.5);
   });
 
   it('shows the shell of a turtle on both ways', () => {

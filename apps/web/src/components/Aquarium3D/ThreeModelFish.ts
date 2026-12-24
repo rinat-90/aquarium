@@ -49,6 +49,16 @@ const MOVEMENT: Record<FishSpeciesId, Movement> = {
     school: true,
     scale: 1.3,
   },
+  shark: { strokeRate: 1.1, finRate: 0.8, turnRate: 0.6, towardsViewer: 0.14, scale: 1.65 },
+  stingray: {
+    strokeRate: 0.95,
+    finRate: 0.8,
+    turnRate: 0.5,
+    towardsViewer: 0.3,
+    lean: 0.55,
+    scale: 1.35,
+  },
+  octopus: { strokeRate: 0.62, finRate: 0.75, turnRate: 0.5, towardsViewer: 0.4, scale: 1.1 },
   turtle: {
     strokeRate: 0.62,
     finRate: 0.8,
