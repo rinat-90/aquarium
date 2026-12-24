@@ -7,6 +7,7 @@ const server = createWebServer({
   dist: fileURLToPath(new URL('../dist', import.meta.url)),
   apiTarget: process.env.API_PROXY_TARGET ?? 'http://localhost:3001',
   proxySecret: process.env.PROXY_SECRET,
+  moved: { fromHost: 'aquariumweb-production.up.railway.app', to: 'https://drawarium.app' },
 });
 
 server.listen(port, process.env.HOST ?? '0.0.0.0', () => {

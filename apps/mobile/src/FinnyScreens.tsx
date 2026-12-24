@@ -406,7 +406,7 @@ export function RemoteScreen({
       reconnection: true,
       extraHeaders: {
         ...(getSessionCookie() ? { Cookie: getSessionCookie()! } : {}),
-        Origin: process.env.EXPO_PUBLIC_WEB_URL || 'https://aquariumweb-production.up.railway.app',
+        Origin: process.env.EXPO_PUBLIC_WEB_URL || 'https://drawarium.app',
       },
     });
     feedSocket.current = socket;

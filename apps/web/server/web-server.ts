@@ -10,6 +10,15 @@ export type WebServerOptions = {
   apiTarget: string;
   /** Shared with the API, so it believes the visitor address sent from here. */
   proxySecret?: string;
+  /** An address the site has left. Pages opened there move to the new one. */
+  moved?: MovedSite;
+};
+
+export type MovedSite = {
+  /** Host name only, such as old.example.com. */
+  fromHost: string;
+  /** Without a slash at the end, such as https://example.com. */
+  to: string;
 };
 
 /** Whether the API answers this request, rather than a page or file from the build. */
@@ -17,6 +26,23 @@ export function isApiRequest(url: string, accept = ''): boolean {
   if (/^\/(api|content|socket\.io)(?=[/?]|$)/.test(url)) return true;
   // These paths are also pages. A browser opening one asks for HTML.
   return /^\/(aquariums|fish)(?=[/?]|$)/.test(url) && !accept.includes('text/html');
+}
+
+/** Where a page opened at the old address is now, or null to answer as usual. */
+export function newAddressOf(req: IncomingMessage, moved: MovedSite): string | null {
+  const url = req.url ?? '/';
+  if (req.headers.host?.toLowerCase() !== moved.fromHost) return null;
+  if ((req.method !== 'GET' && req.method !== 'HEAD') || !url.startsWith('/')) return null;
+  // The iPhone app shows these inside itself and refuses to leave the address it knows.
+  if (/^\/native(?=[-/?]|$)/.test(url)) return null;
+  // Tabs and TVs that are still open keep loading their data and files here.
+  // Email links open an API address as a page, so they move too.
+  const accept = req.headers.accept ?? '';
+  if (accept.includes('text/html')) return moved.to + url;
+  const mode = req.headers['sec-fetch-mode'];
+  if (mode && mode !== 'navigate') return null;
+  // Messengers read shared fish without asking for HTML.
+  return sharedFishCode(url) ? moved.to + url : null;
 }
 
 /** How long browsers may reuse a file from the build without asking again. */
@@ -30,7 +56,7 @@ export function cacheControlFor(path: string): string {
   return 'no-cache';
 }
 
-export function createWebServer({ dist, apiTarget, proxySecret }: WebServerOptions) {
+export function createWebServer({ dist, apiTarget, proxySecret, moved }: WebServerOptions) {
   const files = sirv(dist, {
     etag: true,
     // Every page is index.html. A missing file is a 404, never index.html.
@@ -72,7 +98,11 @@ export function createWebServer({ dist, apiTarget, proxySecret }: WebServerOptio
   const sharedFishPage = createSharedFishPage({ dist, apiTarget });
 
   const server = createServer((req, res) => {
-    if (isApiRequest(req.url ?? '/', req.headers.accept)) {
+    const newAddress = moved && newAddressOf(req, moved);
+    if (newAddress) {
+      // Not permanent: browsers would remember that even if the site had to move back.
+      res.writeHead(302, { Location: newAddress, 'Cache-Control': 'no-store' }).end();
+    } else if (isApiRequest(req.url ?? '/', req.headers.accept)) {
       addVisitorAddress(req);
       proxy.web(req, res);
     } else if (req.method === 'GET' || req.method === 'HEAD') {
