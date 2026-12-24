@@ -172,6 +172,35 @@ export const AQUARIUM_THEMES: readonly AquariumTheme[] = [
       bubbles: 'lots',
     },
   },
+  {
+    id: 'kelp-forest',
+    name: 'Kelp Forest',
+    description: 'Giant kelp up to the surface',
+    emoji: '🦀',
+    gradient: 'linear-gradient(145deg,#6fc0a0,#1f7468 60%,#06343a)',
+    preview: '/themes/kelp-forest.webp',
+    alwaysAvailable: true,
+    packId: 'starter',
+    access: 'free',
+    appearance: {
+      background: 'kelp-forest',
+      substrate: 'sand',
+      lighting: 'sunny',
+      bubbles: 'some',
+    },
+  },
+  {
+    id: 'winter-sea',
+    name: 'Winter Sea',
+    description: 'Clear, cold water under the ice',
+    emoji: '❄️',
+    gradient: 'linear-gradient(145deg,#d6eef6,#5fa9c4 55%,#12506c)',
+    preview: '/themes/winter-sea.webp',
+    alwaysAvailable: true,
+    packId: 'starter',
+    access: 'free',
+    appearance: { background: 'icy', substrate: 'white-sand', lighting: 'soft', bubbles: 'some' },
+  },
 ];
 
 // Preserve hand-placed decorations when applying a theme. Theme selection

@@ -14,6 +14,8 @@ export type AquariumEnvironmentPreset = {
     color: string;
     density: number;
   };
+  /** What shows through the haze at the far side. Hills unless it says otherwise. */
+  farSide?: 'kelp' | 'ice';
 };
 
 export const ENVIRONMENT_PRESETS: Record<AquariumBackground, AquariumEnvironmentPreset> = {
@@ -71,6 +73,30 @@ export const ENVIRONMENT_PRESETS: Record<AquariumBackground, AquariumEnvironment
       color: '#3a7458',
       density: 0.028,
     },
+  },
+  'kelp-forest': {
+    id: 'kelp-forest',
+    background: {
+      top: '#3aa08c',
+      bottom: '#06343a',
+    },
+    fog: {
+      color: '#17625a',
+      density: 0.034,
+    },
+    farSide: 'kelp',
+  },
+  icy: {
+    id: 'icy',
+    background: {
+      top: '#6fb9d2',
+      bottom: '#12506c',
+    },
+    fog: {
+      color: '#3d86a0',
+      density: 0.03,
+    },
+    farSide: 'ice',
   },
 };
 

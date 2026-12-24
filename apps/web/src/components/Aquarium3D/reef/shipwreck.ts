@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { buildAnemone, buildFingerCoral, buildStaghornCoral, lighten, shade } from './corals';
+import { CHEST_HINGE } from './reefMaterial';
 import { bumps, createRandom, MeshBuilder, type Finish, type Random } from './meshBuilder';
 
 const MOSS = new THREE.Color('#5f8436');
@@ -360,8 +361,8 @@ export function buildTreasureChest(mesh: MeshBuilder, color: THREE.Color, seed: 
   const iron = new THREE.Color('#4b4a45');
   const gold = new THREE.Color('#f0b52e');
   const width = 0.52;
-  const depth = 0.32;
-  const height = 0.4;
+  const depth = -CHEST_HINGE.z;
+  const height = CHEST_HINGE.y;
 
   // Walls of planks, with an iron rim.
   mesh.addGrid(
@@ -393,10 +394,11 @@ export function buildTreasureChest(mesh: MeshBuilder, color: THREE.Color, seed: 
     'up',
   );
 
-  // The lid leans back on its hinges: half a barrel, seen from the inside too.
-  const lean = new THREE.Matrix4()
-    .makeTranslation(0, height, -depth)
-    .multiply(new THREE.Matrix4().makeRotationX(-1.15));
+  // The lid: half a barrel, seen from the inside too. It is built closed, and
+  // the vertex shader turns it around the hinge.
+  const onLid = (x: number, up: number, forward: number) =>
+    new THREE.Vector3(x, height + up, forward);
+  const LID = 1;
   for (const [radius, light] of [
     [depth, 1],
     [depth * 0.9, 0.4],
@@ -404,17 +406,30 @@ export function buildTreasureChest(mesh: MeshBuilder, color: THREE.Color, seed: 
     mesh.addGrid(9, 16, (row, column) => {
       const x = (column * 2 - 1) * width;
       const angle = row * Math.PI;
-      const point = new THREE.Vector3(
-        x,
-        Math.sin(angle) * radius * 0.85,
-        depth - Math.cos(angle) * radius,
-      ).applyMatrix4(lean);
+      const point = onLid(x, Math.sin(angle) * radius * 0.85, -Math.cos(angle) * radius);
       return {
         point,
         finish: {
+          phase: LID,
           color: wood(color, point, light * 0.95, 0.5),
           grain: -0.4,
         },
+      };
+    });
+  }
+
+  // Boards close the round ends.
+  for (const side of [-1, 1]) {
+    mesh.addGrid(2, 14, (row, column) => {
+      const angle = column * Math.PI;
+      const point = onLid(
+        side * width * 0.985,
+        Math.sin(angle) * depth * 0.84 * row,
+        -Math.cos(angle) * depth * 0.98 * row,
+      );
+      return {
+        point,
+        finish: { phase: LID, color: wood(color, point, 0.72, 0.5), grain: -0.4 },
       };
     });
   }
@@ -425,10 +440,11 @@ export function buildTreasureChest(mesh: MeshBuilder, color: THREE.Color, seed: 
     right: number,
     steps: number,
     pointAt: (x: number, along: number) => THREE.Vector3,
+    phase = 0,
   ) =>
     mesh.addGrid(steps, 1, (row, column) => ({
       point: pointAt(left + (right - left) * column, row),
-      finish: { color: shade(iron, 0.75 + Math.sin(row * 40) * 0.12), grain: -0.3 },
+      finish: { phase, color: shade(iron, 0.75 + Math.sin(row * 40) * 0.12), grain: -0.3 },
     }));
   for (const middle of [-0.4, 0, 0.4]) {
     addPlate(
@@ -438,12 +454,13 @@ export function buildTreasureChest(mesh: MeshBuilder, color: THREE.Color, seed: 
       (x, along) => new THREE.Vector3(x, height * (1 - along * 1.2), depth * 1.05),
     );
     for (const radius of [depth * 1.03, depth * 0.87]) {
-      addPlate(middle - 0.045, middle + 0.045, 9, (x, along) =>
-        new THREE.Vector3(
-          x,
-          Math.sin(along * Math.PI) * radius * 0.85,
-          depth - Math.cos(along * Math.PI) * radius,
-        ).applyMatrix4(lean),
+      addPlate(
+        middle - 0.045,
+        middle + 0.045,
+        9,
+        (x, along) =>
+          onLid(x, Math.sin(along * Math.PI) * radius * 0.85, -Math.cos(along * Math.PI) * radius),
+        LID,
       );
     }
   }

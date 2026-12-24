@@ -91,6 +91,28 @@ const themes = [
       bubbles: 'lots',
     },
   },
+  {
+    id: 'kelp-forest',
+    name: 'Kelp Forest',
+    emoji: '🦀',
+    appearance: {
+      background: 'kelp-forest',
+      substrate: 'sand',
+      lighting: 'sunny',
+      bubbles: 'some',
+    },
+  },
+  {
+    id: 'winter-sea',
+    name: 'Winter Sea',
+    emoji: '❄️',
+    appearance: {
+      background: 'icy',
+      substrate: 'white-sand',
+      lighting: 'soft',
+      bubbles: 'some',
+    },
+  },
 ] as const;
 
 function canonical(value: unknown): string {

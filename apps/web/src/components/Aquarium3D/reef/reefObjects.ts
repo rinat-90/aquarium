@@ -12,7 +12,10 @@ import {
 } from './corals';
 import type { ReefAssetId } from '../../../features/aquarium-customization/reefAssets';
 import { MeshBuilder } from './meshBuilder';
-import { buildKelp, buildSeagrass, buildSeaPen, buildSeaweed } from './plants';
+import { buildCrab, buildSeaUrchin } from './animals';
+import { buildAnchorIce, buildFrostyRocks } from './ice';
+import { reefMotionOf } from './movers';
+import { buildForestKelp, buildKelp, buildSeagrass, buildSeaPen, buildSeaweed } from './plants';
 import { createReefMaterial } from './reefMaterial';
 import { buildBroadPlant, buildDriftwood, buildMossCarpet, buildStemPlant } from './freshwater';
 import { buildCoralTower, buildLivingReef } from './livingReef';
@@ -48,6 +51,11 @@ const BUILDERS: Record<ReefAssetId, Builder> = {
   seagrass: buildSeagrass,
   'glow-plant': buildSeaPen,
   'glow-mushroom': buildMushroomCoral,
+  'forest-kelp': buildForestKelp,
+  'frosty-rocks': buildFrostyRocks,
+  'anchor-ice': buildAnchorIce,
+  'sea-urchin': buildSeaUrchin,
+  crab: buildCrab,
 };
 
 /** Leaves and plates without a back side of their own. */
@@ -61,9 +69,11 @@ const THIN = new Set<ReefAssetId>([
   'broad-plant',
   'stem-plant',
   'moss-carpet',
+  'forest-kelp',
+  'anchor-ice',
 ]);
 
-function hash(text: string): number {
+export function hash(text: string): number {
   let value = 2166136261;
   for (let index = 0; index < text.length; index++) {
     value = Math.imul(value ^ text.charCodeAt(index), 16777619);
@@ -81,6 +91,6 @@ export function createReefGeometry(type: ReefAssetId, color: string, id: string,
 export function createReefObject(type: ReefAssetId, color: string, id: string, detail = 1) {
   return new THREE.Mesh(
     createReefGeometry(type, color, id, detail),
-    createReefMaterial({ thin: THIN.has(type) }),
+    createReefMaterial({ thin: THIN.has(type), motion: reefMotionOf(type) }),
   );
 }
