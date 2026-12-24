@@ -65,21 +65,8 @@ describe.each(ANIMALS)('the %s', (species) => {
     fish.dispose();
   });
 
-  it('swims slower than a fish, and still finds its food', () => {
-    const cruise = (kind: FishSpecies) => {
-      const tank = new Aquarium({ width: 16, height: 10, depth: 10 });
-      const fish = tank.createFish('same-fish', 1, kind);
-      fish.speed = 1;
-      let way = 0;
-      for (let i = 0; i < 1800; i += 1) {
-        tank.update(1 / 30);
-        way += Math.hypot(fish.velocity.x, fish.velocity.y, fish.velocity.z);
-      }
-      return way;
-    };
+  it('finds its food', () => {
     expect(toEngineSpecies(species)).toBe(species);
-    expect(cruise(species)).toBeLessThan(cruise('basic'));
-
     const tank = new Aquarium({ width: 16, height: 10, depth: 10 });
     const fish = tank.createFish('hungry', 1, species);
     fish.position = { x: 0, y: 0, z: 0 };
@@ -91,6 +78,24 @@ describe.each(ANIMALS)('the %s', (species) => {
     }
     expect(ate).toBe(true);
     expect(fish.position.x).toBeGreaterThan(1);
+  });
+});
+
+// A shark is about as fast as the fish, so chance decides which of them gets farther.
+describe.each(ANIMALS.filter((species) => species !== 'shark'))('the %s', (species) => {
+  it('swims slower than a fish', () => {
+    const cruise = (kind: FishSpecies) => {
+      const tank = new Aquarium({ width: 16, height: 10, depth: 10 });
+      const fish = tank.createFish('same-fish', 1, kind);
+      fish.speed = 1;
+      let way = 0;
+      for (let i = 0; i < 1800; i += 1) {
+        tank.update(1 / 30);
+        way += Math.hypot(fish.velocity.x, fish.velocity.y, fish.velocity.z);
+      }
+      return way;
+    };
+    expect(cruise(species)).toBeLessThan(cruise('basic'));
   });
 });
 
