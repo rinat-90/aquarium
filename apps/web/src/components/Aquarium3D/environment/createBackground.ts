@@ -1,10 +1,14 @@
 import * as THREE from 'three';
+import { FAR_GROUND_GLSL } from './farGround';
 import type { AquariumEnvironmentPreset } from './presets';
 
 // This shader writes display colors directly, so read the preset hex values
 // as they are. The default conversion to linear made the water almost black.
 const FAR_SIDES = { hills: 0, kelp: 1, ice: 2 };
 const farSideOf = (preset: AquariumEnvironmentPreset) => FAR_SIDES[preset.farSide ?? 'hills'];
+
+/** How far the water in the distance is from the color of the depths to that of the surface. */
+const HAZE_MIX = 0.42;
 
 const displayColor = (hex: string) => new THREE.Color().setStyle(hex, THREE.LinearSRGBColorSpace);
 
@@ -16,6 +20,8 @@ export function createBackground(scene: THREE.Scene, preset: AquariumEnvironment
     uAspect: { value: 16 / 9 },
     uTime: { value: 0 },
     uFarSide: { value: farSideOf(preset) },
+    uGround: { value: new THREE.Color() },
+    uGroundLight: { value: 1 },
   };
 
   const geometry = new THREE.PlaneGeometry(2, 2);
@@ -40,13 +46,10 @@ export function createBackground(scene: THREE.Scene, preset: AquariumEnvironment
       uniform float uTime;
       uniform float uFarSide;
 
-      // Far ridges: smooth hills with a little rocky detail.
-      float ridge(float x, float seed) {
-        return 0.50 * sin(x * 1.7 + seed)
-          + 0.28 * sin(x * 3.9 + seed * 2.3)
-          + 0.14 * sin(x * 8.3 + seed * 4.1)
-          + 0.05 * sin(x * 21.0 + seed * 1.7);
-      }
+      uniform vec3 uGround;
+      uniform float uGroundLight;
+
+      ${FAR_GROUND_GLSL}
 
       // A row of far kelp. Stems stand in loose groups and lean together in the swell.
       float kelpRow(float x, float y, float spacing, float seed, float blur) {
@@ -85,12 +88,20 @@ export function createBackground(scene: THREE.Scene, preset: AquariumEnvironment
         // Adding only what is left up to white keeps bright themes from burning out.
         color += (topColor * 0.55 + vec3(0.02, 0.10, 0.12)) * glow * (1.0 - color) * 1.15;
 
-        // Two hazy ridges give the tank a far side.
-        vec3 haze = mix(bottomColor, topColor, 0.42);
-        float far = 0.31 + 0.045 * ridge(x * 1.2, 1.3);
-        float near = 0.25 + 0.055 * ridge(x * 1.6, 4.7);
-        color = mix(color, haze * 0.82, 0.45 * (1.0 - smoothstep(far - 0.012, far + 0.012, vUv.y)));
-        color = mix(color, haze * 0.58, 0.55 * (1.0 - smoothstep(near - 0.007, near + 0.007, vUv.y)));
+        // The floor goes on behind the tank: two banks of the same sand, paler and
+        // softer with every step, until only water is left.
+        vec3 haze = mix(bottomColor, topColor, ${HAZE_MIX.toFixed(2)});
+        vec3 sand = uGround * vec3(0.62, 0.86, 0.95) * uGroundLight;
+        float far = farBank(x);
+        float near = nearBank(x);
+        // Each bank catches the light along its top and sinks into shade below.
+        float farTop = exp(-max(far - vUv.y, 0.0) * 22.0);
+        color = mix(color, mix(haze * 0.86, sand, 0.12 + 0.20 * farTop),
+          0.75 * (1.0 - smoothstep(far - 0.010, far + 0.010, vUv.y)));
+        float nearTop = exp(-max(near - vUv.y, 0.0) * 16.0);
+        float hollows = 0.5 + 0.5 * sin(x * 9.0 + (near - vUv.y) * 60.0 + 2.0 * sin(x * 3.1));
+        color = mix(color, mix(haze * 0.72, sand, 0.12 + (0.30 + 0.07 * hollows) * nearTop),
+          0.92 * (1.0 - smoothstep(near - 0.005, near + 0.005, vUv.y)));
 
         if (uFarSide > 0.5 && uFarSide < 1.5) {
           float back = kelpRow(x, vUv.y, 0.058, 2.0, 0.014);
@@ -130,6 +141,18 @@ export function createBackground(scene: THREE.Scene, preset: AquariumEnvironment
     },
     setBrightness(brightness: number) {
       uniforms.uBrightness.value = Math.max(0, brightness);
+    },
+    /** The sand of the far banks, in the same colors and light as the floor in front. */
+    setGround(color: THREE.Color, light: number) {
+      uniforms.uGround.value.copy(color);
+      uniforms.uGroundLight.value = light;
+    },
+    /** The water that hides what is far away. 0 is the depths and 1 the surface. */
+    getWaterColor(target: THREE.Color, height = HAZE_MIX) {
+      return target
+        .copy(uniforms.bottomColor.value)
+        .lerp(uniforms.topColor.value, height)
+        .multiplyScalar(uniforms.uBrightness.value);
     },
     /** Water color where the sand disappears into the distance. */
     getHazeColor(target: THREE.Color) {
