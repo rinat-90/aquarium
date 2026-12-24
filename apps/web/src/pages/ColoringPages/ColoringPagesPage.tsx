@@ -1,5 +1,6 @@
 import { Icon } from '../../components/ui/Icon';
 import { FISH_TEMPLATES } from '../../lib/image-processing/fishTemplateRegistry';
+import { countPrint } from '../../lib/visit-counts';
 import { ColoringLayout } from './ColoringLayout';
 import { PageGrid } from './PageGrid';
 
@@ -15,6 +16,7 @@ export function ColoringPagesPage() {
         className="ui-button ui-button--secondary"
         href="/fish-templates/print/all.pdf"
         download="drawarium-coloring-pages.pdf"
+        onClick={countPrint}
       >
         <Icon name="download" />
         Download all {FISH_TEMPLATES.length} as one PDF

@@ -11,6 +11,7 @@ import { AQUARIUM_THEMES } from '../../features/aquarium-customization/themeRegi
 import { authClient } from '../../lib/auth-client';
 import { firstFishName, readFirstFish, saveFirstFish, type FirstFish } from '../../lib/first-fish';
 import { rememberSignedIn, wasSignedIn } from '../../lib/signed-in-hint';
+import { countStep } from '../../lib/visit-counts';
 import { StudioSkeleton } from '../../components/skeletons/PageSkeletons';
 import { DashboardSkeleton } from '../../app/RouteSkeleton';
 import '../../components/ui/ui.css';
@@ -66,6 +67,7 @@ function Landing() {
           onBack={stopDrawing}
           onDone={(drawn) => {
             saveFirstFish(drawn);
+            countStep('fish');
             setMyFish(drawn);
             stopDrawing();
           }}

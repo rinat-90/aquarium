@@ -6,6 +6,7 @@ import { googleProblem, useGoogleOffered } from '../../lib/google-sign-in';
 import { loginPath, safeRedirect, signupPath, verifyEmailPath } from '../../lib/safe-redirect';
 import { wasSignedIn } from '../../lib/signed-in-hint';
 import { GoogleButton } from '../GoogleButton/GoogleButton';
+import { countStep } from '../../lib/visit-counts';
 import { AuthFormSkeleton } from '../skeletons/PageSkeletons';
 
 export function AuthScreen() {
@@ -70,6 +71,7 @@ export function AuthScreen() {
       }
 
       if (isSignUp) {
+        countStep('account');
         navigate(verifyEmailPath(email.trim(), redirectTo), { replace: true });
       } else {
         navigate(redirectTo, { replace: true });

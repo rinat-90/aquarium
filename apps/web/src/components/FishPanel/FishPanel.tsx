@@ -5,6 +5,7 @@ import { Link } from 'react-router';
 import type { CreatedFish } from '../../types/fish';
 import type { ApiAquarium } from '../../lib/aquarium-api';
 import { FISH_SPECIES, toFishSpecies } from '../../config/fishSpecies';
+import { FishLife } from '../FishLife/FishLife';
 import { Fish3DPreview } from '../Fish3D/Fish3DPreview';
 import { Button } from '../ui/Button';
 import { Icon } from '../ui/Icon';
@@ -195,6 +196,7 @@ function FishDetails({
         {getFishType(fish)}
         {formattedDate && `, made ${formattedDate}`}
       </p>
+      <FishLife fish={fish} />
 
       <NameField
         key={`name-${fish.name}`}

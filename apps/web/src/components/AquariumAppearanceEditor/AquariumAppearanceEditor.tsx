@@ -54,6 +54,8 @@ const backgrounds: { id: AquariumBackground; label: string; gradient: string }[]
     label: 'Freshwater',
     gradient: 'linear-gradient(#6fae7c, #123c30)',
   },
+  { id: 'kelp-forest', label: 'Kelp Forest', gradient: 'linear-gradient(#3aa08c, #06343a)' },
+  { id: 'icy', label: 'Icy', gradient: 'linear-gradient(#7cc3d8, #12506c)' },
 ];
 
 const substrates: {

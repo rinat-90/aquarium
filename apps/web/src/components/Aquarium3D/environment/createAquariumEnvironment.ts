@@ -25,6 +25,8 @@ import { DECORATION_REGISTRY } from '../../../features/aquarium-customization/de
 import { createAquariumDecorations } from '../decorations/createAquariumDecorations';
 import { createReefLayer, type ReefInstance } from '../reef/createReefLayer';
 
+import type { MoverContext } from '../reef/movers';
+import { isReefAssetId } from '../../../features/aquarium-customization/reefAssets';
 import { getSeabedScreenY } from './seabedGeometry';
 
 type WaterEffects = ReturnType<typeof createWaterEffects>;
@@ -97,6 +99,13 @@ export function createAquariumEnvironment(options: {
   let eveningProgress = 0;
   const getEvening = () => THREE.MathUtils.smoothstep(eveningProgress, 0, 1);
 
+  // One object for all frames, so none are left for the garbage collector.
+  const moverContext: MoverContext = {
+    deltaTime: 0,
+    calm: 0,
+    releaseBubble: underwaterEffects.releaseBubble,
+  };
+
   let activeCamera = options.camera;
   let currentAppearance = options.appearance;
 
@@ -116,9 +125,13 @@ export function createAquariumEnvironment(options: {
     const raycaster = new THREE.Raycaster();
     const plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
     const ground = new THREE.Vector3();
+    const screen = new THREE.Vector2();
 
-    return instances.slice(0, MAX_DECORATIONS).map((instance) => {
-      const normalizedX = THREE.MathUtils.clamp(instance.x, 0.02, 0.98);
+    // A screen that was not updated yet skips objects it cannot draw.
+    const known = instances.filter(({ assetId }) => isReefAssetId(assetId));
+
+    return known.slice(0, MAX_DECORATIONS).map((instance) => {
+      const homeX = THREE.MathUtils.clamp(instance.x, 0.02, 0.98);
 
       // From the far edge of the sand (depth 0) to the front glass (depth 1).
       // Depth 0.5 is the middle of the tank, where people place decorations.
@@ -127,18 +140,22 @@ export function createAquariumEnvironment(options: {
 
       // The base sits slightly in the sand rather than hovering above it.
       // Nearer objects stand lower on the screen, on the sand in front.
-      const seabedY =
-        getSeabedScreenY(normalizedX) + 0.012 + Math.max(0, nearness) * 0.085 + nearness * 0.006;
+      const groundAt = (shift: number) => {
+        const normalizedX = THREE.MathUtils.clamp(homeX + shift, 0.02, 0.98);
+        const seabedY =
+          getSeabedScreenY(normalizedX) + 0.012 + Math.max(0, nearness) * 0.085 + nearness * 0.006;
 
-      raycaster.setFromCamera(new THREE.Vector2(normalizedX * 2 - 1, 1 - seabedY * 2), camera);
-      plane.constant = -z;
-      raycaster.ray.intersectPlane(plane, ground);
+        raycaster.setFromCamera(screen.set(normalizedX * 2 - 1, 1 - seabedY * 2), camera);
+        plane.constant = -z;
+        raycaster.ray.intersectPlane(plane, ground);
+        return { x: ground.x, y: ground.y };
+      };
 
       return {
         id: instance.id,
         type: instance.assetId,
-        x: ground.x,
-        y: ground.y,
+        ...groundAt(0),
+        groundAt,
         z,
         scale: instance.scale,
         rotation: instance.rotation,
@@ -220,6 +237,10 @@ export function createAquariumEnvironment(options: {
     const preset = ENVIRONMENT_PRESETS[appearance.background];
 
     background.setPreset(preset);
+
+    const isIcy = preset.farSide === 'ice';
+    waterEffects.setFrozen(isIcy);
+    underwaterEffects.setSnow(isIcy);
 
     const mood = appearance.lighting;
 
@@ -305,6 +326,11 @@ export function createAquariumEnvironment(options: {
       waterEffects.update(deltaTime, elapsed);
       underwaterEffects.update(deltaTime, elapsed);
       sandCaustics.update(elapsed);
+
+      moverContext.deltaTime = deltaTime;
+      moverContext.calm = getEvening();
+      decorations.update(moverContext);
+      themeScenery.update(moverContext);
     },
     setSelectedDecoration(id: string | null) {
       decorations.setSelectedDecoration(id);

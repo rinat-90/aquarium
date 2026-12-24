@@ -15,6 +15,7 @@ import '../../pages/LegalPage/LegalPage.css';
 import '../../pages/ProfilePage/ProfilePage.css';
 import '../../pages/TvManagerPage/TvManagerPage.css';
 import '../../pages/TvPairPage/TvPairPage.css';
+import '../../pages/VisitorsPage/VisitorsPage.css';
 import './skeletons.css';
 
 const times = (count: number, item: (index: number) => ReactNode) =>
@@ -185,6 +186,22 @@ export function ProfileSkeleton() {
         </div>
       ))}
       <Skeleton className="skeleton-button" />
+    </Loading>
+  );
+}
+
+export function VisitorsSkeleton({ title }: Titled) {
+  return (
+    <Loading label="Loading the numbers…" className={title && 'visitors'}>
+      {title && <PageHead title={title} />}
+      {title && <Skeleton className="visitors__period skeleton-segments" />}
+      <p className="visitors__total">{line('6em')}</p>
+      <Skeleton className="visitors__chart" />
+      <div className="skeleton-list visitors__table">
+        {times(6, (index) => (
+          <span key={index}>{line('100%')}</span>
+        ))}
+      </div>
     </Loading>
   );
 }

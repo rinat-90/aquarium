@@ -60,3 +60,8 @@
   padding-top: 28px;
   border-top: 1px solid var(--line);
 }
+.profile-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}

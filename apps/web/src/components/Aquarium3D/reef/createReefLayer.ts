@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import type { ReefAssetId } from '../../../features/aquarium-customization/reefAssets';
 import type { GraphicsQuality } from '../createGraphicsQualityController';
-import { createReefGeometry, createReefObject } from './reefObjects';
+import { createMover, type Mover, type MoverContext, type MoverPlace } from './movers';
+import { createReefGeometry, createReefObject, hash } from './reefObjects';
 
 export type ReefInstance = {
   id: string;
@@ -12,6 +13,7 @@ export type ReefInstance = {
   scale: number;
   rotation?: number;
   color: string;
+  groundAt?: MoverPlace['groundAt'];
 };
 
 type Item = {
@@ -19,6 +21,7 @@ type Item = {
   body: THREE.Mesh<THREE.BufferGeometry, THREE.MeshLambertMaterial>;
   type: ReefAssetId;
   color: string;
+  mover?: Mover;
 };
 
 /** A soft dark patch where an object meets the sand, so it does not seem to float. */
@@ -78,7 +81,8 @@ export function createReefLayer(scene: THREE.Scene, name: string) {
     group.add(shadow, body);
     root.add(group);
 
-    const item = { group, body, type, color };
+    const mover = createMover(body.material.userData.motion, group, hash(id));
+    const item = { group, body, type, color, mover };
     items.set(id, item);
     return item;
   }
@@ -106,8 +110,14 @@ export function createReefLayer(scene: THREE.Scene, name: string) {
         item.group.position.set(instance.x, instance.y, instance.z ?? 0);
         item.group.scale.setScalar(instance.scale);
         item.body.rotation.y = instance.rotation ?? 0;
+        item.mover?.place({ ...instance, z: instance.z ?? 0, rotation: instance.rotation ?? 0 });
       }
       return built;
+    },
+
+    /** Moves the chests and the crabs, except one that somebody is holding. */
+    update(context: MoverContext, heldId: string | null = null) {
+      for (const [id, { mover }] of items) if (id !== heldId) mover?.update(context);
     },
 
     /** Slow devices draw the same objects with fewer triangles. */

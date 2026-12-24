@@ -15,6 +15,7 @@ import {
 } from '../lib/texture-storage.js';
 import { fishIdParamsSchema, shareCodeParamsSchema } from '../schemas/fish.schema.js';
 import { lockOwner } from '../services/capacity.service.js';
+import { addOne } from '../services/visits.service.js';
 
 const NOT_SHARED = 'This fish is not shared.';
 const MAX_PICTURE_BYTES = 3 * 1024 * 1024;
@@ -71,7 +72,7 @@ export async function shareRoutes(app: FastifyInstance) {
           if (!fish) return null;
           const shareCode = fish.shareCode ?? randomBytes(12).toString('base64url');
           await tx.fish.updateMany({ where: mine, data: { shareCode, sharePictureKey } });
-          return { shareCode, oldPictureKey: fish.sharePictureKey };
+          return { shareCode, oldPictureKey: fish.sharePictureKey, isNew: !fish.shareCode };
         })
         .catch(async (error: unknown) => {
           // An error can also arrive after the change was saved.
@@ -83,6 +84,11 @@ export async function shareRoutes(app: FastifyInstance) {
       if (!shared) {
         await removeTextures([sharePictureKey], request.log);
         return reply.code(404).send({ error: 'Fish not found' });
+      }
+
+      if (shared.isNew) {
+        // Only for the visitor numbers, so it must not get in the way of the link.
+        addOne('share').catch((error: unknown) => request.log.warn(error, 'Could not count'));
       }
 
       await removeTextures([shared.oldPictureKey], request.log);

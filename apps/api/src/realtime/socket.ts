@@ -6,6 +6,7 @@ import { auth } from '../lib/auth.js';
 import { clientIp } from '../lib/client-ip.js';
 import { createCounter } from '../lib/rate-limit.js';
 import { aquariumAppearanceSchema } from '../schemas/aquarium.schema.js';
+import { countMeal } from '../services/growth.service.js';
 import { findGuestAquarium } from '../services/guest.service.js';
 import { aquariumTouchSchema } from '../schemas/touch.schema.js';
 import { reportServerError } from '../lib/error-alerts.js';
@@ -19,6 +20,22 @@ const CONNECTIONS_PER_MINUTE = 120;
 const EVENTS_PER_TEN_SECONDS = 150;
 
 const lastFeedByAquarium = new Map<string, number>();
+
+// Children tap the water many times a second. Looking for hungry fish once in a while is enough.
+const mayCountMeal = createCounter(1, 5_000);
+
+/** Food reached this aquarium. Nobody waits for the fish to grow. */
+function growFish(aquariumId: string) {
+  if (!mayCountMeal(aquariumId)) return;
+  countMeal(aquariumId)
+    .then((grew) => {
+      if (grew) notifyAquariumChanged(aquariumId);
+    })
+    .catch((error: unknown) => {
+      console.error('[Socket] Failed to count a meal:', error);
+      reportServerError(error, 'live connection: growing');
+    });
+}
 
 let io: Server | undefined;
 const aquariumRoom = (id: string) => `aquarium:${id}`;
@@ -341,6 +358,7 @@ export function initializeSocket(httpServer: HttpServer, webOrigin: string | str
             aquariumId,
             eventId: randomUUID(),
           });
+          growFish(aquariumId);
 
           acknowledge?.({ ok: true });
         } catch (error) {
@@ -409,8 +427,8 @@ export function initializeSocket(httpServer: HttpServer, webOrigin: string | str
         }
       },
     );
-    // Touches come fast, so there is no database query: only the owner and the
-    // guests the owner let in can have joined this room.
+    // Touches come fast, so access needs no database query: only the owner and
+    // the guests the owner let in can have joined this room.
     socket.on('aquarium:touch', (payload: unknown) => {
       const parsed = aquariumTouchSchema.safeParse(payload);
       if (!parsed.success || !(socket.data.userId || socket.data.guestAquariumId)) return;
@@ -418,6 +436,7 @@ export function initializeSocket(httpServer: HttpServer, webOrigin: string | str
       if (!socket.rooms.has(room)) return;
       // The sender has already shown it.
       socket.to(room).emit('aquarium:touch', parsed.data);
+      if (parsed.data.touch.kind === 'water') growFish(parsed.data.aquariumId);
     });
     socket.on('aquarium:leave', (aquariumId: unknown) => {
       if (typeof aquariumId === 'string' && socket.data.userId) {

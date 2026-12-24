@@ -12,6 +12,9 @@ export type WaterEffects = {
 
   setMood: (mood: AquariumLighting) => void;
 
+  /** Covers the surface with drifting ice. */
+  setFrozen: (frozen: boolean) => void;
+
   /** From 0 by day to 1 in the evening, when the light turns to this color. */
   setEvening: (evening: number, color: THREE.Color) => void;
 
@@ -86,6 +89,36 @@ const surfaceShader = `
     slope += normalize(direction) * cos(phase) * height;
   }
 
+  #ifdef FROZEN
+    vec2 hash22(vec2 p) {
+      return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453);
+    }
+
+    // Floes of sea ice: how far the nearest crack is, and a number for each floe.
+    vec2 floes(vec2 p) {
+      vec2 cell = floor(p);
+      vec2 inside = fract(p);
+      float nearest = 8.0;
+      float second = 8.0;
+      float id = 0.0;
+      for (int y = -1; y <= 1; y++) {
+        for (int x = -1; x <= 1; x++) {
+          vec2 offset = vec2(float(x), float(y));
+          vec2 random = hash22(cell + offset);
+          float d = length(offset + 0.15 + random * 0.7 - inside);
+          if (d < nearest) {
+            second = nearest;
+            nearest = d;
+            id = random.x;
+          } else if (d < second) {
+            second = d;
+          }
+        }
+      }
+      return vec2(second - nearest, id);
+    }
+  #endif
+
   void main() {
     float toHorizon = clamp(1.0 - vScreen.y / ${SURFACE_HEIGHT.toFixed(2)}, 0.0, 1.0);
     // Perspective: far water is squeezed together near the horizon.
@@ -120,6 +153,23 @@ const surfaceShader = `
     vec3 color = vec3(0.05, 0.42, 0.62) * (0.08 + 0.62 * sky)
       + vec3(0.30, 0.78, 0.88) * shine * (0.22 + 0.50 * nearSun)
       + vec3(1.0, 1.0, 0.94) * glint * (0.26 + 0.70 * nearSun);
+
+    #ifdef FROZEN
+      // The whole sheet drifts, and worn edges keep the floes from looking cut.
+      vec2 sheet = p * vec2(0.42, 0.50) + vec2(uTime * 0.010, uTime * 0.004);
+      sheet += 0.13 * sin(sheet.yx * 3.1) + 0.05 * sin(sheet.yx * 8.7 + 1.0);
+      vec2 floe = floes(sheet);
+      float ice = smoothstep(0.02, 0.13, floe.x);
+      float thin = 1.0 - smoothstep(0.05, 0.42, floe.x);
+
+      // Daylight seeps through. It is brighter where the ice is thin and near the sun,
+      // and wavers as the water below moves.
+      float cloudy = 0.5 + 0.25 * sin(sheet.x * 5.3 + sin(sheet.y * 6.1) * 1.6)
+        + 0.25 * sin(sheet.y * 7.9 + sin(sheet.x * 4.7) * 1.9);
+      float light = 0.34 + 0.20 * floe.y + 0.16 * cloudy + 0.22 * thin + 0.34 * nearSun;
+      vec3 iceColor = mix(vec3(0.36, 0.64, 0.76), vec3(0.88, 0.97, 1.0), light) * light;
+      color = mix(color * 0.85, iceColor * (0.92 + 0.14 * sky), ice);
+    #endif
 
     gl_FragColor = vec4(atThisHour(color) * fade * uStrength, 1.0);
   }
@@ -211,6 +261,13 @@ export function createWaterEffects(
   surface.material.defines = {};
   setQuality(quality);
 
+  const setFrozen = (frozen: boolean) => {
+    if ('FROZEN' in surface.material.defines === frozen) return;
+    if (frozen) surface.material.defines.FROZEN = '';
+    else delete surface.material.defines.FROZEN;
+    surface.material.needsUpdate = true;
+  };
+
   const resize = (camera: THREE.PerspectiveCamera) => {
     uAspect.value = camera.aspect;
   };
@@ -226,6 +283,7 @@ export function createWaterEffects(
     setCamera: resize,
     resize,
     setQuality,
+    setFrozen,
 
     setMood(nextMood) {
       mood = nextMood;

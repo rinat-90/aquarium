@@ -1,6 +1,7 @@
+import type { Meals } from '@aquarium/aquarium-engine/growth';
 import type { FishSpeciesId } from '../config/fishSpecies';
 
-type DrawnFish = {
+type DrawnFish = Meals & {
   id: string;
   type: 'drawn';
   image: string;
@@ -12,7 +13,7 @@ type DrawnFish = {
   artist?: string | null;
 };
 
-type ThreeDFish = {
+type ThreeDFish = Meals & {
   id: string;
   type: '3d';
   /** The native app says 'basic' for the classic fish. */

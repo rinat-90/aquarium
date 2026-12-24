@@ -1,6 +1,7 @@
 import { lazy, Suspense, useState } from 'react';
 import { useNavigate } from 'react-router';
 
+import { FishLife } from '../../components/FishLife/FishLife';
 import { Button } from '../../components/ui/Button';
 import { ConfirmModal } from '../../components/ui/ConfirmModal';
 import { Icon } from '../../components/ui/Icon';
@@ -97,6 +98,7 @@ export function AlbumFishDetails({ fish, aquariums, onDeleted, onClose }: Props)
     >
       <div className="album-details">
         <AlbumPicture fish={fish} />
+        <FishLife fish={fish} />
         {home ? (
           <p>Swimming in {home.name}</p>
         ) : choices.length === 0 ? (

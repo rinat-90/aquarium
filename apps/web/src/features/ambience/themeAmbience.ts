@@ -55,6 +55,16 @@ const WATER: Record<AquariumBackground, { sound: WaterSound; evening: EveningLig
     sound: { humHz: 520, hum: 0.4, bubbles: 26, bubbleHz: 1250, gurgles: 2 },
     evening: { high: '#bb9468', low: '#4c4842', surface: '#ffc27a', glow: 2 },
   },
+  'kelp-forest': {
+    // Leaves rub against each other and air slips off them.
+    sound: { humHz: 380, hum: 0.6, bubbles: 12, bubbleHz: 950, gurgles: 6 },
+    evening: { high: '#c39a6a', low: '#4a4a48', surface: '#ffb866', glow: 2 },
+  },
+  icy: {
+    // The ice shuts out the wind and the waves.
+    sound: { humHz: 210, hum: 0.8, bubbles: 4, bubbleHz: 1400, gurgles: 2 },
+    evening: { high: '#c4a3b4', low: '#565a80', surface: '#ffb9a8', glow: 1.8 },
+  },
 };
 
 function resolve(appearance: AquariumCustomization) {

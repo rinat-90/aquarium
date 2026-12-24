@@ -46,6 +46,7 @@ describe('continue with Google', () => {
     expect(mocks.social).toHaveBeenCalledWith({
       provider: 'google',
       callbackURL: `${origin}/tv/pair/abc`,
+      newUserCallbackURL: `${origin}/tv/pair/abc`,
       errorCallbackURL: `${origin}/signup?redirect=%2Ftv%2Fpair%2Fabc`,
       loginHint: undefined,
     });

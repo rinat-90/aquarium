@@ -60,6 +60,9 @@ model Fish {
   fromGuest     Boolean  @default(false)
   /// Who made it, as typed by the person who added it.
   artist        String?
+  /// Feedings that made it grow, at most one a day. It never goes down.
+  meals         Int      @default(0)
+  lastMealAt    DateTime?
   /// Opens a public page with this one fish. Null: not shared.
   shareCode     String?  @unique
   /// The picture that messengers show next to that link.
@@ -154,6 +157,16 @@ model TvDisplaySession {
   @@index([aquariumId])
   @@index([ownerId])
   @@index([expiresAt])
+}
+
+/// How often something happened on one day. Only totals: nothing about who did it.
+model DailyCount {
+  /// The day in UTC.
+  day   DateTime @db.Date
+  name  String
+  count Int      @default(0)
+
+  @@id([day, name])
 }
 
 enum ContentType {

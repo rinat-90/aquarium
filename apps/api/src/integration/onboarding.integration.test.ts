@@ -2,8 +2,9 @@ import { randomUUID } from 'node:crypto';
 import Fastify from 'fastify';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
-const mocks = vi.hoisted(() => ({ user: vi.fn() }));
+const mocks = vi.hoisted(() => ({ user: vi.fn(), notify: vi.fn() }));
 vi.mock('../lib/get-authenticated-user.js', () => ({ getAuthenticatedUser: mocks.user }));
+vi.mock('../realtime/socket.js', () => ({ notifyAquariumChanged: mocks.notify }));
 
 const databaseUrl = process.env.DATABASE_URL;
 if (!databaseUrl || new URL(databaseUrl).pathname !== '/aquarium_test') {
@@ -68,6 +69,46 @@ describe('onboarding status', () => {
     mocks.user.mockResolvedValue({ id: second.id });
     expect((await app.inject({ method: 'GET', url: '/api/onboarding' })).json()).toEqual({
       onboardingCompleted: false,
+    });
+  });
+
+  describe('starter fish', () => {
+    async function finish({ tanks, fish }: { tanks: number; fish: number }) {
+      const { id: ownerId } = await prisma.user.create({
+        data: { email: `starter-${randomUUID()}@example.test` },
+      });
+      createdUserIds.push(ownerId);
+      const ids: string[] = [];
+      for (let i = 0; i < tanks; i++) {
+        ids.push((await prisma.aquarium.create({ data: { ownerId, isDefault: i === 0 } })).id);
+      }
+      for (let i = 0; i < fish; i++) {
+        await prisma.fish.create({ data: { name: 'Mine', ownerId, aquariumId: ids[0] } });
+      }
+      mocks.user.mockResolvedValue({ id: ownerId });
+      mocks.notify.mockClear();
+      // Two screens can finish at the same moment.
+      await Promise.all(
+        [1, 2].map(() => app.inject({ method: 'POST', url: '/api/onboarding/complete' })),
+      );
+      const names = await prisma.fish.findMany({ where: { ownerId }, select: { name: true } });
+      return { names: names.map(({ name }) => name).sort(), aquariumId: ids[0] };
+    }
+
+    it('join the first fish of a new account, once', async () => {
+      const { names, aquariumId } = await finish({ tanks: 1, fish: 1 });
+      expect(names).toEqual(['Dot', 'Mine', 'Pip']);
+      expect(mocks.notify).toHaveBeenCalledExactlyOnceWith(aquariumId);
+    });
+
+    it('move in when the introduction is skipped', async () => {
+      expect((await finish({ tanks: 1, fish: 0 })).names).toEqual(['Dot', 'Pip']);
+    });
+
+    it('stay away from an account that is in use already', async () => {
+      expect((await finish({ tanks: 1, fish: 2 })).names).toEqual(['Mine', 'Mine']);
+      expect((await finish({ tanks: 2, fish: 1 })).names).toEqual(['Mine']);
+      expect(mocks.notify).not.toHaveBeenCalled();
     });
   });
 });

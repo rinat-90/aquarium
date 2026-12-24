@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { authClient } from '../../lib/auth-client';
+import { newAccountAddress } from '../../lib/visit-counts';
 import { Button } from '../ui/Button';
 
 type GoogleButtonProps = {
@@ -49,11 +50,13 @@ export function GoogleButton({ returnTo, errorPath, email, onError }: GoogleButt
   async function signIn() {
     setLeaving(true);
     onError('');
+    const returnUrl = `${window.location.origin}${returnTo}`;
     try {
       // On success the browser leaves for Google.
       const { error } = await authClient.signIn.social({
         provider: 'google',
-        callbackURL: `${window.location.origin}${returnTo}`,
+        callbackURL: returnUrl,
+        newUserCallbackURL: newAccountAddress(returnUrl),
         errorCallbackURL: `${window.location.origin}${errorPath}`,
         loginHint: email,
       });
