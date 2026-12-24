@@ -2,7 +2,16 @@ import type { Fish, Food, Vector3 } from '@aquarium/types';
 import { fishCharacter, hashString, seededRandom, type FishCharacter } from './character';
 
 export type FishSpecies =
-  'basic' | 'angelfish' | 'guppy' | 'finny' | 'turtle' | 'jellyfish' | 'seahorse';
+  | 'basic'
+  | 'angelfish'
+  | 'guppy'
+  | 'betta'
+  | 'goldfish'
+  | 'neon-tetras'
+  | 'finny'
+  | 'turtle'
+  | 'jellyfish'
+  | 'seahorse';
 
 /** The engine's own word for a kind; it moves the kinds it does not know alike. */
 export function toEngineSpecies(kind: string): FishSpecies {
@@ -76,6 +85,36 @@ const SPECIES_TRAITS: Record<FishSpecies, SpeciesTraits> = {
     foodExcitement: [1.5, 0.3],
     pause: { first: 5, between: 5, length: [0.7, 1.2] },
     dash: 1,
+  },
+  // Glides slowly and often stops to spread its fins.
+  betta: {
+    cruiseSpeed: [0.56, 0.18],
+    turnResponsiveness: [0.6, 0.2],
+    verticalRange: [0.7, 0.4],
+    depthRange: [0.5, 0.35],
+    foodExcitement: [1.35, 0.3],
+    pause: { first: 5, between: 6, length: [2.5, 3] },
+    dash: 0.9,
+  },
+  // Round and unhurried, but always hungry.
+  goldfish: {
+    cruiseSpeed: [0.66, 0.2],
+    turnResponsiveness: [0.62, 0.2],
+    verticalRange: [0.85, 0.45],
+    depthRange: [0.7, 0.4],
+    foodExcitement: [1.45, 0.3],
+    pause: { first: 7, between: 8, length: [1.5, 2.5] },
+    dash: 0.8,
+  },
+  // Always on the move, together.
+  'neon-tetras': {
+    cruiseSpeed: [0.95, 0.25],
+    turnResponsiveness: [0.95, 0.3],
+    verticalRange: [0.5, 0.3],
+    depthRange: [0.8, 0.35],
+    foodExcitement: [1.4, 0.3],
+    pause: { first: 7, between: 8, length: [0.8, 1.4] },
+    dash: 1.1,
   },
   // Long, calm lines with wide turns.
   turtle: {

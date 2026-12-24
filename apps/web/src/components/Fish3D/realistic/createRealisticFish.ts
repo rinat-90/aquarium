@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { Fish3DModel } from '../fish3DModel';
+import type { Fish3DModel, SwimPose } from '../fish3DModel';
 import { createBodyPaint } from './bodyPaint';
 import { buildBody, buildEyes, buildFins, type BodyShape, type FinShape } from './fishGeometry';
 import {
@@ -44,7 +44,7 @@ function getSharedParts(kind: FishKind): SharedParts {
   if (!parts) {
     parts = {
       body: buildBody(kind.body),
-      fins: buildFins(kind.fins),
+      fins: buildFins(kind.fins, kind.body.detail),
       eyes: buildEyes(kind.body, kind.eye.place, kind.eye.height, kind.eye.radius),
       skin: drawSkin(kind.skin),
       fin: drawFin(kind.finRays, kind.finSpots ?? 0, kind.finClear),
@@ -54,9 +54,9 @@ function getSharedParts(kind: FishKind): SharedParts {
   return parts;
 }
 
-export function createRealisticFish(kind: FishKind): Fish3DModel {
+/** The shapes of a kind, and what one fish has of its own: colors, paint and movement. */
+export function createFishParts(kind: FishKind) {
   const parts = getSharedParts(kind);
-  const group = new THREE.Group();
 
   const paint = createBodyPaint(kind.body.paintLayout === 'sphere' ? 'around' : 'rings');
 
@@ -84,29 +84,24 @@ export function createRealisticFish(kind: FishKind): Fish3DModel {
   finMaterial.color = finColor;
   const eyeMaterial = createEyeMaterial(swim, new THREE.Color(kind.eye.iris));
 
-  const body = new THREE.Mesh(parts.body, skinMaterial);
-  body.name = 'fish-paintable-body';
-  const fins = new THREE.Mesh(parts.fins, finMaterial);
-  fins.name = 'fish-fins';
-  const eyes = new THREE.Mesh(parts.eyes, eyeMaterial);
-  eyes.name = 'fish-eyes';
-  group.add(body, eyes, fins);
-
-  // Slight angle in the creator preview.
-  group.rotation.y = -0.18;
-
   const glance = createGlance(swim.uGaze.value);
 
   return {
-    group,
-    body,
-    ...paint.model,
-    swim: ({ phase, effort, curl, finPhase }) => {
-      swim.uSwim.value.set(phase, effort, curl, finPhase);
-      glance(finPhase);
+    shapes: { body: parts.body, fins: parts.fins, eyes: parts.eyes },
+    materials: { skin: skinMaterial, fin: finMaterial, eye: eyeMaterial },
+    model: {
+      ...paint.model,
+      swim: ({ phase, effort, curl, finPhase }: SwimPose) => {
+        swim.uSwim.value.set(phase, effort, curl, finPhase);
+        glance(finPhase);
+      },
+      setBodyColor: (color: string) => {
+        bodyColor.set(color);
+      },
+      setFinColor: (color: string) => {
+        finColor.set(color);
+      },
     },
-    setBodyColor: (color) => bodyColor.set(color),
-    setFinColor: (color) => finColor.set(color),
     dispose: () => {
       paint.dispose();
       skinMaterial.dispose();
@@ -114,4 +109,21 @@ export function createRealisticFish(kind: FishKind): Fish3DModel {
       eyeMaterial.dispose();
     },
   };
+}
+
+export function createRealisticFish(kind: FishKind): Fish3DModel {
+  const { shapes, materials, model, dispose } = createFishParts(kind);
+  const group = new THREE.Group();
+  const body = new THREE.Mesh(shapes.body, materials.skin);
+  body.name = 'fish-paintable-body';
+  const fins = new THREE.Mesh(shapes.fins, materials.fin);
+  fins.name = 'fish-fins';
+  const eyes = new THREE.Mesh(shapes.eyes, materials.eye);
+  eyes.name = 'fish-eyes';
+  group.add(body, eyes, fins);
+
+  // Slight angle in the creator preview.
+  group.rotation.y = -0.18;
+
+  return { group, body, ...model, dispose };
 }

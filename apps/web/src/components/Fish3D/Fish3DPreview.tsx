@@ -132,6 +132,10 @@ export function Fish3DPreview({
    */
   useEffect(() => {
     modeRef.current = mode;
+    if (fishRef.current?.showCloseUp) {
+      fishRef.current.showCloseUp(mode === 'paint');
+      fitCameraRef.current?.();
+    }
   }, [mode]);
 
   useEffect(() => {

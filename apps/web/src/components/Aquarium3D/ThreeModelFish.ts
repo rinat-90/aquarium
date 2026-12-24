@@ -27,6 +27,8 @@ type Movement = {
   lean?: number;
   /** Has no front, so it leans to where it drifts instead of turning. */
   drifts?: boolean;
+  /** Several fish that each turn on their own, instead of one that turns as a whole. */
+  school?: boolean;
   /** How much larger than a fish of the same size it is. */
   scale?: number;
 };
@@ -37,6 +39,16 @@ const MOVEMENT: Record<FishSpeciesId, Movement> = {
   guppy: { strokeRate: 2.3, finRate: 1.6, turnRate: 0.95, towardsViewer: 0.08 },
   clownfish: { strokeRate: 2, finRate: 1.9, turnRate: 0.9, towardsViewer: 0.1 },
   'blue-tang': { strokeRate: 1.5, finRate: 1.7, turnRate: 0.85, towardsViewer: 0.08 },
+  betta: { strokeRate: 1.05, finRate: 1.3, turnRate: 0.7, towardsViewer: 0.1 },
+  goldfish: { strokeRate: 1.45, finRate: 1.3, turnRate: 0.65, towardsViewer: 0.16 },
+  'neon-tetras': {
+    strokeRate: 2.7,
+    finRate: 1.8,
+    turnRate: 1.2,
+    towardsViewer: 0.08,
+    school: true,
+    scale: 1.3,
+  },
   turtle: {
     strokeRate: 0.62,
     finRate: 0.8,
@@ -71,6 +83,7 @@ export function createThreeModelFish(
     towardsViewer,
     lean = 0,
     drifts = false,
+    school = false,
     scale = 1,
   } = MOVEMENT[species];
 
@@ -154,10 +167,19 @@ export function createThreeModelFish(
     );
     depthTurn += (wantedDepthTurn - depthTurn) * ease(0.9);
     // Turning by way of PI/2 shows the tail; cos() swaps the side with the heading.
-    model.group.rotation.y = yaw - Math.cos(yaw) * (depthTurn + towardsViewer);
+    const heading = yaw - Math.cos(yaw) * (depthTurn + towardsViewer);
 
     const turning = delta > 0 ? step / delta / turnRate : 0;
     curl += (turning * TURN_CURL - curl) * ease(2.2);
+    if (school) {
+      // Their places stay; only the fish turn.
+      const pitch = model.group.rotation.z;
+      model.group.rotation.set(0, 0, 0);
+      model.swim({ phase: strokePhase, effort, curl, finPhase, heading, pitch });
+      return;
+    }
+
+    model.group.rotation.y = heading;
     // Lean into the turn.
     model.group.rotation.x = lean - curl * 0.14;
 

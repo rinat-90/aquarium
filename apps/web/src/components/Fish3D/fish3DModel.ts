@@ -9,6 +9,9 @@ export type SwimPose = {
   curl: number;
   /** Phase of the paddling side fins, in radians. */
   finPhase: number;
+  /** Where a school swims, 0 to the right and PI to the left, and how far its noses point up. */
+  heading?: number;
+  pitch?: number;
 };
 
 export type Fish3DModel = {
@@ -25,5 +28,7 @@ export type Fish3DModel = {
   setFinColor: (color: string) => void;
   /** Resolves when the fish shows the image, or when it could not be loaded. */
   setPaintImage: (image?: string) => Promise<void>;
+  /** Shows one fish of a school alone and large, to paint on. */
+  showCloseUp?: (closeUp: boolean) => void;
   dispose: () => void;
 };
