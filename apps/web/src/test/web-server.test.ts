@@ -162,4 +162,59 @@ describe('production web server', () => {
     expect((await response.json()).error).toContain('not answering');
     alone.close();
   });
+
+  describe('at the old address', () => {
+    const moved = { fromHost: 'old.example.com', to: 'https://new.example.com' };
+    let old: Server;
+
+    /** fetch() does not let a test choose the Host header. */
+    async function open(path: string, headers: Record<string, string> = html, method = 'GET') {
+      const sent = request(base(old) + path, {
+        method,
+        headers: { host: 'old.example.com', ...headers },
+      }).end();
+      const [response] = await once(sent, 'response');
+      response.resume();
+      return { status: response.statusCode, location: response.headers.location };
+    }
+
+    beforeAll(async () => {
+      old = createWebServer({ dist, apiTarget: base(api), moved });
+      await listen(old);
+    });
+    afterAll(() => old.close());
+
+    it('sends every page to the same page at the new address', async () => {
+      for (const path of [
+        '/',
+        '/tv',
+        '/tv/pair/abc_-1',
+        '/aquariums/abc?tab=fish',
+        '/reset-password?token=a%2Fb',
+        '/api/auth/verify-email?token=1&callbackURL=%2Faquariums',
+        '//evil.example',
+      ]) {
+        expect(await open(path)).toEqual({ status: 302, location: moved.to + path });
+      }
+      expect((await open('/', { ...html, host: 'OLD.example.com' }, 'HEAD')).status).toBe(302);
+      // A messenger that makes a preview of a shared fish.
+      expect((await open(`/f/${CODE}`, { accept: '*/*' })).status).toBe(302);
+    });
+
+    it('keeps working for tabs, TVs and the iPhone app that are still open', async () => {
+      const any = { accept: '*/*' };
+      for (const path of ['/api/x', '/aquariums', '/fish/1/texture', '/assets/app-abc.js', '/']) {
+        expect(await open(path, any)).toEqual({ status: 200, location: undefined });
+      }
+      expect((await open('/api/x', html, 'POST')).status).toBe(200);
+      expect((await open('/native-preview')).status).toBe(200);
+      expect((await open('/native/draw-fish?remainingCapacity=3')).status).toBe(200);
+    });
+
+    it('leaves other addresses alone, such as the new one and health checks', async () => {
+      for (const host of ['new.example.com', 'healthcheck.railway.app']) {
+        expect((await open('/', { ...html, host })).status).toBe(200);
+      }
+    });
+  });
 });
