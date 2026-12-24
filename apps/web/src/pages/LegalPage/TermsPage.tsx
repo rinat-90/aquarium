@@ -4,7 +4,7 @@ import { ContactLink, LegalPage } from './LegalPage';
 // A draft until a lawyer has read it.
 export function TermsPage() {
   return (
-    <LegalPage title="Terms" updated="December 23, 2026">
+    <LegalPage title="Terms" updated="December 24, 2026">
       <p>These are the rules for using Drawarium. By using it, you agree to them.</p>
 
       <h2>Your account</h2>
@@ -17,8 +17,8 @@ export function TermsPage() {
       <h2>Your drawings are yours</h2>
       <p>
         You keep all rights to what you and your family draw. You allow us to store the drawings and
-        show them where you ask us to: in your aquarium, on your TVs and to the guests you let in.
-        We don&apos;t use them for anything else.
+        show them where you ask us to: in your aquarium, on your TVs, to the guests you let in and
+        to people with a link you create. We don&apos;t use them for anything else.
       </p>
 
       <h2>Be kind</h2>

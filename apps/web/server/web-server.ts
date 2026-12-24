@@ -1,6 +1,7 @@
 import { createServer, ServerResponse, type IncomingMessage } from 'node:http';
 import { createProxyServer } from 'http-proxy-3';
 import sirv from 'sirv';
+import { createSharedFishPage, sharedFishCode } from './shared-fish-page.ts';
 
 export type WebServerOptions = {
   /** Folder with the production build. */
@@ -23,7 +24,7 @@ export function cacheControlFor(path: string): string {
   // Built files carry a content hash in their name, so they never change.
   if (path.startsWith('/assets/')) return 'public, max-age=31536000, immutable';
   // Other pictures keep their name when they change.
-  if (/\.(webp|png|svg)$/.test(path)) {
+  if (/\.(webp|png|jpg|svg)$/.test(path)) {
     return 'public, max-age=3600, stale-while-revalidate=604800';
   }
   return 'no-cache';
@@ -68,12 +69,20 @@ export function createWebServer({ dist, apiTarget, proxySecret }: WebServerOptio
     req.headers['x-proxy-secret'] = proxySecret;
   }
 
+  const sharedFishPage = createSharedFishPage({ dist, apiTarget });
+
   const server = createServer((req, res) => {
     if (isApiRequest(req.url ?? '/', req.headers.accept)) {
       addVisitorAddress(req);
       proxy.web(req, res);
     } else if (req.method === 'GET' || req.method === 'HEAD') {
-      files(req, res);
+      const code = sharedFishCode(req.url ?? '/');
+      if (code) {
+        addVisitorAddress(req);
+        void sharedFishPage(code, req, res);
+      } else {
+        files(req, res);
+      }
     } else {
       res.writeHead(405, { Allow: 'GET, HEAD' }).end();
     }

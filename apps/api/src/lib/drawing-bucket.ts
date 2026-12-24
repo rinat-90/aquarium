@@ -44,7 +44,7 @@ export function createDrawingBucket(env: NodeJS.ProcessEnv = process.env): Drawi
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       ...(data && {
         body: new Uint8Array(data),
-        headers: { 'Content-Type': 'image/png' },
+        headers: { 'Content-Type': key.endsWith('.jpg') ? 'image/jpeg' : 'image/png' },
       }),
     });
 

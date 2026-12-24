@@ -305,7 +305,7 @@ export async function fishRoutes(app: FastifyInstance) {
 
       const fish = await prisma.fish.findFirst({
         where: mine,
-        select: { aquariumId: true, paintKey: true },
+        select: { aquariumId: true, paintKey: true, sharePictureKey: true },
       });
 
       if (!fish || (await prisma.fish.deleteMany({ where: mine })).count === 0) {
@@ -314,7 +314,7 @@ export async function fishRoutes(app: FastifyInstance) {
         });
       }
 
-      await removeTextures([fish.paintKey], request.log);
+      await removeTextures([fish.paintKey, fish.sharePictureKey], request.log);
 
       if (fish.aquariumId) {
         notifyAquariumChanged(fish.aquariumId);

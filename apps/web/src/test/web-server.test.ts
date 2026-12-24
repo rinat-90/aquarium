@@ -9,6 +9,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { compressBuild } from '../../server/compress-build';
 import { createWebServer, isApiRequest } from '../../server/web-server';
 
+const CODE = 'abcd_efgh-ijkl12';
+
 let dist: string;
 let api: Server;
 let web: Server;
@@ -20,13 +22,21 @@ const html = { accept: 'text/html,*/*' };
 beforeAll(async () => {
   dist = mkdtempSync(join(tmpdir(), 'web-'));
   mkdirSync(join(dist, 'assets'));
-  writeFileSync(join(dist, 'index.html'), '<title>Drawarium</title>');
+  writeFileSync(
+    join(dist, 'index.html'),
+    '<head><!-- link preview --><title>Drawarium</title><!-- /link preview --></head>Drawarium',
+  );
   writeFileSync(join(dist, 'assets/app-abc.js'), 'app()');
   writeFileSync(join(dist, 'sw.js'), 'worker()');
   writeFileSync(join(dist, 'assets/big-abc.js'), 'app();'.repeat(1000));
   await compressBuild(dist);
   api = createServer((req, res) => {
     seen = { url: req.url, headers: req.headers };
+    if (req.url === `/api/shared/${CODE}`) {
+      res.end(JSON.stringify({ name: '"><script>Bob $&', species: 'drawn' }));
+      return;
+    }
+    if (req.url?.startsWith('/api/shared/')) res.statusCode = 404;
     res.end('from api');
   });
   api.on('upgrade', (req, socket) => {
@@ -95,6 +105,34 @@ describe('production web server', () => {
     });
     expect(seen.headers['x-client-ip']).toBe('203.0.113.7');
     expect(seen.headers['x-proxy-secret']).toBe('secret');
+  });
+
+  it('puts the name and picture of a shared fish into its page', async () => {
+    const response = await fetch(`${base(web)}/f/${CODE}?from=chat`, {
+      headers: { 'x-forwarded-proto': 'https', 'x-real-ip': '203.0.113.7' },
+    });
+    const page = await response.text();
+    const host = new URL(base(web)).host;
+    expect(page).toContain(
+      `<meta property="og:image" content="https://${host}/api/shared/${CODE}/picture.jpg" />`,
+    );
+    expect(page).toContain('<title>Meet &#34;&#62;&#60;script&#62;Bob $&#38;</title>');
+    expect(page).not.toContain('<script>');
+    expect(page).not.toContain('<title>Drawarium</title>');
+    expect(response.headers.get('x-robots-tag')).toBe('noindex');
+    expect(seen.headers['x-client-ip']).toBe('203.0.113.7');
+  });
+
+  it('still opens the app when a shared fish is gone or the API is down', async () => {
+    const gone = await fetch(`${base(web)}/f/abcdefghijklmnop`);
+    expect(gone.status).toBe(200);
+    expect(await gone.text()).toContain('<title>Drawarium</title>');
+
+    const alone = createWebServer({ dist, apiTarget: 'http://127.0.0.1:1' });
+    await listen(alone);
+    const response = await fetch(`${base(alone)}/f/${CODE}`);
+    expect(await response.text()).toContain('<title>Drawarium</title>');
+    alone.close();
   });
 
   it('forwards live connections', async () => {

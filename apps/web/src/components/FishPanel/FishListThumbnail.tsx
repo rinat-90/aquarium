@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
-import * as THREE from 'three';
 
 import type { FishSpeciesId } from '../../config/fishSpecies';
-import { createFishModel } from '../Fish3D/createFishModel';
+import { renderFishPicture } from '../Fish3D/renderFishPicture';
 import { Skeleton } from '../ui/Skeleton';
 
 type Props = {
@@ -13,60 +12,9 @@ type Props = {
   size?: number;
 };
 
-// One shared WebGL context for every list thumbnail, rather than a
-// renderer + animation loop per fish. Results are static and cached.
+// Results are static and cached.
 const cache = new Map<string, string>();
-let renderer: THREE.WebGLRenderer | null = null;
 const THUMBNAIL_SIZE = 160;
-
-function renderThumbnail({ species, bodyColor, finColor, paintImage, size }: Props): string {
-  if (!renderer) {
-    renderer = new THREE.WebGLRenderer({
-      alpha: true,
-      antialias: true,
-      preserveDrawingBuffer: true,
-    });
-    renderer.setPixelRatio(1);
-    renderer.setSize(THUMBNAIL_SIZE, THUMBNAIL_SIZE, false);
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.1;
-  }
-
-  const { fish: model } = createFishModel(species, bodyColor, finColor, paintImage);
-
-  try {
-    model.group.scale.setScalar(size ?? 1);
-
-    const scene = new THREE.Scene();
-    scene.add(new THREE.HemisphereLight(0xffffff, 0x5d8ca3, 2.2));
-    const key = new THREE.DirectionalLight(0xffffff, 3);
-    key.position.set(4, 6, 6);
-    scene.add(key);
-    const fill = new THREE.DirectionalLight(0x9ee7ff, 1.5);
-    fill.position.set(-4, 1, 4);
-    scene.add(fill);
-    scene.add(model.group);
-
-    const bounds = new THREE.Box3().setFromObject(model.group);
-    const sphere = bounds.getBoundingSphere(new THREE.Sphere());
-    const radius = Math.max(0.1, sphere.radius) * (species === 'guppy' ? 1.22 : 1.32);
-    const camera = new THREE.OrthographicCamera(-radius, radius, radius, -radius, 0.1, 200);
-    camera.position.set(
-      sphere.center.x,
-      sphere.center.y,
-      sphere.center.z + Math.max(12, sphere.radius * 5),
-    );
-    camera.lookAt(sphere.center);
-    camera.updateProjectionMatrix();
-
-    renderer.clear();
-    renderer.render(scene, camera);
-    return renderer.domElement.toDataURL('image/png');
-  } finally {
-    model.dispose();
-  }
-}
 
 export function FishListThumbnail(props: Props) {
   const { species, bodyColor, finColor, paintImage, size } = props;
@@ -84,13 +32,14 @@ export function FishListThumbnail(props: Props) {
     let cancelled = false;
     const frame = requestAnimationFrame(() => {
       if (cancelled) return;
-      try {
-        const result = renderThumbnail({ species, bodyColor, finColor, paintImage, size });
-        cache.set(cacheKey, result);
-        setImage(result);
-      } catch (error) {
-        console.warn('Unable to render fish list thumbnail', error);
-      }
+      renderFishPicture({ species, bodyColor, finColor, paintImage, size }, THUMBNAIL_SIZE).then(
+        (canvas) => {
+          const result = canvas.toDataURL('image/png');
+          cache.set(cacheKey, result);
+          if (!cancelled) setImage(result);
+        },
+        (error: unknown) => console.warn('Unable to render fish list thumbnail', error),
+      );
     });
     return () => {
       cancelled = true;

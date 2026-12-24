@@ -1,0 +1,10 @@
+/* The name of a fish can be long, and the fish itself matters more. */
+.shared-fish h1 {
+  font-size: clamp(40px, min(6.4vw, 11svh), 88px);
+}
+/* On a phone the fish is under the words, so they stay short of the middle. */
+@media (max-width: 700px) {
+  .shared-fish .landing-hero__words {
+    padding-top: 20px;
+  }
+}

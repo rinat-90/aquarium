@@ -19,6 +19,8 @@ export type ApiFish = {
   fromGuest: boolean;
   /** Who made it. Null when nobody said. */
   artist: string | null;
+  /** Opens the public page of this fish. Null while it is not shared. */
+  shareCode: string | null;
   ownerId: string;
   /** Null for a fish that is only in the album. */
   aquariumId: string | null;

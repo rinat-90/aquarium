@@ -1,3 +1,4 @@
+import { loadPaint } from './loadPaint';
 import * as THREE from 'three';
 import type { Fish3DModel } from './fish3DModel';
 
@@ -363,20 +364,17 @@ export function createFinny3DModel(bodyColor = '#ff941b'): FinnyModel {
 
   let disposed = false;
   let imageVersion = 0;
-  const setPaintImage = (image?: string) => {
+  const setPaintImage = async (image?: string) => {
     const version = ++imageVersion;
     paintLayer.visible = false;
     paintContext.clearRect(0, 0, 1024, 512);
     paintTexture.needsUpdate = true;
     if (!image) return;
-    const source = new Image();
-    source.onload = () => {
-      if (disposed || version !== imageVersion) return;
-      paintContext.drawImage(source, 0, 0, 1024, 512);
-      paintTexture.needsUpdate = true;
-      paintLayer.visible = true;
-    };
-    source.src = image;
+    const source = await loadPaint(image);
+    if (!source || disposed || version !== imageVersion) return;
+    paintContext.drawImage(source, 0, 0, 1024, 512);
+    paintTexture.needsUpdate = true;
+    paintLayer.visible = true;
   };
   const model: FinnyModel = {
     group,

@@ -84,6 +84,12 @@ type ThreeAquariumViewProps = {
   /** Set for a small live picture of the aquarium, which must cost little. */
   preview?: AquariumPreview;
 
+  /** Set to film the aquarium: one pixel for each CSS pixel, in a steady quality. */
+  recording?: {
+    /** A frame is drawn. The canvas holds it only during this call. */
+    onFrame: (canvas: HTMLCanvasElement) => void;
+  };
+
   decorationEditing?: boolean;
   onDecorationMove?: (id: string, normalizedX: number) => void;
   selectedDecorationId?: string | null;
@@ -188,6 +194,7 @@ export function ThreeAquariumView({
   showDebugStats = import.meta.env.DEV,
   embedded = false,
   preview,
+  recording,
   decorationEditing = false,
   onDecorationMove,
   selectedDecorationId = null,
@@ -267,6 +274,9 @@ export function ThreeAquariumView({
   const isPreview = preview !== undefined;
   const previewRef = useRef(preview);
   previewRef.current = preview;
+  const isRecording = recording !== undefined;
+  const recordingRef = useRef(recording);
+  recordingRef.current = recording;
   const drawLastFrameRef = useRef<(() => void) | null>(null);
   // A layout cleanup runs before the browser paints the page without this view.
   useLayoutEffect(() => () => drawLastFrameRef.current?.(), []);
@@ -589,6 +599,7 @@ export function ThreeAquariumView({
         )
       : createGraphicsQualityController(readGraphicsLevel());
     const pixelRatioFor = (level: number) => {
+      if (isRecording) return 1;
       const screenRatio = window.devicePixelRatio || 1;
       const { maxPixelRatio } = GRAPHICS_LEVELS[level];
       if (!isPreview) return Math.min(screenRatio, maxPixelRatio);
@@ -1089,7 +1100,7 @@ export function ThreeAquariumView({
       const elapsed = clock.elapsedTime;
 
       // Use the real frame interval for performance measurements.
-      const level = graphicsQuality.update(rawDeltaTime);
+      const level = isRecording ? currentLevel : graphicsQuality.update(rawDeltaTime);
 
       if (fpsOverlay && rawDeltaTime > 0 && rawDeltaTime <= 0.25) {
         fpsFrames += 1;
@@ -1298,6 +1309,7 @@ export function ThreeAquariumView({
       sandCaustics.setShadows(sandShadows);
 
       renderer.render(scene, camera);
+      recordingRef.current?.onFrame(renderer.domElement);
 
       if (
         !previewReady &&
@@ -1427,7 +1439,7 @@ export function ThreeAquariumView({
       fpsOverlay?.remove();
       renderer.domElement.remove();
     };
-  }, [interactive, showDebugStats, isPreview]);
+  }, [interactive, showDebugStats, isPreview, isRecording]);
 
   const selectedDecoration = (appearance?.decorationInstances ?? []).find(
     (item) => item.id === selectedDecorationId,

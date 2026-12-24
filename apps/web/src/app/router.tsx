@@ -38,6 +38,11 @@ const TvPairPage = lazy(() =>
 const GuestPage = lazy(() =>
   import('../pages/GuestPage/GuestPage').then((module) => ({ default: module.GuestPage })),
 );
+const SharedFishPage = lazy(() =>
+  import('../pages/SharedFishPage/SharedFishPage').then((module) => ({
+    default: module.SharedFishPage,
+  })),
+);
 const AlbumPage = lazy(loadAlbumPage);
 const CreateFishPage = lazy(loadCreateFishPage);
 const ScanFishPage = lazy(() =>
@@ -146,6 +151,9 @@ const routes: RouteObject[] = [
 
   // Guests scan the code on the TV. They have no account.
   { path: '/join/:code', element: lazyPage(<GuestPage />) },
+
+  // One fish that its owner shares. The web server adds the picture for messengers.
+  { path: '/f/:code', element: lazyPage(<SharedFishPage />) },
 
   // Authenticated application routes.
   {

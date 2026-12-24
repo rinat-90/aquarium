@@ -16,10 +16,24 @@
         background: #0c222c;
       }
     </style>
+    <!-- link preview: the web server puts another one here for a shared fish -->
+    <title>Drawarium: draw a fish, watch it swim</title>
     <meta
       name="description"
       content="Draw a fish on paper or on screen and watch it swim in a living aquarium on your TV."
     />
+    <meta property="og:site_name" content="Drawarium" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Draw a fish. Watch it swim." />
+    <meta
+      property="og:description"
+      content="A living aquarium for your TV, filled with the fish your family draws."
+    />
+    <meta property="og:image" content="https://drawarium.app/link-preview.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <!-- /link preview -->
     <script>
       // The picture a visitor sees first. Signed-in people go on to their own aquariums.
       try {
@@ -34,7 +48,6 @@
         // It loads a moment later.
       }
     </script>
-    <title>Drawarium: draw a fish, watch it swim</title>
     <script>
       // An old TV browser can fail before the app starts, so this is plain old JavaScript.
       // The app's own reports take over in src/lib/report-error.ts.

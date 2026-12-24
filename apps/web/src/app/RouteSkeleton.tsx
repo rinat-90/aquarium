@@ -39,6 +39,7 @@ function fullScreenSkeleton(path: string): ReactNode {
   }
   if (path.startsWith('/tv/pair/')) return <TvPairSkeleton />;
   if (path.startsWith('/join/')) return <SceneSkeleton over="guest" />;
+  if (path.startsWith('/f/')) return <SceneSkeleton />;
   if (path === '/native-preview' || path === '/tv' || path.startsWith('/tv/')) {
     return <SceneSkeleton />;
   }

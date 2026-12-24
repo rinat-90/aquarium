@@ -1,0 +1,55 @@
+.share-fish {
+  display: grid;
+  gap: 14px;
+}
+.share-fish p {
+  margin: 0;
+}
+.share-fish__picture,
+.share-fish__video,
+.share-fish__film > canvas {
+  display: block;
+  border-radius: 14px;
+}
+.share-fish__picture {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1200 / 630;
+}
+.share-fish__video,
+.share-fish__film > canvas {
+  max-width: 100%;
+  height: min(46dvh, 450px);
+  margin: 0 auto;
+  aspect-ratio: 4 / 5;
+}
+.share-fish__film {
+  position: relative;
+  overflow: hidden;
+}
+.share-fish__film p {
+  margin-top: 12px;
+  text-align: center;
+}
+/* The aquarium being filmed, in the size of the video. Only the film is shown. */
+.share-fish__stage {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.share-fish__files,
+.share-fish__link {
+  display: flex;
+  gap: 10px;
+}
+.share-fish__files > *,
+.share-fish__link > * {
+  flex: 1;
+}
+.share-fish__who {
+  color: var(--muted);
+  font-size: 15px;
+  text-wrap: pretty;
+}

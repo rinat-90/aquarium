@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router';
 
@@ -9,11 +9,14 @@ import { Fish3DPreview } from '../Fish3D/Fish3DPreview';
 import { Button } from '../ui/Button';
 import { Icon } from '../ui/Icon';
 import { Select } from '../ui/Select';
+import { loadShareFishDialog } from '../ShareFish/load-share-fish-dialog';
 import { FishListThumbnail } from './FishListThumbnail';
 
 import { fishCredit } from '../../lib/fish-credit';
 import { FISH_NAME_MAX_LENGTH } from '../../lib/fish-name';
 import './FishPanel.css';
+
+const ShareFishDialog = lazy(loadShareFishDialog);
 
 type FishPanelProps = {
   open: boolean;
@@ -123,6 +126,7 @@ function FishDetails({
   onMoveToAlbum,
 }: FishDetailsProps) {
   const [destinationId, setDestinationId] = useState('');
+  const [sharing, setSharing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -239,6 +243,10 @@ function FishDetails({
       )}
 
       <section className="fish-panel__section">
+        <Button variant="secondary" disabled={busy} onClick={() => setSharing(true)}>
+          <Icon name="share" size={18} />
+          Share
+        </Button>
         <Button variant="secondary" disabled={busy} onClick={() => void handleMoveToAlbum()}>
           <Icon name="album" size={18} />
           Move to album
@@ -249,6 +257,12 @@ function FishDetails({
         <p className="ui-error" role="alert">
           {error}
         </p>
+      )}
+
+      {sharing && (
+        <Suspense fallback={null}>
+          <ShareFishDialog fishId={fish.id} name={fish.name} onClose={() => setSharing(false)} />
+        </Suspense>
       )}
     </div>
   );

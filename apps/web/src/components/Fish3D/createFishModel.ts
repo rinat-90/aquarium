@@ -20,6 +20,8 @@ export type CreatedFishModel = {
   fish: Fish3DModel;
   /** Only Finny blinks, bobs and reacts to a tap. */
   finny: ReturnType<typeof createFinnyAnimationController> | null;
+  /** The paint is on the fish. A still picture has to wait for it. */
+  painted: Promise<void>;
 };
 
 export function createFishModel(
@@ -39,6 +41,6 @@ export function createFishModel(
   }
   fish.setBodyColor(bodyColor);
   fish.setFinColor(finColor);
-  if (paintImage) fish.setPaintImage(paintImage);
-  return { fish, finny };
+  const painted = paintImage ? fish.setPaintImage(paintImage) : Promise.resolve();
+  return { fish, finny, painted };
 }

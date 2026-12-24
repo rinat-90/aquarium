@@ -4,7 +4,7 @@ import { ContactLink, LegalPage } from './LegalPage';
 // so change this page together with what is stored, sent or shown to others.
 export function PrivacyPage() {
   return (
-    <LegalPage title="Privacy" updated="December 23, 2026">
+    <LegalPage title="Privacy" updated="December 24, 2026">
       <p>
         Drawarium is a family aquarium, and many of the fish in it are drawn by children. We keep
         only what the aquarium needs to work. There are no ads and no visitor tracking, and we do
@@ -55,6 +55,15 @@ export function PrivacyPage() {
         and, if they fill it in, who drew it. All of it is part of your aquarium and your album, and
         you can delete it like any other fish. Other guests don&apos;t see who drew a fish on their
         phones, but the TV shows it to everyone in the room.
+      </p>
+
+      <h2>Sharing a fish</h2>
+      <p>
+        A fish is private until you create a link for it. Then anyone with the link can see that
+        fish, its name and a picture of it. They don&apos;t see who drew it, your name or your
+        aquarium, and we ask search engines not to list the page. You can stop sharing at any time,
+        and the link stops working. A messenger or a person you sent it to may keep the picture.
+        Videos are made on your own device and are not sent to us.
       </p>
 
       <h2>Children</h2>
