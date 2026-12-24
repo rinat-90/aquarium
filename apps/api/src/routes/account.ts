@@ -1,10 +1,9 @@
-import type { FastifyInstance, FastifyRequest } from 'fastify';
+import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
-import { isAPIError } from 'better-auth/api';
 import { z } from 'zod';
 
-import { prisma } from '@aquarium/database';
 import { auth } from '../lib/auth.js';
+import { authHeaders, hasPassword, isRightPassword } from '../lib/confirm-identity.js';
 import { googleProvider } from '../lib/google-sign-in.js';
 import { passwordLimit } from '../lib/rate-limit.js';
 import { deleteAccount } from '../services/account.service.js';
@@ -14,19 +13,6 @@ const RECENT_SIGN_IN_MS = 15 * 60 * 1000;
 
 const deletionSchema = z.object({ password: z.string().max(128).optional() });
 
-const authHeaders = (request: FastifyRequest) =>
-  new Headers({ cookie: request.headers.cookie ?? '' });
-
-async function isRightPassword(headers: Headers, password: string) {
-  try {
-    await auth.api.verifyPassword({ body: { password }, headers });
-    return true;
-  } catch (error) {
-    if (isAPIError(error) && error.statusCode === 400) return false;
-    throw error;
-  }
-}
-
 export async function accountRoutes(app: FastifyInstance) {
   const api = app.withTypeProvider<ZodTypeProvider>();
 
@@ -34,14 +20,12 @@ export async function accountRoutes(app: FastifyInstance) {
   async function deletionCheck(headers: Headers) {
     const current = await auth.api.getSession({ headers });
     if (!current) return null;
-    const passwords = await prisma.account.count({
-      where: { userId: current.user.id, password: { not: null } },
-    });
+    const needsPassword = await hasPassword(current.user.id);
     const age = Date.now() - new Date(current.session.createdAt).getTime();
     return {
       userId: current.user.id,
-      needsPassword: passwords > 0,
-      needsSignIn: passwords === 0 && age > RECENT_SIGN_IN_MS,
+      needsPassword,
+      needsSignIn: !needsPassword && age > RECENT_SIGN_IN_MS,
     };
   }
 

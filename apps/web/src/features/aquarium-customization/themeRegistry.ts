@@ -5,8 +5,8 @@ import type { AquariumCustomization } from './types';
 
 export type { ThemeSceneryInstance };
 
-// Themes are content definitions, not rendering logic. Future packs can be
-// delivered through the same registry without changing the editor UI.
+// Themes are content definitions, not rendering logic. Which of them belong to
+// a paid pack is listed in the engine's packs.ts.
 export type AquariumTheme = {
   id: string;
   name: string;
@@ -17,8 +17,6 @@ export type AquariumTheme = {
   preview?: string;
   /** Shown even before the theme is published in the content catalog. */
   alwaysAvailable?: boolean;
-  packId: string;
-  access: 'free' | 'premium';
   appearance: Pick<AquariumCustomization, 'background' | 'substrate' | 'lighting' | 'bubbles'>;
   /** Its own water sound and evening light, where the usual ones for its water do not fit. */
   ambience?: ThemeAmbience;
@@ -32,8 +30,6 @@ export const AQUARIUM_THEMES: readonly AquariumTheme[] = [
     emoji: '🐠',
     gradient: 'linear-gradient(145deg,#3ed6d0,#0871a7 65%,#073e70)',
     preview: '/themes/sunny-reef.webp',
-    packId: 'starter',
-    access: 'free',
     appearance: {
       background: 'coral',
       substrate: 'white-sand',
@@ -48,8 +44,6 @@ export const AQUARIUM_THEMES: readonly AquariumTheme[] = [
     emoji: '🌿',
     gradient: 'linear-gradient(145deg,#55bfd3,#146a9e 60%,#06294f)',
     preview: '/themes/ocean-garden.webp',
-    packId: 'starter',
-    access: 'free',
     appearance: { background: 'ocean', substrate: 'sand', lighting: 'soft', bubbles: 'some' },
   },
   {
@@ -59,8 +53,6 @@ export const AQUARIUM_THEMES: readonly AquariumTheme[] = [
     emoji: '🌙',
     gradient: 'linear-gradient(145deg,#374f9d,#152651 55%,#030b21)',
     preview: '/themes/midnight-sea.webp',
-    packId: 'starter',
-    access: 'free',
     appearance: {
       background: 'deep-sea',
       substrate: 'dark-gravel',
@@ -77,8 +69,6 @@ export const AQUARIUM_THEMES: readonly AquariumTheme[] = [
     emoji: '✨',
     gradient: 'linear-gradient(145deg,#c287ee,#694cb8 55%,#1d1c61)',
     preview: '/themes/magic-lagoon.webp',
-    packId: 'starter',
-    access: 'free',
     appearance: { background: 'fantasy', substrate: 'pebbles', lighting: 'soft', bubbles: 'lots' },
   },
   {
@@ -89,8 +79,6 @@ export const AQUARIUM_THEMES: readonly AquariumTheme[] = [
     gradient: 'linear-gradient(145deg,#4fd3dd,#1583b5 60%,#0a4672)',
     preview: '/themes/coral-garden.webp',
     alwaysAvailable: true,
-    packId: 'starter',
-    access: 'free',
     appearance: {
       background: 'coral',
       substrate: 'white-sand',
@@ -106,8 +94,6 @@ export const AQUARIUM_THEMES: readonly AquariumTheme[] = [
     gradient: 'linear-gradient(145deg,#3f9fd6,#17508f 60%,#0a2450)',
     preview: '/themes/anemone-reef.webp',
     alwaysAvailable: true,
-    packId: 'starter',
-    access: 'free',
     appearance: { background: 'ocean', substrate: 'sand', lighting: 'sunny', bubbles: 'some' },
   },
   {
@@ -118,8 +104,6 @@ export const AQUARIUM_THEMES: readonly AquariumTheme[] = [
     gradient: 'linear-gradient(145deg,#58b7a6,#1c6c74 60%,#0a3640)',
     preview: '/themes/sunken-ruins.webp',
     alwaysAvailable: true,
-    packId: 'starter',
-    access: 'free',
     appearance: { background: 'coral', substrate: 'sand', lighting: 'soft', bubbles: 'some' },
     // Large, empty and still.
     ambience: { sound: { humHz: 260, hum: 0.8, bubbles: 6, bubbleHz: 750 } },
@@ -132,8 +116,6 @@ export const AQUARIUM_THEMES: readonly AquariumTheme[] = [
     gradient: 'linear-gradient(145deg,#4f9fc4,#1a5c80 60%,#0a2a45)',
     preview: '/themes/sunken-ship.webp',
     alwaysAvailable: true,
-    packId: 'starter',
-    access: 'free',
     appearance: { background: 'ocean', substrate: 'sand', lighting: 'sunny', bubbles: 'some' },
     // Air still finds its way out of the hull.
     ambience: { sound: { humHz: 240, hum: 0.85, bubbles: 6, bubbleHz: 700, gurgles: 9 } },
@@ -146,8 +128,6 @@ export const AQUARIUM_THEMES: readonly AquariumTheme[] = [
     gradient: 'linear-gradient(145deg,#9ccf8f,#3f8258 60%,#123c30)',
     preview: '/themes/planted-garden.webp',
     alwaysAvailable: true,
-    packId: 'starter',
-    access: 'free',
     appearance: {
       background: 'freshwater',
       substrate: 'pebbles',
@@ -163,8 +143,6 @@ export const AQUARIUM_THEMES: readonly AquariumTheme[] = [
     gradient: 'linear-gradient(145deg,#58cfe0,#c0568f 65%,#3a2a6a)',
     preview: '/themes/coral-canyon.webp',
     alwaysAvailable: true,
-    packId: 'starter',
-    access: 'free',
     appearance: {
       background: 'coral',
       substrate: 'white-sand',
@@ -180,8 +158,6 @@ export const AQUARIUM_THEMES: readonly AquariumTheme[] = [
     gradient: 'linear-gradient(145deg,#6fc0a0,#1f7468 60%,#06343a)',
     preview: '/themes/kelp-forest.webp',
     alwaysAvailable: true,
-    packId: 'starter',
-    access: 'free',
     appearance: {
       background: 'kelp-forest',
       substrate: 'sand',
@@ -197,8 +173,6 @@ export const AQUARIUM_THEMES: readonly AquariumTheme[] = [
     gradient: 'linear-gradient(145deg,#d6eef6,#5fa9c4 55%,#12506c)',
     preview: '/themes/winter-sea.webp',
     alwaysAvailable: true,
-    packId: 'starter',
-    access: 'free',
     appearance: { background: 'icy', substrate: 'white-sand', lighting: 'soft', bubbles: 'some' },
   },
   {
@@ -209,8 +183,6 @@ export const AQUARIUM_THEMES: readonly AquariumTheme[] = [
     gradient: 'linear-gradient(145deg,#d8cba8,#3d8fb5 50%,#0a2f55)',
     preview: '/themes/sunken-city.webp',
     alwaysAvailable: true,
-    packId: 'starter',
-    access: 'free',
     appearance: { background: 'ocean', substrate: 'sand', lighting: 'sunny', bubbles: 'some' },
     // The current hums between the columns.
     ambience: { sound: { humHz: 270, hum: 0.8, bubbles: 6, bubbleHz: 780 } },
@@ -223,8 +195,6 @@ export const AQUARIUM_THEMES: readonly AquariumTheme[] = [
     gradient: 'linear-gradient(145deg,#ffb15c,#3d63d8 50%,#0b0f33)',
     preview: '/themes/glowing-reef.webp',
     alwaysAvailable: true,
-    packId: 'starter',
-    access: 'free',
     appearance: {
       background: 'deep-sea',
       substrate: 'dark-gravel',
@@ -245,8 +215,6 @@ export const AQUARIUM_THEMES: readonly AquariumTheme[] = [
     gradient: 'radial-gradient(circle at 50% 55%,#8fe3e6,#2b8ea3 38%,#1b2126 72%)',
     preview: '/themes/reef-cave.webp',
     alwaysAvailable: true,
-    packId: 'starter',
-    access: 'free',
     appearance: { background: 'cave', substrate: 'sand', lighting: 'sunny', bubbles: 'some' },
   },
 ];

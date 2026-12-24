@@ -89,6 +89,16 @@
   gap: 8px;
 }
 
+.look-packs {
+  margin-top: 30px;
+}
+.look-choice small {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 450;
+}
+
 /* A picture with its name under it. */
 .look-grid {
   display: grid;

@@ -7,7 +7,9 @@ import { Button } from '../../components/ui/Button';
 import { Icon } from '../../components/ui/Icon';
 import { InstallHint } from '../../components/InstallHint/InstallHint';
 import { ProfileSkeleton } from '../../components/skeletons/PageSkeletons';
+import { usePacks } from '../../lib/packs-api';
 import { DeleteAccount } from './DeleteAccount';
+import { ProfilePacks } from './ProfilePacks';
 import './ProfilePage.css';
 
 type ProfileUser = {
@@ -19,6 +21,7 @@ type ProfileUser = {
 
 export function ProfilePage() {
   const navigate = useNavigate();
+  const packs = usePacks();
 
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState<string | null>(null);
@@ -381,6 +384,8 @@ export function ProfilePage() {
         )}
       </form>
 
+      <ProfilePacks packs={packs} />
+
       <InstallHint />
 
       <div className="profile-actions">
@@ -403,7 +408,7 @@ export function ProfilePage() {
         </p>
       )}
 
-      {user && <DeleteAccount email={user.email} />}
+      {user && <DeleteAccount email={user.email} hasPacks={packs.open && packs.owned.length > 0} />}
     </div>
   );
 }

@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 
+import { findPack, type Pack } from '@aquarium/aquarium-engine/packs';
+import { toFishSpecies, type FishSpeciesId } from '../../config/fishSpecies';
+import { PackWindow } from '../../components/PackWindow/PackWindow';
+import { usePacks } from '../../lib/packs-api';
 import {
   FishDrawingCanvas,
   type FishCreation,
@@ -22,7 +26,7 @@ void loadFish3DPreview().catch(() => undefined);
 
 export function CustomizeFishPage() {
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const aquariumId = searchParams.get('aquariumId');
 
@@ -34,7 +38,17 @@ export function CustomizeFishPage() {
   const savingRef = useRef(false);
 
   const [started, setStarted] = useState(false);
-  useUnsavedChanges(started && !saving);
+  const packs = usePacks();
+  // Google brings the person back to the pack they were getting.
+  const [cameBack] = useState(() => ({
+    pack: findPack(searchParams.get('pack')),
+    species: toFishSpecies(searchParams.get('species') ?? undefined),
+    error: searchParams.get('error'),
+  }));
+  const [shown, setShown] = useState<{ pack: Pack; species: FishSpeciesId } | null>(
+    cameBack.pack ? { pack: cameBack.pack, species: cameBack.species } : null,
+  );
+  useUnsavedChanges(started && !saving && !shown);
 
   useEffect(() => {
     let cancelled = false;
@@ -180,6 +194,15 @@ export function CustomizeFishPage() {
               askName
               onStarted3D={() => setStarted(true)}
               onDone={handleDone}
+              startSpecies={cameBack.species}
+              packs={
+                packs.open
+                  ? {
+                      owned: packs.owned,
+                      onSeePack: (pack, species) => setShown({ pack, species }),
+                    }
+                  : undefined
+              }
             />
 
             {saving && (
@@ -189,6 +212,20 @@ export function CustomizeFishPage() {
             )}
           </div>
         </div>
+      )}
+
+      {shown && packs.open && (
+        <PackWindow
+          pack={shown.pack}
+          returnTo={`/fish/create/3d?${new URLSearchParams({ aquariumId, pack: shown.pack.id, species: shown.species })}`}
+          resume={shown.pack === cameBack.pack && !cameBack.error}
+          googleError={shown.pack === cameBack.pack ? cameBack.error : null}
+          onGot={packs.refresh}
+          onClose={() => {
+            setShown(null);
+            setSearchParams({ aquariumId }, { replace: true });
+          }}
+        />
       )}
     </main>
   );

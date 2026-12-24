@@ -9,7 +9,7 @@ import { googleProblem } from '../../lib/google-sign-in';
 
 const RETURN_PATH = '/profile?delete=1';
 
-export function DeleteAccount({ email }: { email: string }) {
+export function DeleteAccount({ email, hasPacks = false }: { email: string; hasPacks?: boolean }) {
   const [params, setParams] = useSearchParams();
   const [step, setStep] = useState<'password' | 'word' | 'sign-in' | null>(null);
   const [checking, setChecking] = useState(false);
@@ -77,7 +77,7 @@ export function DeleteAccount({ email }: { email: string }) {
       {(step === 'password' || step === 'word') && (
         <ConfirmModal
           title="Delete your account?"
-          message={`Everything in ${email} will be deleted for good: aquariums, the album and all drawings, including those from guests. TVs will disconnect and shared links will stop working.`}
+          message={`Everything in ${email} will be deleted for good: aquariums, the album and all drawings, including those from guests. TVs will disconnect and shared links will stop working.${hasPacks ? ' Your packs will be gone too.' : ''}`}
           confirmLabel="Delete account"
           {...(step === 'password' ? { askPassword: true } : { requiredText: 'delete' })}
           onConfirm={async (typed) => {

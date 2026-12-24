@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
+import { findPack, missingPacks, type Pack } from '@aquarium/aquarium-engine/packs';
 import { canGrow } from '@aquarium/aquarium-engine/growth';
 import { socket } from '../../lib/socket';
 
@@ -29,6 +30,9 @@ import { saveAquariumAppearance } from '../../lib/save-aquarium-appearance';
 import { FALLBACK_THEMES, fetchPublishedThemes } from '../../lib/content-themes';
 import type { AquariumTheme } from '../../features/aquarium-customization/themeRegistry';
 
+import { PackWindow } from '../../components/PackWindow/PackWindow';
+import { keepTrial, takeTrial } from '../../lib/pack-trial';
+import { usePacks } from '../../lib/packs-api';
 import { useOwnSound } from '../../features/ambience/useOwnSound';
 import { useWaterSound } from '../../features/ambience/useWaterSound';
 import { AquariumRemote } from '../../components/AquariumRemote/AquariumRemote';
@@ -102,16 +106,27 @@ export function AquariumPage() {
   const hydratedAppearanceId = useRef<string | null>(null);
   const lastSavedAppearanceRef = useRef<AquariumCustomization>(DEFAULT_AQUARIUM_CUSTOMIZATION);
 
+  const packs = usePacks();
+  // Google brings the person back to the pack they were getting.
+  const [cameBack] = useState(() => ({
+    pack: findPack(searchParams.get('pack')),
+    error: searchParams.get('error'),
+  }));
+  const [shownPack, setShownPack] = useState<Pack | null>(cameBack.pack ?? null);
+  const savedAppearance = { ...DEFAULT_AQUARIUM_CUSTOMIZATION, ...(aquarium?.appearance ?? {}) };
+  // Something from a pack is being tried. It stays on this screen.
+  const trying = packs.open && missingPacks(appearance, savedAppearance, packs.owned).length > 0;
+
   // Preview edits on paired TVs without persisting every tap to PostgreSQL.
   // This is deliberately separate from the existing Done/save flow.
   useEffect(() => {
-    if (!aquarium?.id || !appearanceOpen) return;
+    if (!aquarium?.id || !appearanceOpen || trying) return;
     const aquariumId = aquarium.id;
     const timeout = window.setTimeout(() => {
       socket.emit('aquarium:appearance-preview', { aquariumId, appearance });
     }, 120);
     return () => window.clearTimeout(timeout);
-  }, [aquarium?.id, appearance, appearanceOpen]);
+  }, [aquarium?.id, appearance, appearanceOpen, trying]);
 
   const stopAppearancePreview = () => {
     if (!aquarium?.id) return;
@@ -134,24 +149,20 @@ export function AquariumPage() {
       ...(aquarium.appearance ?? {}),
     };
     lastSavedAppearanceRef.current = hydrated;
-    setAppearance(hydrated);
+    setAppearance((firstLoad && cameBack.pack && takeTrial(aquarium.id)) || hydrated);
     if (switched) {
       setAppearanceSaveError(null);
       if (!firstLoad) setAppearanceOpen(false);
     }
-  }, [aquarium, appearanceOpen]);
+  }, [aquarium, appearanceOpen, cameBack]);
 
   useEffect(() => {
     if (!appearanceOpen) setSelectedDecorationId(null);
   }, [appearanceOpen]);
 
   useUnsavedChanges(
-    appearanceOpen &&
-      JSON.stringify(appearance) !==
-        JSON.stringify({
-          ...DEFAULT_AQUARIUM_CUSTOMIZATION,
-          ...(aquarium?.appearance ?? {}),
-        }),
+    // Going to Google from the pack window keeps the changes.
+    appearanceOpen && !shownPack && JSON.stringify(appearance) !== JSON.stringify(savedAppearance),
   );
 
   const handleDecorationMove = (id: string, place: DecorationPlace) => {
@@ -805,7 +816,36 @@ export function AquariumPage() {
         compact={isMobile}
         selectedDecorationId={selectedDecorationId}
         onDecorationSelect={setSelectedDecorationId}
+        packs={
+          packs.open
+            ? {
+                owned: packs.owned,
+                saved: savedAppearance,
+                onSeePack: (pack) => {
+                  if (aquarium) keepTrial({ aquariumId: aquarium.id, appearance });
+                  setShownPack(pack);
+                },
+              }
+            : undefined
+        }
       />
+
+      {shownPack && packs.open && aquarium && (
+        <PackWindow
+          pack={shownPack}
+          returnTo={`/aquariums/${encodeURIComponent(aquarium.id)}?decorate=1&pack=${shownPack.id}`}
+          resume={shownPack === cameBack.pack && !cameBack.error}
+          googleError={shownPack === cameBack.pack ? cameBack.error : null}
+          onGot={packs.refresh}
+          onClose={() => {
+            setShownPack(null);
+            const next = new URLSearchParams(searchParams);
+            next.delete('pack');
+            next.delete('error');
+            setSearchParams(next, { replace: true });
+          }}
+        />
+      )}
 
       {(error || fishError || aquariumError) && (
         <div className="aquarium-page__status aquarium-page__status--error" role="alert">

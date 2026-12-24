@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState, type PointerEvent } from 'react';
 
 import { cropDrawing } from '@aquarium/drawing';
+import { packOfSpecies, type Pack } from '@aquarium/aquarium-engine/packs';
 import {
   FISH_TEMPLATES,
   getFishTemplateAssets,
@@ -60,6 +61,10 @@ type FishDrawingCanvasProps = {
   startPage?: FishTemplateId | null;
   /** The person started to paint or color a 3D fish, which is not kept as a draft. */
   onStarted3D?: () => void;
+  /** Packs this person has. Without it every kind of 3D fish is free. */
+  packs?: { owned: readonly string[]; onSeePack: (pack: Pack, species: FishSpeciesId) => void };
+  /** The kind of 3D fish to start with. */
+  startSpecies?: FishSpeciesId;
 };
 
 type Tool = 'brush' | 'eraser' | 'bucket';
@@ -101,6 +106,8 @@ export function FishDrawingCanvas({
   keepDraft: wantsDraft = false,
   startPage = null,
   onStarted3D,
+  packs,
+  startSpecies = 'classic',
 }: FishDrawingCanvasProps) {
   // A drawing to put back on the page. It waits here until its page has loaded.
   const [kept] = useState(() => (wantsDraft && mode === 'draw' ? readDrawingDraft() : null));
@@ -144,7 +151,7 @@ export function FishDrawingCanvas({
 
   const [paintImage, setPaintImage] = useState<string | null>(null);
 
-  const [fishSpecies, setFishSpecies] = useState<FishSpeciesId>('classic');
+  const [fishSpecies, setFishSpecies] = useState<FishSpeciesId>(startSpecies);
 
   const bodyColor = chosenBodyColor ?? FISH_SPECIES[fishSpecies].bodyColor;
   const finColor = chosenFinColor ?? FISH_SPECIES[fishSpecies].finColor;
@@ -781,6 +788,33 @@ export function FishDrawingCanvas({
     </div>
   );
 
+  const lockedPack = (id: FishSpeciesId) => {
+    const pack = packOfSpecies(id);
+    return packs && pack && !packs.owned.includes(pack.id) ? pack : undefined;
+  };
+  // This kind can be painted, but not added yet.
+  const triedPack = mode === 'color-3d' ? lockedPack(fishSpecies) : undefined;
+  const packSpecies = FISH_SPECIES_LIST.filter(({ id }) => lockedPack(id));
+
+  const speciesButtons = (list: typeof FISH_SPECIES_LIST, label: string) => (
+    <div className="fish-editor__species" role="group" aria-label={label}>
+      {list.map(({ id, name, bodyColor: body, finColor: fins }) => (
+        <button
+          type="button"
+          key={id}
+          onClick={() => {
+            setFishSpecies(id);
+            setPaintImage(null);
+          }}
+          aria-pressed={fishSpecies === id}
+        >
+          <ModelSprite species={id} bodyColor={body} finColor={fins} />
+          {name}
+        </button>
+      ))}
+    </div>
+  );
+
   return (
     <div className="fish-editor" data-mode={mode} data-step={step}>
       <div className="fish-editor__workspace">
@@ -879,23 +913,20 @@ export function FishDrawingCanvas({
               <>
                 <div className="fish-editor__section">
                   <h2>Fish</h2>
-                  <div className="fish-editor__species" role="group" aria-label="Kind of fish">
-                    {FISH_SPECIES_LIST.map(({ id, name, bodyColor: body, finColor: fins }) => (
-                      <button
-                        type="button"
-                        key={id}
-                        onClick={() => {
-                          setFishSpecies(id);
-                          setPaintImage(null);
-                        }}
-                        aria-pressed={fishSpecies === id}
-                      >
-                        <ModelSprite species={id} bodyColor={body} finColor={fins} />
-                        {name}
-                      </button>
-                    ))}
-                  </div>
+                  {speciesButtons(
+                    FISH_SPECIES_LIST.filter(({ id }) => !lockedPack(id)),
+                    'Kind of fish',
+                  )}
                 </div>
+                {packSpecies.length > 0 && (
+                  <div className="fish-editor__section">
+                    <div className="fish-editor__size-header">
+                      <h2>From packs</h2>
+                      <span>Tap to try</span>
+                    </div>
+                    {speciesButtons(packSpecies, 'Kind of fish from packs')}
+                  </div>
+                )}
                 <div className="fish-editor__section">
                   <h2>{FISH_SPECIES[fishSpecies].bodyLabel ?? 'Body'}</h2>
                   {palette(bodyColor, (next) => {
@@ -1091,8 +1122,12 @@ export function FishDrawingCanvas({
                 The page is empty. Draw a fish first.
               </p>
             )}
+            {triedPack && (
+              <Button onClick={() => packs?.onSeePack(triedPack, fishSpecies)}>See pack</Button>
+            )}
             <Button
               className="fish-editor__next"
+              hidden={!!triedPack}
               disabled={!!templateId && (templateLoading || !!templateError)}
               onClick={showDetails}
             >
@@ -1108,6 +1143,7 @@ export function FishDrawingCanvas({
             <button
               type="button"
               className="ui-button ui-button--primary fish-editor__add"
+              hidden={!!triedPack}
               onClick={mode === 'draw' ? finish : finish3D}
               disabled={
                 !hasCapacity ||
