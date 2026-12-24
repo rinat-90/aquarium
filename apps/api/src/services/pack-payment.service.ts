@@ -80,7 +80,8 @@ async function refund(stripe: Stripe, sessionId: string, paymentId: string) {
 
 /**
  * Gives the pack that a payment was for. Both Stripe and the returning browser
- * ask for this, in any order and more than once, so Stripe is asked what is true.
+ * ask for this, in any order and more than once, so Stripe is asked what is true
+ * until the payment is saved here. Asking again would only keep the parent waiting.
  *
  * Returns null for a payment that is not for a pack, or not by `userId` if that is given.
  */
@@ -89,6 +90,12 @@ export async function finishCheckout(
   sessionId: string,
   onlyFor?: string,
 ): Promise<'got' | 'waiting' | 'refunded' | null> {
+  const saved = await prisma.packPurchase.findUnique({ where: { id: sessionId } });
+  if (saved) {
+    if (onlyFor && onlyFor !== saved.userId) return null;
+    return saved.refundedAt ? 'refunded' : 'got';
+  }
+
   const session = await stripe.checkout.sessions.retrieve(sessionId, {
     expand: ['payment_intent.latest_charge'],
   });

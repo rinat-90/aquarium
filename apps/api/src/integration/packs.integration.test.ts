@@ -305,6 +305,20 @@ describe('paying for packs', () => {
     ).toBe(0);
   });
 
+  it('does not ask Stripe again about a payment it has already saved', async () => {
+    const { stripe, tell } = connectStripe();
+    const owner = await person();
+    await owner.buy('big-reef');
+    const [session] = stripe.sessions.values();
+    stripe.pay(session.id);
+    expect(await tell('checkout.session.completed', session.id)).toBe(200);
+
+    stripe.broken = true;
+    expect(await finish(owner, session.id)).toBe('got');
+    const other = await person();
+    expect(await finish(other, session.id)).toBe(404);
+  });
+
   it('never leaves this website after paying', async () => {
     connectStripe();
     const owner = await person();
