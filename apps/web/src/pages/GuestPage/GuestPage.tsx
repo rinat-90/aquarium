@@ -13,6 +13,7 @@ import { useGuestAquarium } from '../../hooks/useGuestAquarium';
 import { forgetDrawingDraft } from '../../lib/drawing-draft';
 import { guestApi } from '../../lib/guest-api';
 import { reportError } from '../../lib/report-error';
+import { countStep } from '../../lib/visit-counts';
 import { SceneSkeleton } from '../../components/skeletons/PageSkeletons';
 import '../DrawFishPage/DrawFishPage.css';
 import './GuestPage.css';
@@ -84,6 +85,7 @@ export function GuestPage() {
     setSaveError(null);
     try {
       setAddedName(await guestApi.addFish(code, creation, aquarium.fish.length));
+      countStep('fish');
       forgetDrawingDraft();
       closeDrawing();
     } catch (error) {

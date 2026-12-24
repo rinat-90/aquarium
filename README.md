@@ -78,6 +78,12 @@ The website, the TV page and the API report unexpected errors to the API at `/ap
 
 To get them by email, set `ERROR_ALERT_EMAIL` for the API. It uses the same mail settings as the sign-up emails. The same problem is emailed at most once a day.
 
+## Visitor numbers
+
+The website counts visits, new fish and new accounts by where the visit began, for example a shared fish or a coloring page. The database keeps one total per day and nothing about the visitor: no cookie, address or device.
+
+The site's owner sees them at `/visitors`, linked from the profile. The owner is the account with the confirmed address in `OWNER_EMAIL`, or in `ERROR_ALERT_EMAIL` if that is not set.
+
 ## Drawings storage
 
 The API keeps every drawing twice: in `STORAGE_DIR` on its disk and in an S3-compatible bucket. If the disk loses a drawing, it is read from the bucket. Drawings the bucket lacks are copied to it when the API starts, and then daily.

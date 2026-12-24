@@ -53,3 +53,8 @@
 .profile-verify .ui-button {
   margin-top: 10px;
 }
+.profile-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}

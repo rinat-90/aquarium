@@ -11,6 +11,7 @@ import { shrinkImage } from '../../lib/image-processing/shrinkImage';
 import { findFishTemplate } from '../../lib/image-processing/fishTemplateRegistry';
 import { lastUsedFirst } from '../../lib/last-used-first';
 import { wasSignedIn } from '../../lib/signed-in-hint';
+import { countStep } from '../../lib/visit-counts';
 import { ErrorPage } from '../ErrorPage/ErrorPage';
 import { TryDrawing } from '../LandingPage/TryDrawing';
 import '../DrawFishPage/DrawFishPage.css';
@@ -38,6 +39,7 @@ export function BringToLifePage({ how }: Props) {
         'This browser is not letting us keep your fish. Try a normal, not private, window.',
       );
     }
+    countStep('fish');
     // The home page shows it swimming.
     navigate('/');
   };
