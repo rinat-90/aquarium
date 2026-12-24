@@ -71,6 +71,8 @@ export function createAquariumDecorations(scene: THREE.Scene) {
       return nearest;
     },
 
+    items: layer.items,
+
     getPosition: (id: string) => layer.items.get(id)?.group.position.clone(),
 
     moveDecoration(id: string, x: number, y: number, z: number) {

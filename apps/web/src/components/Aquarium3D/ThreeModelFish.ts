@@ -11,6 +11,8 @@ export type ThreeModelFish = {
     direction: 'left' | 'right',
     depthVelocity: number,
     horizontalVelocity?: number,
+    /** It lies on the sand or sits behind something. */
+    isSettled?: boolean,
   ) => void;
   destroy: () => void;
 };
@@ -112,6 +114,7 @@ export function createThreeModelFish(
   let yaw = 0;
   let depthTurn = 0;
   let curl = 0;
+  let rest = 0;
   let driftX = 0;
   let driftZ = 0;
 
@@ -121,6 +124,7 @@ export function createThreeModelFish(
     direction,
     depthVelocity,
     horizontalVelocity,
+    isSettled = false,
   ) => {
     // The clock already runs faster for a faster fish.
     const delta = lastTime === null ? 0 : THREE.MathUtils.clamp(time - lastTime, 0, 0.3);
@@ -139,9 +143,12 @@ export function createThreeModelFish(
     // Swim in bursts: a few strong strokes, then a glide.
     const glide = 0.5 + 0.5 * Math.sin(time * 0.45 * pace + glideOffset);
     const wanted = THREE.MathUtils.clamp(speed, 0.35, 1.6) * THREE.MathUtils.lerp(0.4, 1, glide);
+    rest += ((isSettled ? 1 : 0) - rest) * ease(0.5);
     effort += (wanted - effort) * ease(2.5);
     strokePhase = (strokePhase + delta * strokeRate * pace * (0.55 + effort * 0.5)) % (Math.PI * 2);
     finPhase += delta * finRate * pace;
+    // At rest only a slow breath is left of the strokes.
+    const strength = effort * (1 - rest * 0.88);
 
     if (drifts) {
       driftX += (THREE.MathUtils.clamp(horizontalVelocity ?? 0, -1, 1) - driftX) * ease(0.6);
@@ -191,9 +198,9 @@ export function createThreeModelFish(
 
     model.group.rotation.y = heading;
     // Lean into the turn.
-    model.group.rotation.x = lean - curl * 0.14;
+    model.group.rotation.x = lean * (1 - rest * 0.8) - curl * 0.14;
 
-    model.swim({ phase: strokePhase, effort, curl, finPhase });
+    model.swim({ phase: strokePhase, effort: strength, curl, finPhase });
   };
 
   return { group: model.group, update, destroy: model.dispose };

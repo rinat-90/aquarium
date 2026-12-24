@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { RestingPlaces } from '@aquarium/aquarium-engine';
 
 import type { AquariumCustomization } from '../../../features/aquarium-customization/types';
 
@@ -36,6 +37,7 @@ import { createReefLayer, type ReefInstance } from '../reef/createReefLayer';
 
 import type { MoverContext } from '../reef/movers';
 import { isReefAssetId } from '../../../features/aquarium-customization/reefAssets';
+import { findRestingPlaces } from './restingPlaces';
 import { getSeabedScreenY } from './seabedGeometry';
 
 type WaterEffects = ReturnType<typeof createWaterEffects>;
@@ -62,6 +64,11 @@ export type AquariumEnvironmentController = {
   /** Where a decoration stands now, also when it walked away by itself. */
   getDecorationPlace(id: string): DecorationPlace | null;
   moveDecoration(id: string, place: DecorationPlace): void;
+
+  /** Changes when something on the sand was added, moved or taken away. */
+  getLayoutVersion(): number;
+  /** Where animals of this size can hide or lie down, as things stand now. */
+  getRestingPlaces(size: number): RestingPlaces;
 
   destroy(): void;
   setSelectedDecoration: (id: string | null) => void;
@@ -102,6 +109,7 @@ export function createAquariumEnvironment(options: {
   // Non-interactive theme scenery: intentionally separate from kids' decorations.
   const themeScenery = createReefLayer(scene, 'aquarium-theme-scenery');
   let previousThemeSignature = '';
+  let layoutVersion = 0;
 
   // Behind the tank: a reef that fades into the water, and schools of small fish.
   const farScenery = createFarScenery(scene);
@@ -206,6 +214,7 @@ export function createAquariumEnvironment(options: {
     }
 
     previousDecorationSignature = signature;
+    layoutVersion += 1;
 
     decorations.setDecorations(getUserDecorationLayout(instances));
   };
@@ -220,6 +229,7 @@ export function createAquariumEnvironment(options: {
     });
     if (!force && signature === previousThemeSignature) return;
     previousThemeSignature = signature;
+    layoutVersion += 1;
     themeScenery.setInstances(getDecorationLayout(instances));
   };
 
@@ -332,6 +342,7 @@ export function createAquariumEnvironment(options: {
     if (!instance) return;
     const [position] = getUserDecorationLayout([{ ...instance, ...place }]);
     if (position) decorations.moveDecoration(id, position.x, position.y, position.z ?? 0);
+    layoutVersion += 1;
   };
 
   return {
@@ -346,6 +357,13 @@ export function createAquariumEnvironment(options: {
     getDecorationAtPoint,
     getDecorationPlace,
     moveDecoration,
+    getLayoutVersion: () => layoutVersion,
+    getRestingPlaces(size) {
+      const items = [...themeScenery.items.values(), ...decorations.items.values()];
+      // A crab does not stay in its place.
+      const bodies = items.filter(({ type }) => type !== 'crab').map(({ body }) => body);
+      return findRestingPlaces(activeCamera, bodies, size);
+    },
 
     update(deltaTime, elapsed) {
       if (eveningProgress !== eveningGoal) {
