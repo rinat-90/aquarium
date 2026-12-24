@@ -1,4 +1,5 @@
 import { betterAuth } from 'better-auth';
+import { APIError } from 'better-auth/api';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
 import { prisma } from '@aquarium/database';
 import { reportServerError } from './error-alerts.js';
@@ -118,6 +119,22 @@ export const auth = betterAuth({
         before: async (account) => ({
           data: { ...account, accessToken: null, refreshToken: null, idToken: null },
         }),
+      },
+    },
+    session: {
+      create: {
+        // Every way to sign in ends here.
+        before: async ({ userId }) => {
+          const blocked = await prisma.user.count({
+            where: { id: userId, blockedAt: { not: null } },
+          });
+          if (blocked === 0) return;
+          throw new APIError('FORBIDDEN', {
+            code: 'ACCOUNT_BLOCKED',
+            message:
+              'This account is blocked. If you think this is a mistake, write to us at drawarium.app/feedback.',
+          });
+        },
       },
     },
     user: {

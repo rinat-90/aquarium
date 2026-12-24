@@ -34,7 +34,7 @@ const getPackSchema = z.object({
 const checkoutParams = z.object({ sessionId: z.string().regex(/^cs_\w{1,200}$/) });
 
 /** Stripe's own words are for us, not for the person who pays. */
-function stripeProblem(error: unknown, request: FastifyRequest, reply: FastifyReply) {
+export function stripeProblem(error: unknown, request: FastifyRequest, reply: FastifyReply) {
   if (!(error instanceof Stripe.errors.StripeError)) throw error;
   request.log.error({ err: error }, 'Stripe refused');
   reportServerError(error, `${request.method} ${request.routeOptions.url}`);

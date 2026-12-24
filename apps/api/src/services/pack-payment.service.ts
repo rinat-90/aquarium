@@ -11,7 +11,7 @@ const REFUND_DAYS = 14;
 /** Stripe's tax category "Software as a service, personal use". */
 const TAX_CODE = 'txcd_10103000';
 
-const isRefundable = (purchase: { createdAt: Date }) =>
+export const isRefundable = (purchase: { createdAt: Date }) =>
   Date.now() - purchase.createdAt.getTime() < REFUND_DAYS * 24 * 60 * 60 * 1000;
 
 const activePurchase = (userId: string, packId: string) =>

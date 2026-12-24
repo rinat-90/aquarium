@@ -107,6 +107,20 @@ const PackEditorPage = lazy(() =>
 const AdminLayout = lazy(() =>
   import('../pages/AdminPage/AdminLayout').then((module) => ({ default: module.AdminLayout })),
 );
+const FamiliesPage = lazy(() =>
+  import('../pages/AdminPage/FamiliesPage').then((module) => ({ default: module.FamiliesPage })),
+);
+const FamilyPage = lazy(() =>
+  import('../pages/AdminPage/FamilyPage').then((module) => ({ default: module.FamilyPage })),
+);
+const AdminSharedFishPage = lazy(() =>
+  import('../pages/AdminPage/SharedFishPage').then((module) => ({
+    default: module.SharedFishPage,
+  })),
+);
+const PaymentsPage = lazy(() =>
+  import('../pages/AdminPage/PaymentsPage').then((module) => ({ default: module.PaymentsPage })),
+);
 const VisitorsPage = lazy(() =>
   import('../pages/VisitorsPage/VisitorsPage').then((module) => ({
     default: module.VisitorsPage,
@@ -251,7 +265,11 @@ const routes: RouteObject[] = [
             children: [
               { path: 'packs', element: lazyPage(<AdminPacksPage />) },
               { path: 'packs/:id', element: lazyPage(<PackEditorPage />) },
-              { index: true, element: <Navigate to="/admin/visitors" replace /> },
+              { index: true, element: <Navigate to="/admin/families" replace /> },
+              { path: 'families', element: lazyPage(<FamiliesPage />) },
+              { path: 'families/:id', element: lazyPage(<FamilyPage />) },
+              { path: 'shared-fish', element: lazyPage(<AdminSharedFishPage />) },
+              { path: 'payments', element: lazyPage(<PaymentsPage />) },
               { path: 'visitors', element: lazyPage(<VisitorsPage />) },
             ],
           },

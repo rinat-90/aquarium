@@ -2,8 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 
 import { ModelSprite } from '../../components/AquariumWindow/FishSprite';
 import { toFishSpecies } from '../../config/fishSpecies';
-import type { ApiFish } from '../../lib/aquarium-api';
-import { mapApiFish } from '../../lib/mapApiFish';
+import { mapApiFish, type GetTexture, type VisibleFish } from '../../lib/mapApiFish';
 import type { CreatedFish } from '../../types/fish';
 import { Skeleton } from '../../components/ui/Skeleton';
 
@@ -14,8 +13,14 @@ const PaintedFish = lazy(() =>
   })),
 );
 
+type AlbumPictureProps = {
+  fish: VisibleFish;
+  /** Where the drawing comes from, if it is not the person's own. */
+  getTexture?: GetTexture;
+};
+
 /** One fish on a sheet of paper. Its drawing is downloaded when it comes into view. */
-export function AlbumPicture({ fish }: { fish: ApiFish }) {
+export function AlbumPicture({ fish, getTexture }: AlbumPictureProps) {
   const sheetRef = useRef<HTMLSpanElement>(null);
   const [inView, setInView] = useState(false);
   const [loaded, setLoaded] = useState<CreatedFish | null>(null);
@@ -43,7 +48,7 @@ export function AlbumPicture({ fish }: { fish: ApiFish }) {
   useEffect(() => {
     if (!inView) return;
     let cancelled = false;
-    mapApiFish(fish).then(
+    mapApiFish(fish, getTexture).then(
       (result) => {
         if (!cancelled) setLoaded(result);
       },
@@ -55,7 +60,7 @@ export function AlbumPicture({ fish }: { fish: ApiFish }) {
     return () => {
       cancelled = true;
     };
-  }, [fish, inView]);
+  }, [fish, getTexture, inView]);
 
   return (
     <span ref={sheetRef} className="album-sheet">

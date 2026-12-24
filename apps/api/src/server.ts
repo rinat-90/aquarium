@@ -22,6 +22,7 @@ import { flushErrorAlerts, reportServerError, startErrorAlerts } from './lib/err
 import { sendEmail } from './lib/mailer.js';
 import { startDrawingSync } from './lib/sync-drawings.js';
 import { accountRoutes } from './routes/account.js';
+import { adminRoutes } from './routes/admin.js';
 import { aquariumRoutes } from './routes/aquariums.js';
 import { errorReportRoutes } from './routes/error-reports.js';
 import { feedbackRoutes } from './routes/feedback.js';
@@ -209,6 +210,7 @@ async function start() {
 
     // Application routes.
     await app.register(accountRoutes);
+    await app.register(adminRoutes);
     await app.register(aquariumRoutes);
     await app.register(fishRoutes);
     await app.register(fishTextureRoutes);

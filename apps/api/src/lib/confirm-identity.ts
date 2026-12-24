@@ -11,6 +11,22 @@ export async function hasPassword(userId: string) {
   return (await prisma.account.count({ where: { userId, password: { not: null } } })) > 0;
 }
 
+/** Without a password, having just signed in is the proof that this is the account's owner. */
+const RECENT_SIGN_IN_MS = 15 * 60 * 1000;
+
+/** Who is asking, and what they have to show before an account can be deleted. */
+export async function checkIdentity(headers: Headers) {
+  const current = await auth.api.getSession({ headers });
+  if (!current) return null;
+  const needsPassword = await hasPassword(current.user.id);
+  const age = Date.now() - new Date(current.session.createdAt).getTime();
+  return {
+    userId: current.user.id,
+    needsPassword,
+    needsSignIn: !needsPassword && age > RECENT_SIGN_IN_MS,
+  };
+}
+
 export async function isRightPassword(headers: Headers, password: string) {
   try {
     await auth.api.verifyPassword({ body: { password }, headers });
