@@ -106,7 +106,7 @@ function createCrabMover(uniforms: WalkUniforms, group: THREE.Object3D, seed: nu
   return {
     place(next) {
       // Put down somewhere else: start from there.
-      if (home && Math.abs(home.x - next.x) > 0.001) {
+      if (home && Math.hypot(home.x - next.x, home.z - next.z) > 0.001) {
         shift = 0;
         goal = 0;
         speed = 0;

@@ -11,6 +11,7 @@ import {
   DEFAULT_AQUARIUM_CUSTOMIZATION,
   type AquariumCustomization,
 } from '../../features/aquarium-customization/types';
+import type { DecorationPlace } from '../../features/aquarium-customization/decorationPlace';
 import { useAquarium } from '../../hooks/useAquarium';
 import { useUnsavedChanges } from '../../hooks/useUnsavedChanges';
 import { ErrorPage } from '../ErrorPage/ErrorPage';
@@ -153,11 +154,11 @@ export function AquariumPage() {
         }),
   );
 
-  const handleDecorationMove = (id: string, x: number) => {
+  const handleDecorationMove = (id: string, place: DecorationPlace) => {
     setAppearance((previous) => ({
       ...previous,
       decorationInstances: (previous.decorationInstances ?? []).map((decoration) =>
-        decoration.id === id ? { ...decoration, x } : decoration,
+        decoration.id === id ? { ...decoration, ...place } : decoration,
       ),
     }));
     setAppearanceSaveError(null);
@@ -686,6 +687,7 @@ export function AquariumPage() {
         <>
           <AquariumHUD
             loading={loading}
+            decorating={appearanceOpen}
             name={aquariumName}
             fishCount={fish.length}
             readyToGrow={readyToGrow}
@@ -721,10 +723,8 @@ export function AquariumPage() {
               handleOpenFishProfile(selectedFish.id);
             }}
             feedSequence={feedSequence}
-            onAppearanceChange={(next) => {
-              setAppearance(next);
-              setAppearanceSaveError(null);
-            }}
+            selectedDecorationId={selectedDecorationId}
+            onDecorationSelect={setSelectedDecorationId}
           />
 
           {loading && <SceneSkeleton />}

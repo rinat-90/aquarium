@@ -5,6 +5,8 @@ import './AquariumHUD.css';
 type AquariumHUDProps = {
   /** The name and the fish are not known yet. */
   loading: boolean;
+  /** Hides the actions, which would cover the sand in front. */
+  decorating: boolean;
   name: string;
   fishCount: number;
   /** How many fish grow when they are fed now. */
@@ -25,6 +27,7 @@ type AquariumHUDProps = {
 
 export function AquariumHUD({
   loading,
+  decorating,
   name,
   fishCount,
   readyToGrow,
@@ -101,33 +104,35 @@ export function AquariumHUD({
         </button>
       </header>
 
-      <nav className="aquarium-hud__actions" aria-label="Aquarium actions">
-        <button type="button" onClick={onAddFish}>
-          <Icon name="fish" size={24} />
-          Add fish
-        </button>
+      {!decorating && (
+        <nav className="aquarium-hud__actions" aria-label="Aquarium actions">
+          <button type="button" onClick={onAddFish}>
+            <Icon name="fish" size={24} />
+            Add fish
+          </button>
 
-        <button type="button" onClick={onFeed} disabled={feedPending || feedCooldownSeconds > 0}>
-          <Icon name="food" size={24} />
-          <span>
-            {feedPending
-              ? 'Feeding…'
-              : feedCooldownSeconds > 0
-                ? `Feed in ${feedCooldownSeconds}s`
-                : 'Feed'}
-          </span>
-        </button>
+          <button type="button" onClick={onFeed} disabled={feedPending || feedCooldownSeconds > 0}>
+            <Icon name="food" size={24} />
+            <span>
+              {feedPending
+                ? 'Feeding…'
+                : feedCooldownSeconds > 0
+                  ? `Feed in ${feedCooldownSeconds}s`
+                  : 'Feed'}
+            </span>
+          </button>
 
-        <button type="button" onClick={onViewFish}>
-          <Icon name="list" size={24} />
-          My fish
-        </button>
+          <button type="button" onClick={onViewFish}>
+            <Icon name="list" size={24} />
+            My fish
+          </button>
 
-        <button type="button" onClick={onDecorate}>
-          <Icon name="decorate" size={24} />
-          Decorate
-        </button>
-      </nav>
+          <button type="button" onClick={onDecorate}>
+            <Icon name="decorate" size={24} />
+            Decorate
+          </button>
+        </nav>
+      )}
     </div>
   );
 }
