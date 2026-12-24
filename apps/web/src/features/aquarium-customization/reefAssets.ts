@@ -30,6 +30,11 @@ export const REEF_ASSET_IDS = [
   'seagrass',
   'glow-plant',
   'glow-mushroom',
+  'forest-kelp',
+  'frosty-rocks',
+  'anchor-ice',
+  'sea-urchin',
+  'crab',
 ] as const;
 
 export type ReefAssetId = (typeof REEF_ASSET_IDS)[number];

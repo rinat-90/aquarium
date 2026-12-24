@@ -105,6 +105,114 @@ export function buildKelp(mesh: MeshBuilder, color: THREE.Color, seed: number) {
   }
 }
 
+/**
+ * A kelp forest: stems that rise from one foot on the rock to the surface, held
+ * up by a small float under every leaf, with the tops trailing in the current.
+ */
+export function buildForestKelp(mesh: MeshBuilder, color: THREE.Color, seed: number) {
+  const random = createRandom(seed);
+  const stems = 4;
+
+  // The foot: a tangle of short roots that grips the ground.
+  for (let root = 0; root < 16; root++) {
+    const angle = root * 2.399963;
+    const reach = random.between(0.12, 0.26);
+    const at = (along: number) =>
+      new THREE.Vector3(
+        Math.cos(angle) * reach * along,
+        0.17 * (1 - along * along) - 0.07 * along,
+        Math.sin(angle) * reach * along * 0.8,
+      );
+    mesh.addTube(
+      [0, 0.5, 1].map((along) => ({
+        center: at(along),
+        radius: 0.022 * (1 - along * 0.5),
+        finish: { color: shade(color, 0.42 + along * 0.12), grain: -0.4 },
+      })),
+      5,
+    );
+  }
+
+  for (let stem = 0; stem < stems; stem++) {
+    const x = random.between(-0.07, 0.07);
+    const z = random.between(-0.06, 0.06);
+    const height = random.between(7.4, 10.2);
+    const phase = stem * 0.5 + random.between(0, 0.4);
+    const spreadX = (stem - (stems - 1) / 2) * 0.24 + random.between(-0.1, 0.1);
+    const spreadZ = random.between(-0.3, 0.3);
+    const bow = random.between(0, 6);
+    const swayAt = (along: number) => along ** 1.6 * height * 0.062;
+    const pointAt = (along: number) => {
+      // Stems part quickly above the foot. The top bends over along the surface.
+      const apart = 1 - (1 - Math.min(1, along * 3)) ** 2;
+      const top = Math.max(0, along - 0.8) / 0.2;
+      return new THREE.Vector3(
+        x + spreadX * apart + Math.sin(along * 7 + bow) * 0.13 * along + top * top * 0.9,
+        0.1 + along * height - top * top * height * 0.05,
+        z + spreadZ * apart + Math.cos(along * 6 + bow) * 0.1 * along,
+      );
+    };
+
+    const steps = 22;
+    mesh.addTube(
+      Array.from({ length: steps + 1 }, (_, step) => {
+        const along = step / steps;
+        return {
+          center: pointAt(along),
+          radius: 0.02 * (1 - along * 0.5),
+          finish: { color: shade(color, 0.5 + along * 0.4), sway: swayAt(along), phase },
+        };
+      }),
+      5,
+    );
+
+    const leaves = Math.round(height * 7);
+    for (let leaf = 0; leaf < leaves; leaf++) {
+      const along = 0.05 + ((leaf + random.between(0, 0.6)) / leaves) * 0.95;
+      const angle = leaf * 2.6 + random.between(-0.5, 0.5);
+      const start = pointAt(along);
+      const lean = new THREE.Vector3(
+        Math.cos(angle) + 0.25,
+        random.between(0.15, 0.75),
+        Math.sin(angle) * 0.7,
+      ).normalize();
+      const tint = shade(color, random.between(0.8, 1.25));
+      const sway = swayAt(along);
+
+      // The float, filled with gas, where the leaf begins.
+      const float = (out: number) => start.clone().addScaledVector(lean, out);
+      mesh.addTube(
+        [
+          [0, 0.008],
+          [0.06, 0.026],
+          [0.12, 0.009],
+        ].map(([out, radius]) => ({
+          center: float(out),
+          radius,
+          finish: { color: shade(tint, 1.15), sway, phase, glow: 0.04 },
+        })),
+        4,
+      );
+      addBlade(
+        mesh,
+        tint,
+        {
+          start: float(0.11),
+          lean,
+          length: random.between(0.42, 0.72) * (1 - along * 0.2),
+          width: random.between(0.05, 0.078),
+          phase: phase + random.between(-0.25, 0.25),
+          startSway: sway,
+          sway: 0.09,
+          ruffle: 0.02,
+          facing: random.between(-1.1, 1.1),
+        },
+        5,
+      );
+    }
+  }
+}
+
 function addGrass(
   mesh: MeshBuilder,
   color: THREE.Color,

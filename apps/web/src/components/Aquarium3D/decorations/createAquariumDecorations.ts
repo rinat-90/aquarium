@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { createReefLayer, type ReefInstance } from '../reef/createReefLayer';
+import type { MoverContext } from '../reef/movers';
 
 /** The decorations people place by hand: they can be selected and dragged. */
 export function createAquariumDecorations(scene: THREE.Scene) {
@@ -64,6 +65,8 @@ export function createAquariumDecorations(scene: THREE.Scene) {
       layer.items.get(id)?.group.position.set(x, y, 0);
     },
 
+    /** A crab waits while it is selected, so it can be moved. */
+    update: (context: MoverContext) => layer.update(context, draggingId ?? selectedId),
     setQuality: layer.setQuality,
     destroy: layer.destroy,
   };

@@ -5,6 +5,8 @@ import { BUBBLE_PRESETS } from './environment/presets';
 export type UnderwaterEffects = {
   update: (deltaTime: number, elapsed: number) => void;
   setBubbles: (preset: AquariumBubbles) => void;
+  /** Ice crystals that sink slowly, instead of the usual fine dust. */
+  setSnow: (snow: boolean) => void;
   /** Air that a fish drags along when it drops in. */
   releaseBubble: (x: number, y: number, z: number, size: number) => void;
   destroy: () => void;
@@ -12,6 +14,9 @@ export type UnderwaterEffects = {
 
 const SPLASH_BUBBLES = 48;
 const SPLASH_SECONDS = 2.4;
+
+const DUST_PARTICLES = 150;
+const SNOW_PARTICLES = 420;
 
 type Bubble = {
   position: THREE.Vector3;
@@ -298,7 +303,7 @@ export function createUnderwaterEffects(
   };
 
   // Tiny suspended underwater particles.
-  const particleCount = 150;
+  const particleCount = SNOW_PARTICLES;
 
   const particlePositions = new Float32Array(particleCount * 3);
 
@@ -323,6 +328,39 @@ export function createUnderwaterEffects(
     opacity: 0.22,
     depthWrite: false,
   });
+
+  // Snow sinks in the vertex shader, so it costs no work on the processor.
+  const snowUniforms = { uTime: { value: 0 }, uSink: { value: 0 } };
+  particleMaterial.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, snowUniforms);
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nuniform float uTime;\nuniform float uSink;')
+      .replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+        float pace = 0.6 + 0.4 * sin(position.x * 7.3 + position.z * 3.1);
+        float tall = ${tankHeight.toFixed(1)};
+        transformed.y = mod(position.y + tall * 0.5 - uTime * uSink * pace, tall) - tall * 0.5;
+        transformed.x += step(0.001, uSink) * 0.22 * sin(uTime * 0.35 * pace + position.z * 5.0);`,
+      )
+      .replace(
+        'gl_PointSize = size;',
+        'gl_PointSize = size * (0.6 + 0.8 * fract(position.z * 17.3));',
+      );
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <opaque_fragment>',
+      `diffuseColor.a *= 1.0 - smoothstep(0.15, 0.5, length(gl_PointCoord - 0.5));
+      #include <opaque_fragment>`,
+    );
+  };
+
+  const setSnow = (snow: boolean) => {
+    particleGeometry.setDrawRange(0, snow ? SNOW_PARTICLES : DUST_PARTICLES);
+    particleMaterial.size = snow ? 0.055 : 0.018;
+    particleMaterial.opacity = snow ? 0.75 : 0.22;
+    snowUniforms.uSink.value = snow ? 0.16 : 0;
+  };
+  setSnow(false);
 
   const particles = new THREE.Points(particleGeometry, particleMaterial);
 
@@ -379,6 +417,7 @@ export function createUnderwaterEffects(
       bubbleMesh.instanceMatrix.needsUpdate = true;
     }
 
+    snowUniforms.uTime.value = elapsed;
     particles.rotation.y = Math.sin(elapsed * 0.08) * 0.02;
 
     particles.position.y = Math.sin(elapsed * 0.15) * 0.025;
@@ -400,6 +439,7 @@ export function createUnderwaterEffects(
   return {
     update,
     setBubbles,
+    setSnow,
     releaseBubble,
     destroy,
   };

@@ -3,7 +3,7 @@ import type { AquariumDecorationAssetId } from './types';
 export type DecorationAssetDefinition = {
   id: AquariumDecorationAssetId;
   name: string;
-  category: 'coral' | 'plants' | 'rocks';
+  category: 'animals' | 'coral' | 'plants' | 'rocks';
   defaultColor: string;
   defaultScale: number;
   minScale: number;
@@ -11,6 +11,15 @@ export type DecorationAssetDefinition = {
 };
 
 const DECORATIONS: DecorationAssetDefinition[] = [
+  {
+    id: 'crab',
+    name: 'Crab',
+    category: 'animals',
+    defaultColor: '#a24a2c',
+    defaultScale: 0.8,
+    minScale: 0.5,
+    maxScale: 1.8,
+  },
   {
     id: 'shipwreck',
     name: 'Sunken Ship',
@@ -149,9 +158,18 @@ const DECORATIONS: DecorationAssetDefinition[] = [
   {
     id: 'starfish',
     name: 'Starfish',
-    category: 'coral',
+    category: 'animals',
     defaultColor: '#c8452b',
     defaultScale: 0.9,
+    minScale: 0.5,
+    maxScale: 1.8,
+  },
+  {
+    id: 'sea-urchin',
+    name: 'Sea Urchin',
+    category: 'animals',
+    defaultColor: '#6a3f8f',
+    defaultScale: 0.8,
     minScale: 0.5,
     maxScale: 1.8,
   },
@@ -183,6 +201,15 @@ const DECORATIONS: DecorationAssetDefinition[] = [
     maxScale: 1.8,
   },
   {
+    id: 'forest-kelp',
+    name: 'Forest Kelp',
+    category: 'plants',
+    defaultColor: '#7a8234',
+    defaultScale: 1,
+    minScale: 0.5,
+    maxScale: 1.4,
+  },
+  {
     id: 'seagrass',
     name: 'Seagrass',
     category: 'plants',
@@ -205,6 +232,24 @@ const DECORATIONS: DecorationAssetDefinition[] = [
     name: 'Ocean Rocks',
     category: 'rocks',
     defaultColor: '#8f887c',
+    defaultScale: 0.9,
+    minScale: 0.5,
+    maxScale: 1.8,
+  },
+  {
+    id: 'frosty-rocks',
+    name: 'Frosty Rocks',
+    category: 'rocks',
+    defaultColor: '#6f7a84',
+    defaultScale: 0.9,
+    minScale: 0.5,
+    maxScale: 1.8,
+  },
+  {
+    id: 'anchor-ice',
+    name: 'Ice Crystals',
+    category: 'rocks',
+    defaultColor: '#cfe9f4',
     defaultScale: 0.9,
     minScale: 0.5,
     maxScale: 1.8,
@@ -255,6 +300,7 @@ export const DECORATION_REGISTRY = Object.fromEntries(
 export const DECORATION_CATALOG = DECORATIONS.filter(({ id }) => id !== 'reef-fan');
 
 export const DECORATION_CATEGORIES = [
+  { id: 'animals', label: 'Animals' },
   { id: 'coral', label: 'Corals' },
   { id: 'plants', label: 'Plants' },
   { id: 'rocks', label: 'Rocks and wrecks' },

@@ -5,6 +5,7 @@ const ALGAE = new THREE.Color('#5d7f3a');
 const CRUST = new THREE.Color('#9a4f7d');
 const STONE = new THREE.Color('#8b857b');
 const CREAM = new THREE.Color('#cdbf98');
+const FROST = new THREE.Color('#e6f3f8');
 
 /** Old underwater stone: mottled, darker in dents, with patches of living crust. */
 function stoneColor(color: THREE.Color, point: THREE.Vector3, light: number, growth: number) {
@@ -19,10 +20,17 @@ function stoneColor(color: THREE.Color, point: THREE.Vector3, light: number, gro
   return result.multiplyScalar(light);
 }
 
-type Boulder = { center: THREE.Vector3; size: THREE.Vector3; seed: number; growth: number };
+type Boulder = {
+  center: THREE.Vector3;
+  size: THREE.Vector3;
+  seed: number;
+  growth: number;
+  /** White frost on top, from 0 to 1. */
+  frost?: number;
+};
 
 export function addBoulder(mesh: MeshBuilder, color: THREE.Color, boulder: Boulder) {
-  const { center, size, seed, growth } = boulder;
+  const { center, size, seed, growth, frost = 0 } = boulder;
   mesh.addGrid(
     20,
     32,
@@ -38,15 +46,19 @@ export function addBoulder(mesh: MeshBuilder, color: THREE.Color, boulder: Bould
       const large = bumps(x * 1.6 + seed, y * 1.6, z * 1.6);
       const small = bumps(x * 4.3, y * 4.3 + seed, z * 4.3);
       const tiny = bumps(x * 9, y * 9, z * 9 + seed);
-      const radius = 1 + large * 0.24 + small * 0.13 + tiny * 0.05;
+      const settled = THREE.MathUtils.smoothstep(y + small * 0.3 + tiny * 0.22, 0.34, 0.72) * frost;
+      const radius = 1 + large * 0.24 + small * 0.13 + tiny * 0.05 + settled * 0.035;
       const point = direction.clone().multiplyScalar(radius).multiply(size).add(center);
       // Dents and the side facing the floor get less light.
       const light = (0.62 + 0.38 * y) * (0.8 + small * 0.35 + tiny * 0.2);
       return {
         point,
         finish: {
-          color: stoneColor(color, point.clone().addScalar(seed), light, growth),
-          grain: -1,
+          color: stoneColor(color, point.clone().addScalar(seed), light, growth).lerp(
+            FROST,
+            settled * 0.9,
+          ),
+          grain: -1 + settled * 0.75,
         },
       };
     },
