@@ -1,8 +1,7 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
-import { getAuthenticatedUser } from '../lib/get-authenticated-user.js';
-import { isSiteOwner } from '../lib/site-owner.js';
+import { requireSiteOwner } from '../lib/require-site-owner.js';
 import {
   changePack,
   createPack,
@@ -19,13 +18,7 @@ const packParams = z.object({ id: z.string().min(1).max(100) });
 export async function adminPackRoutes(app: FastifyInstance) {
   const api = app.withTypeProvider<ZodTypeProvider>();
 
-  // Before the request is checked, so that nobody else learns what this accepts.
-  api.addHook('onRequest', async (request, reply) => {
-    if (!isSiteOwner(await getAuthenticatedUser(request))) {
-      return reply.code(404).send({ error: 'Not found' });
-    }
-    void reply.header('Cache-Control', 'private, no-store');
-  });
+  api.addHook('onRequest', requireSiteOwner);
 
   async function answer<T>(reply: FastifyReply, run: () => Promise<T>) {
     try {

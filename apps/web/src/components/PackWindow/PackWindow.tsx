@@ -57,15 +57,16 @@ export function PackScene({ pack }: { pack: PackThings }) {
 /** For example "Two themes, one animal and five decorations". */
 export function packSummary({ themes, species, decorations }: PackThings) {
   const parts = [
-    themes.length > 0 && count(themes.length, 'theme'),
-    species.length > 0 && count(species.length, 'animal'),
-    decorations.length > 0 && count(decorations.length, 'decoration'),
+    { many: themes.length, word: 'theme' },
+    { many: species.length, word: 'animal' },
+    { many: decorations.length, word: 'decoration' },
   ]
-    .filter((part) => part !== false)
-    .map((part, index) => (index === 0 ? part : part.toLowerCase()));
-  return parts.length < 2
-    ? (parts[0] ?? '')
-    : `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`;
+    .filter(({ many }) => many > 0)
+    .map(({ many, word }, index) =>
+      index === 0 ? count(many, word) : count(many, word).toLowerCase(),
+    );
+  const last = parts.pop() ?? '';
+  return parts.length > 0 ? `${parts.join(', ')} and ${last}` : last;
 }
 
 function PackContents({ pack }: { pack: Pack }) {
@@ -93,13 +94,12 @@ function PackContents({ pack }: { pack: Pack }) {
       )}
 
       <h3>
-        {[
-          animals.map((animal) => animal.name).join(', '),
-          pack.decorations.length > 0 && count(pack.decorations.length, 'decoration'),
-        ]
-          .filter(Boolean)
-          .map((part, index) => (index === 0 ? part : part && part.toLowerCase()))
-          .join(' and ')}
+        {animals.map((animal) => animal.name).join(', ')}
+        {animals.length > 0 && pack.decorations.length > 0 && ' and '}
+        {pack.decorations.length > 0 &&
+          (animals.length > 0
+            ? count(pack.decorations.length, 'decoration').toLowerCase()
+            : count(pack.decorations.length, 'decoration'))}
       </h3>
       <ul className="pack-window__things">
         {animals.map((animal) => (
@@ -221,7 +221,7 @@ export function PackWindow({
   lookOnly = false,
 }: Props) {
   const [confirming, setConfirming] = useState(
-    cameBack !== null && !cameBack.error && !cameBack.checkout,
+    !lookOnly && cameBack !== null && !cameBack.error && !cameBack.checkout,
   );
   const [access, setAccess] = useState<PackAccess | null>(null);
   const proof = access?.proof ?? null;

@@ -1,15 +1,14 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { useState } from 'react';
+import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { reefAssetSchema, themeIdSchema } from '@aquarium/aquarium-engine/content';
-import { findPack, PACKS, type Pack } from '@aquarium/aquarium-engine/packs';
+import { ALWAYS_FREE, type Pack } from '@aquarium/aquarium-engine/packs';
 import { FISH_SPECIES } from '../config/fishSpecies';
 import {
   DEFAULT_AQUARIUM_CUSTOMIZATION,
   type AquariumCustomization,
 } from '../features/aquarium-customization/types';
 import { AQUARIUM_THEMES } from '../features/aquarium-customization/themeRegistry';
-import { DECORATION_CATALOG } from '../features/aquarium-customization/decorationRegistry';
 import { keepTrial, readPackReturn, readTrial, withoutPackReturn } from '../lib/pack-trial';
 
 const mocks = vi.hoisted(() => ({
@@ -18,17 +17,41 @@ const mocks = vi.hoisted(() => ({
   finish: vi.fn(),
   social: vi.fn(async () => ({ error: null })),
 }));
-vi.mock('../lib/packs-api', async (original) => ({
-  ...(await original<typeof import('../lib/packs-api')>()),
-  packsApi: { access: mocks.access, get: mocks.get, finishCheckout: mocks.finish },
-}));
+vi.mock('../lib/packs-api', async (original) => {
+  const module = await original<typeof import('../lib/packs-api')>();
+  Object.assign(module.packsApi, {
+    access: mocks.access,
+    get: mocks.get,
+    finishCheckout: mocks.finish,
+  });
+  return module;
+});
 vi.mock('../lib/auth-client', () => ({ authClient: { signIn: { social: mocks.social } } }));
 
 const { AquariumAppearanceEditor } =
   await import('../components/AquariumAppearanceEditor/AquariumAppearanceEditor');
 const { PackWindow } = await import('../components/PackWindow/PackWindow');
 
-const lostWorlds = findPack('lost-worlds')!;
+const { packSummary } = await import('../components/PackWindow/PackWindow');
+const { ShopPage } = await import('../pages/ShopPage/ShopPage');
+
+const pack = (id: string, name: string, things: Partial<Pack>): Pack => ({
+  id,
+  name,
+  price: 499,
+  themes: [],
+  species: [],
+  decorations: [],
+  ...things,
+});
+const lostWorlds = pack('lost-worlds', 'Lost Worlds', {
+  themes: ['sunken-city', 'sunken-ruins'],
+  species: ['octopus'],
+  decorations: ['temple', 'statue', 'step-temple', 'ruin-column', 'ruin-arch'],
+});
+const nightGlow = pack('night-glow', 'Night Glow', { themes: ['glowing-reef', 'midnight-sea'] });
+const PACKS = [lostWorlds, nightGlow];
+const NOTHING = { themes: [], species: [], decorations: [] };
 
 beforeEach(() => {
   Element.prototype.scrollTo = vi.fn();
@@ -36,26 +59,17 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-describe('the list of packs', () => {
-  it('names only things that exist, each in one pack', () => {
-    const all = (pick: (pack: Pack) => readonly string[]) => PACKS.flatMap(pick);
-    for (const id of all((pack) => pack.themes)) {
-      expect(themeIdSchema.options).toContain(id);
-      expect(AQUARIUM_THEMES.map((theme) => theme.id)).toContain(id);
-    }
-    for (const id of all((pack) => pack.species)) expect(FISH_SPECIES).toHaveProperty(id);
-    for (const id of all((pack) => pack.decorations)) {
-      expect(reefAssetSchema.options).toContain(id);
-      expect(DECORATION_CATALOG.map((item) => item.id)).toContain(id);
-    }
-    const things = all((pack) => [...pack.themes, ...pack.species, ...pack.decorations]);
-    expect(new Set(things).size).toBe(things.length);
-  });
+it('names things that exist as always free, and the first theme among them', () => {
+  const themes = AQUARIUM_THEMES.map((theme) => theme.id);
+  for (const id of ALWAYS_FREE.themes) expect(themes).toContain(id);
+  expect(ALWAYS_FREE.themes).toContain(themes[0]);
+  for (const id of ALWAYS_FREE.species) expect(FISH_SPECIES).toHaveProperty(id);
+});
 
-  it('leaves the look of a new aquarium free', () => {
-    expect(PACKS.flatMap((pack) => pack.themes)).not.toContain('sunken-ship');
-    expect(PACKS.flatMap((pack) => pack.themes)).not.toContain(AQUARIUM_THEMES[0].id);
-  });
+it('says in words what is in a pack', () => {
+  expect(packSummary(lostWorlds)).toBe('Two themes, one animal and five decorations');
+  expect(packSummary(nightGlow)).toBe('Two themes');
+  expect(packSummary(NOTHING)).toBe('');
 });
 
 describe('decorating with packs', () => {
@@ -76,7 +90,9 @@ describe('decorating with packs', () => {
           saving={false}
           saveError={null}
           themes={AQUARIUM_THEMES}
-          packs={owned ? { owned, saved: start, onSeePack } : undefined}
+          packs={
+            owned ? { packs: PACKS, hidden: NOTHING, owned, saved: start, onSeePack } : undefined
+          }
         />
       );
     }
@@ -124,6 +140,83 @@ describe('decorating with packs', () => {
     expect(button('Save')).toBeTruthy();
     fireEvent.click(button(/^Sunken Ruins/));
     expect(button('See pack')).toBeTruthy();
+  });
+});
+
+it('leaves out what waits in a hidden pack, except the theme in use', () => {
+  const show = (themeId: string) =>
+    render(
+      <AquariumAppearanceEditor
+        open
+        value={{ ...DEFAULT_AQUARIUM_CUSTOMIZATION, themeId }}
+        onChange={() => {}}
+        onClose={() => {}}
+        onSave={() => {}}
+        saving={false}
+        saveError={null}
+        themes={AQUARIUM_THEMES}
+        packs={{
+          packs: [],
+          hidden: { ...NOTHING, themes: ['winter-sea'] },
+          owned: [],
+          saved: { ...DEFAULT_AQUARIUM_CUSTOMIZATION, themeId },
+          onSeePack: () => {},
+        }}
+      />,
+    );
+  show('sunny-reef');
+  expect(screen.queryByText('Winter Sea')).toBeNull();
+  cleanup();
+  show('winter-sea');
+  expect(screen.getByText('Winter Sea')).toBeTruthy();
+});
+
+describe('the shop', () => {
+  const access = { open: true, packs: PACKS, hidden: NOTHING, owned: ['night-glow'], paid: {} };
+  const visit = (address = '/shop') =>
+    render(
+      <MemoryRouter initialEntries={[address]}>
+        <ShopPage />
+      </MemoryRouter>,
+    );
+
+  it('shows the packs without prices, and the price inside one', async () => {
+    mocks.access.mockResolvedValue(access);
+    visit();
+    const card = await screen.findByRole('button', { name: /Lost Worlds/ });
+    expect(document.body.textContent).not.toContain('$');
+    fireEvent.click(card);
+    expect(screen.getByRole('button', { name: 'Get it for $4.99' })).toBeTruthy();
+  });
+
+  it('does not sell a pack twice', async () => {
+    mocks.access.mockResolvedValue(access);
+    visit();
+    fireEvent.click(await screen.findByRole('button', { name: /Night Glow.*You have it/ }));
+    expect(screen.getByRole('dialog', { name: 'Night Glow' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Get it/ })).toBeNull();
+  });
+
+  it('finishes a payment when the person comes back', async () => {
+    mocks.access.mockResolvedValue(access);
+    mocks.finish.mockResolvedValue({ status: 'got' });
+    visit('/shop?pack=lost-worlds&checkout=cs_test_1');
+    await waitFor(() => expect(mocks.finish).toHaveBeenCalledWith('cs_test_1'));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  it('is not there for people who do not see packs', async () => {
+    mocks.access.mockResolvedValue({ ...access, open: false, packs: [] });
+    visit();
+    expect(await screen.findByText('This page swam away')).toBeTruthy();
+  });
+
+  it('can try again when it did not load', async () => {
+    mocks.access.mockRejectedValueOnce(new Error('offline'));
+    visit();
+    mocks.access.mockResolvedValue(access);
+    fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('button', { name: /Lost Worlds/ })).toBeTruthy();
   });
 });
 
@@ -241,6 +334,6 @@ it('keeps what was tried while the person is away, for the same aquarium', () =>
 
 it('reads where the person came back from, and cleans the address', () => {
   const params = new URLSearchParams('aquariumId=a&pack=big-reef&checkout=cs_test_1');
-  expect(readPackReturn(params)).toMatchObject({ pack: { id: 'big-reef' }, checkout: 'cs_test_1' });
+  expect(readPackReturn(params)).toMatchObject({ packId: 'big-reef', checkout: 'cs_test_1' });
   expect(withoutPackReturn(params).toString()).toBe('aquariumId=a');
 });

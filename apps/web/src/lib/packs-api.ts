@@ -48,14 +48,25 @@ const NO_PACKS: PackAccess = {
 export function usePacks() {
   const [access, setAccess] = useState(NO_PACKS);
 
-  const refresh = useCallback(async () => setAccess(await packsApi.access()), []);
+  const [status, setStatus] = useState<'loading' | 'loaded' | 'failed'>('loading');
+
+  const refresh = useCallback(async () => {
+    try {
+      // During an update, a server of the version before may answer without the packs.
+      setAccess({ ...NO_PACKS, ...(await packsApi.access()) });
+      setStatus('loaded');
+    } catch (error) {
+      setStatus('failed');
+      throw error;
+    }
+  }, []);
 
   useEffect(() => {
     // The server checks again when something is saved, so the page works without this.
     refresh().catch((error: unknown) => console.warn('Could not load the packs:', error));
   }, [refresh]);
 
-  return { ...access, refresh };
+  return { ...access, status, refresh };
 }
 
 export type Packs = ReturnType<typeof usePacks>;

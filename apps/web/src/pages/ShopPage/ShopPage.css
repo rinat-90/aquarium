@@ -1,0 +1,33 @@
+.shop {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: 28px clamp(16px, 2vw, 28px);
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+}
+.shop__pack {
+  display: grid;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-panel);
+  background: none;
+  color: var(--muted);
+  font-size: 15px;
+  text-align: left;
+}
+.shop__pack > strong {
+  margin-top: 12px;
+  color: var(--text);
+  font-size: 19px;
+  font-weight: 650;
+}
+.shop__scene {
+  display: block;
+  aspect-ratio: 16 / 8;
+}
+.shop__scene .pack-scene {
+  border-radius: var(--radius-panel);
+}

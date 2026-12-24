@@ -96,6 +96,10 @@ The site's owner sees them at `/admin/visitors`. `/admin`, the area for the site
 
 Some themes, animals and decorations are in packs. Only the site's owner sees them; for everyone else everything is free.
 
+The owner makes packs at `/admin/packs`: the name, the price, what is inside and whether it is in the shop (`/shop`). What is in a pack that is not in the shop is held back from people who see packs. What is in no pack is free.
+
+A pack is put together from themes, animals and decorations that are in the code. A new one of those needs a deploy first, and is free until it is in a pack.
+
 Packs are paid for on Stripe's page, in test mode only: the API ignores a key that is not a test key. To set it up, use a Stripe sandbox:
 
 1. Turn on Managed Payments, which makes Stripe the seller. To test without it, set `STRIPE_MANAGED_PAYMENTS=off` for the API.

@@ -20,8 +20,10 @@ export const packSchema = z.strictObject({
   themes: listOf(themeIdSchema.exclude([...ALWAYS_FREE.themes])),
   species: listOf(speciesSchema.exclude(['drawn', 'finny', ...ALWAYS_FREE.species])),
   decorations: listOf(reefAssetSchema),
+  /** Whether the pack is in the shop. */
+  published: z.boolean(),
 });
-export const packChangeSchema = packSchema.partial().extend({ published: z.boolean().optional() });
+export const packChangeSchema = packSchema.partial();
 
 type PackInput = z.infer<typeof packSchema>;
 type PackRow = NonNullable<Awaited<ReturnType<typeof prisma.pack.findUnique>>>;
@@ -63,10 +65,14 @@ async function refuseShared(tx: Transaction, id: string | null, things: Partial<
   }
 }
 
-/** A new pack is hidden until it is published. */
-export const createPack = (input: PackInput) =>
+const isEmpty = (things: Record<(typeof KINDS)[number], readonly string[]>) =>
+  KINDS.every((kind) => things[kind].length === 0);
+const EMPTY_IN_SHOP = 'Put something in the pack before it goes to the shop.';
+
+export const createPack = ({ published, ...input }: PackInput) =>
   change(async (tx) => {
     await refuseShared(tx, null, input);
+    if (published && isEmpty(input)) throw new PackRefused(EMPTY_IN_SHOP);
     const base =
       input.name
         .toLowerCase()
@@ -79,7 +85,9 @@ export const createPack = (input: PackInput) =>
       (await tx.packPurchase.count({ where: { packId: id } }));
     let id = base;
     for (let next = 2; (await taken(id)) > 0; next++) id = `${base}-${next}`;
-    return toPack(await tx.pack.create({ data: { id, ...input } }));
+    return toPack(
+      await tx.pack.create({ data: { id, ...input, publishedAt: published ? new Date() : null } }),
+    );
   });
 
 export const changePack = (id: string, input: z.infer<typeof packChangeSchema>) =>
@@ -90,9 +98,7 @@ export const changePack = (id: string, input: z.infer<typeof packChangeSchema>) 
 
     const { published = saved.publishedAt !== null, ...data } = input;
     const next = { ...saved, ...data };
-    if (published && KINDS.every((kind) => next[kind].length === 0)) {
-      throw new PackRefused('Put something in the pack before you publish it.');
-    }
+    if (published && isEmpty(next)) throw new PackRefused(EMPTY_IN_SHOP);
     const loses = KINDS.some((kind) =>
       saved[kind].some((thing) => !(next[kind] as string[]).includes(thing)),
     );

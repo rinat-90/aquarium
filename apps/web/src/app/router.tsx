@@ -91,6 +91,19 @@ const FeedbackPage = lazy(() =>
 const ProfilePage = lazy(() =>
   import('../pages/ProfilePage/ProfilePage').then((module) => ({ default: module.ProfilePage })),
 );
+const ShopPage = lazy(() =>
+  import('../pages/ShopPage/ShopPage').then((module) => ({ default: module.ShopPage })),
+);
+const AdminPacksPage = lazy(() =>
+  import('../pages/AdminPage/packs/AdminPacksPage').then((module) => ({
+    default: module.AdminPacksPage,
+  })),
+);
+const PackEditorPage = lazy(() =>
+  import('../pages/AdminPage/packs/PackEditorPage').then((module) => ({
+    default: module.PackEditorPage,
+  })),
+);
 const AdminLayout = lazy(() =>
   import('../pages/AdminPage/AdminLayout').then((module) => ({ default: module.AdminLayout })),
 );
@@ -222,6 +235,11 @@ const routes: RouteObject[] = [
             path: '/tv/manage',
             element: lazyPage(<TvManagerPage />),
           },
+          // Until the shop opens for everyone, others get "page not found".
+          {
+            path: '/shop',
+            element: lazyPage(<ShopPage />),
+          },
           {
             path: '/profile',
             element: lazyPage(<ProfilePage />),
@@ -231,6 +249,8 @@ const routes: RouteObject[] = [
             path: '/admin',
             element: lazyPage(<AdminLayout />),
             children: [
+              { path: 'packs', element: lazyPage(<AdminPacksPage />) },
+              { path: 'packs/:id', element: lazyPage(<PackEditorPage />) },
               { index: true, element: <Navigate to="/admin/visitors" replace /> },
               { path: 'visitors', element: lazyPage(<VisitorsPage />) },
             ],

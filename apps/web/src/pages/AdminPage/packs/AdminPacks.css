@@ -1,0 +1,119 @@
+.admin-packs {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.admin-packs__pack {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 14px;
+  text-decoration: none;
+}
+.admin-packs__pack strong {
+  display: block;
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 600;
+}
+.admin-packs__pack:hover strong {
+  color: var(--selected);
+}
+.admin-packs__picture {
+  flex: none;
+  width: 112px;
+  aspect-ratio: 16 / 9;
+  border-radius: 10px;
+  object-fit: cover;
+}
+.admin-packs__state {
+  margin-left: auto;
+  text-align: right;
+}
+.admin-packs__pack strong.is-published {
+  color: var(--live);
+}
+
+.pack-editor section {
+  margin-top: 34px;
+}
+.pack-editor h2 {
+  margin: 0 0 12px;
+  font-size: 19px;
+  font-weight: 650;
+}
+.pack-editor__facts {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+.pack-editor__note {
+  margin: 0 0 14px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.pack-editor__themes {
+  grid-template-columns: repeat(auto-fill, minmax(min(46%, 170px), 1fr));
+}
+/* The pictures have empty space around the animal. */
+.pack-editor__animal {
+  display: grid;
+  place-items: center;
+}
+.pack-editor__animal .fish-sprite {
+  position: relative;
+  width: 130%;
+}
+.pack-editor .look-grid {
+  align-items: start;
+}
+/* Stays in sight, because the lists above are long. The page has 56px of space
+   under it, 28px on a phone, which this covers. */
+.pack-editor__footer {
+  position: sticky;
+  bottom: -56px;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 34px;
+  padding: 14px 0;
+  background: var(--wall);
+}
+.pack-editor__footer .ui-error {
+  flex-basis: 100%;
+  text-align: right;
+}
+
+@media (max-width: 1024px) {
+  .pack-editor__footer {
+    bottom: -28px;
+  }
+}
+@media (max-width: 600px) {
+  .admin-packs__pack {
+    flex-wrap: wrap;
+    gap: 4px 14px;
+  }
+  .admin-packs__picture {
+    width: 84px;
+  }
+  .admin-packs__pack > span:not(.admin-packs__state) {
+    flex: 1;
+  }
+  .admin-packs__state {
+    flex-basis: 100%;
+    margin-left: 98px;
+    text-align: left;
+  }
+  .pack-editor__facts {
+    grid-template-columns: 1fr;
+  }
+}

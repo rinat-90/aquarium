@@ -20,6 +20,7 @@ const { auth } = await import('../lib/auth.js');
 const { aquariumRoutes } = await import('../routes/aquariums.js');
 const { fishRoutes } = await import('../routes/fish.js');
 const { packRoutes } = await import('../routes/packs.js');
+const { adminPackRoutes } = await import('../routes/admin-packs.js');
 const { stripeWebhookRoutes } = await import('../routes/stripe-webhook.js');
 const { FakeStripe } = await import('./fake-stripe.js');
 
@@ -89,6 +90,7 @@ beforeAll(async () => {
   await app.register(aquariumRoutes);
   await app.register(fishRoutes);
   await app.register(packRoutes);
+  await app.register(adminPackRoutes);
   await app.register(stripeWebhookRoutes);
 });
 
@@ -97,6 +99,7 @@ afterEach(async () => {
   vi.unstubAllGlobals();
   mocks.changed.mockClear();
   await prisma.user.deleteMany({ where: { email: { in: emails } } });
+  await prisma.pack.deleteMany({ where: { id: { startsWith: 'test' } } });
 });
 
 afterAll(async () => {
@@ -111,6 +114,8 @@ describe('packs', () => {
 
     expect(await family.access()).toEqual({
       open: false,
+      packs: [],
+      hidden: { themes: [], species: [], decorations: [] },
       owned: [],
       proof: 'nothing',
       payments: false,
@@ -173,7 +178,7 @@ describe('packs', () => {
     expect(await owner.get('night-glow', 'wrong')).toBe(403);
     expect(await owner.get('night-glow', PASSWORD)).toBe(200);
     expect(await owner.get('big-reef')).toBe(403);
-    expect(await owner.get('no-such-pack', PASSWORD)).toBe(400);
+    expect(await owner.get('no-such-pack', PASSWORD)).toBe(404);
     expect((await owner.access()).owned).toEqual(['night-glow']);
   });
 
@@ -224,6 +229,117 @@ describe('packs', () => {
     await owner.get('lost-worlds', PASSWORD);
     await prisma.user.delete({ where: { id: owner.id } });
     expect(await prisma.packOwnership.count({ where: { userId: owner.id } })).toBe(0);
+  });
+});
+
+describe('publishing packs', () => {
+  const PACK = {
+    name: 'Test Winter',
+    price: 299,
+    themes: ['winter-sea'],
+    species: ['turtle'],
+    decorations: ['anchor-ice'],
+    published: false,
+  };
+  const ADDRESS = '/api/admin/packs';
+
+  it('is only for the owner of the site', async () => {
+    const family = await person({ runsSite: false });
+    for (const [method, url, body] of [
+      ['GET', ADDRESS],
+      ['POST', ADDRESS, PACK],
+      ['POST', ADDRESS, { wrong: true }],
+      ['PATCH', `${ADDRESS}/big-reef`, { price: 100 }],
+      ['DELETE', `${ADDRESS}/big-reef`],
+    ] as const) {
+      expect((await family.send(method, url, body)).statusCode).toBe(404);
+    }
+    expect((await app.inject({ url: ADDRESS })).statusCode).toBe(404);
+  });
+
+  it('holds everything in a hidden pack back until it is in the shop', async () => {
+    const owner = await person();
+    const tank = await owner.tank();
+    const theme = { themeId: 'winter-sea' };
+    expect(await owner.save(tank, theme)).toBe(200);
+    expect(await owner.save(tank, {})).toBe(200);
+
+    const made = await owner.send('POST', ADDRESS, PACK);
+    expect(made.json()).toEqual({ id: 'test-winter', ...PACK });
+    const before = await owner.access();
+    expect(before.packs.map((pack: { id: string }) => pack.id)).not.toContain('test-winter');
+    expect(before.hidden).toEqual({
+      themes: ['winter-sea'],
+      species: ['turtle'],
+      decorations: ['anchor-ice'],
+    });
+    expect(await owner.save(tank, theme)).toBe(403);
+    expect((await owner.send('POST', '/fish', { name: 'T', species: 'turtle' })).json().error).toBe(
+      'This is not available yet.',
+    );
+    expect(await owner.get('test-winter', PASSWORD)).toBe(404);
+
+    const change = { published: true, price: 599 };
+    expect((await owner.send('PATCH', `${ADDRESS}/test-winter`, change)).statusCode).toBe(200);
+    expect((await owner.access()).packs).toContainEqual(
+      expect.objectContaining({ id: 'test-winter', price: 599 }),
+    );
+    expect(await owner.get('test-winter', PASSWORD)).toBe(200);
+    expect(await owner.save(tank, theme)).toBe(200);
+
+    // Out of the shop again, it stays with whoever has it.
+    await owner.send('PATCH', `${ADDRESS}/test-winter`, { published: false });
+    expect((await owner.access()).packs).toContainEqual(
+      expect.objectContaining({ id: 'test-winter' }),
+    );
+    expect(await owner.save(tank, { ...theme, decorationInstances: [statue('x')] })).toBe(403);
+    expect((await owner.send('GET', ADDRESS)).json()).toContainEqual(
+      expect.objectContaining({ id: 'test-winter', published: false, owners: 1 }),
+    );
+  });
+
+  it('takes nothing away from people who have a pack', async () => {
+    const owner = await person();
+    await owner.send('POST', ADDRESS, { ...PACK, published: true });
+    await owner.get('test-winter', PASSWORD);
+    const url = `${ADDRESS}/test-winter`;
+    expect((await owner.send('PATCH', url, { themes: [] })).statusCode).toBe(409);
+    expect((await owner.send('DELETE', url)).statusCode).toBe(409);
+    const more = { themes: ['winter-sea', 'kelp-forest'] };
+    expect((await owner.send('PATCH', url, more)).json()).toMatchObject(more);
+
+    await owner.send('DELETE', '/api/packs/test-winter');
+    expect((await owner.send('PATCH', url, { themes: [] })).statusCode).toBe(200);
+    expect((await owner.send('DELETE', url)).statusCode).toBe(200);
+    expect((await owner.send('DELETE', url)).statusCode).toBe(404);
+  });
+
+  it('refuses what makes no sense', async () => {
+    const owner = await person();
+    const make = async (changes: object) =>
+      (await owner.send('POST', ADDRESS, { ...PACK, ...changes })).statusCode;
+    expect(await make({ price: 50 })).toBe(400);
+    expect(await make({ price: 4.99 })).toBe(400);
+    expect(await make({ name: ' ' })).toBe(400);
+    expect(await make({ themes: ['no-such-theme'] })).toBe(400);
+    // New aquariums and first fish need these.
+    expect(await make({ themes: ['sunken-ship'] })).toBe(400);
+    expect(await make({ species: ['clownfish'] })).toBe(400);
+    expect(await make({ species: ['drawn'] })).toBe(400);
+    // In the Lost Worlds pack.
+    expect(await make({ species: ['octopus'] })).toBe(409);
+    expect(await make({ themes: [], species: [], decorations: [], published: true })).toBe(409);
+
+    // The same thing twice at once, and the same name twice.
+    const both = await Promise.all([make({}), make({})]);
+    expect(both.sort()).toEqual([200, 409]);
+    const second = await owner.send('POST', ADDRESS, {
+      ...PACK,
+      themes: [],
+      species: [],
+      decorations: [],
+    });
+    expect(second.json().id).toBe('test-winter-2');
   });
 });
 
@@ -285,7 +401,9 @@ describe('paying for packs', () => {
       owned: ['lost-worlds'],
       paid: { 'lost-worlds': 'refund' },
     });
-    expect(await prisma.packPurchase.count({ where: { userId: owner.id } })).toBe(1);
+    expect(await prisma.packPurchase.findMany({ where: { userId: owner.id } })).toMatchObject([
+      { packName: 'Lost Worlds', amount: 499 },
+    ]);
     expect(stripe.refunds).toEqual([]);
     expect(await owner.get('lost-worlds', PASSWORD)).toBe(409);
   });
@@ -415,6 +533,19 @@ describe('paying for packs', () => {
     await prisma.user.delete({ where: { id: owner.id } });
     expect(await tell('checkout.session.completed', late.id)).toBe(200);
     expect(stripe.refunds).toEqual([second.payment, late.payment]);
+  });
+
+  it('returns the money when the pack was deleted while somebody paid', async () => {
+    const { stripe, tell } = connectStripe();
+    const owner = await person();
+    const pack = { name: 'Test', price: 299, themes: ['winter-sea'], species: [], decorations: [] };
+    await owner.send('POST', '/api/admin/packs', { ...pack, published: true });
+    await owner.buy('test');
+    const [session] = stripe.sessions.values();
+    expect((await owner.send('DELETE', '/api/admin/packs/test')).statusCode).toBe(200);
+    stripe.pay(session.id);
+    expect(await tell('checkout.session.completed', session.id)).toBe(200);
+    expect(stripe.refunds).toEqual([session.payment]);
   });
 
   it('does not take a pack back after 14 days', async () => {

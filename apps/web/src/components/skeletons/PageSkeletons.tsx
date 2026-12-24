@@ -4,15 +4,19 @@ import { Loading, Skeleton } from '../ui/Skeleton';
 // The skeletons use the pages' own styles, so that nothing moves when the page takes over.
 import '../AquariumRemote/AquariumRemote.css';
 import '../AquariumWindow/AquariumWindow.css';
+import '../AquariumAppearanceEditor/AquariumAppearanceEditor.css';
 import '../Auth/AuthScreen.css';
 import '../FishDrawing/FishDrawingCanvas.css';
 import '../MakeFish/MakeFishOptions.css';
+import '../PackWindow/PackWindow.css';
+import '../../pages/AdminPage/packs/AdminPacks.css';
 import '../../pages/AlbumPage/AlbumPage.css';
 import '../../pages/AquariumsPage/AquariumsPage.css';
 import '../../pages/ColoringPages/ColoringPages.css';
 import '../../pages/DrawFishPage/DrawFishPage.css';
 import '../../pages/LegalPage/LegalPage.css';
 import '../../pages/ProfilePage/ProfilePage.css';
+import '../../pages/ShopPage/ShopPage.css';
 import '../../pages/TvManagerPage/TvManagerPage.css';
 import '../../pages/TvPairPage/TvPairPage.css';
 import '../../pages/VisitorsPage/VisitorsPage.css';
@@ -26,7 +30,7 @@ const line = (width: string) => <Skeleton shape="text" width={width} />;
 const logo = <img src="/drawarium-header.webp" alt="" width={720} height={195} />;
 
 /** A page's heading, while the code of the page itself is loading. */
-function PageHead({ title }: { title: string }) {
+function PageHead({ title }: { title: ReactNode }) {
   return (
     <div className="page-head">
       <h1>{title}</h1>
@@ -207,7 +211,60 @@ export function VisitorsSkeleton({ title }: Titled) {
 }
 
 /** The pages for the owner of the site. Its navigation shows only once the server has said yes. */
+export function ShopSkeleton({ title }: Titled) {
+  return (
+    <Loading label="Opening the shop…">
+      {title && <PageHead title={title} />}
+      <ul className="shop">
+        {times(3, (index) => (
+          <li key={index} className="shop__pack">
+            <Skeleton className="pack-scene shop__scene" />
+            <strong>{line('50%')}</strong>
+            <span>{line('80%')}</span>
+          </li>
+        ))}
+      </ul>
+    </Loading>
+  );
+}
+
+export function AdminPacksSkeleton({ title }: Titled) {
+  return (
+    <Loading label="Loading the packs…">
+      {title && <PageHead title={title} />}
+      <ul className="admin-packs">
+        {times(3, (index) => (
+          <li key={index} className="admin-packs__pack">
+            <Skeleton className="admin-packs__picture" />
+            <span>
+              <strong>{line('8em')}</strong>
+              {line('12em')}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </Loading>
+  );
+}
+
+export function PackEditorSkeleton() {
+  return (
+    <Loading label="Opening the pack…">
+      <PageHead title={line('6em')} />
+      <Skeleton width="100%" height={48} />
+      <h2>{line('5em')}</h2>
+      <div className="look-grid pack-editor__themes">
+        {times(8, (index) => (
+          <Skeleton key={index} className="look-choice__art" />
+        ))}
+      </div>
+    </Loading>
+  );
+}
+
 export function AdminSkeleton({ path }: { path: string }) {
+  if (path === '/admin/packs') return <AdminPacksSkeleton title="Packs" />;
+  if (path.startsWith('/admin/packs/')) return <PackEditorSkeleton />;
   if (path === '/admin/visitors') return <VisitorsSkeleton title="Visitors" />;
   return <Loading label="Loading…">{line('8em')}</Loading>;
 }
