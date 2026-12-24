@@ -1,0 +1,90 @@
+.pack-window {
+  line-height: 1.4;
+}
+.pack-window h3 {
+  margin: 20px 0 10px;
+  font-size: 17px;
+  font-weight: 650;
+}
+.pack-window ul {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pack-window__scene {
+  position: relative;
+  overflow: hidden;
+  border-radius: 14px;
+}
+.pack-window__scene > img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 8;
+  object-fit: cover;
+  object-position: 50% 80%;
+}
+.pack-window ul.pack-window__themes {
+  grid-template-columns: 1fr 1fr;
+}
+.pack-window__themes li {
+  font-size: 14px;
+  font-weight: 500;
+}
+.pack-window__themes img {
+  display: block;
+  width: 100%;
+  margin-bottom: 6px;
+  aspect-ratio: 16 / 9;
+  border-radius: 14px;
+  object-fit: cover;
+}
+.pack-window ul.pack-window__things {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+.pack-window__things li {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  padding: 6px;
+  overflow: hidden;
+  border-radius: var(--radius-control);
+  background: var(--raised);
+}
+.pack-window__things li > img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+/* The pictures have empty space around the animal. */
+.pack-window__things .fish-sprite {
+  position: relative;
+  width: 130%;
+}
+.pack-window__note {
+  margin: 16px 0 0;
+  color: var(--muted);
+  font-size: 15px;
+}
+.pack-window__sum {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 20px;
+}
+.pack-window__sum img {
+  width: 84px;
+  border-radius: 10px;
+}
+.pack-window__sum span {
+  flex: 1;
+  color: var(--muted);
+  font-size: 14px;
+}
+.pack-window__sum span strong {
+  display: block;
+  color: var(--text);
+  font-size: 16px;
+}

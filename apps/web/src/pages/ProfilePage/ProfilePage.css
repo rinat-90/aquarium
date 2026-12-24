@@ -65,3 +65,32 @@
   flex-wrap: wrap;
   gap: 10px;
 }
+
+.profile-packs {
+  margin-bottom: 28px;
+}
+.profile-packs h2 {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.profile-packs ul {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.profile-packs li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.profile-packs img {
+  width: 84px;
+  border-radius: 10px;
+}
+.profile-packs span {
+  flex: 1;
+  font-weight: 600;
+}

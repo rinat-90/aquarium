@@ -28,6 +28,7 @@ import { feedbackRoutes } from './routes/feedback.js';
 import { fishRoutes } from './routes/fish.js';
 import { fishTextureRoutes } from './routes/fish-textures.js';
 import { guestRoutes } from './routes/guests.js';
+import { packRoutes } from './routes/packs.js';
 import { shareRoutes } from './routes/share.js';
 import { tvPairingRoutes } from './routes/tv-pairing.js';
 import { contentRoutes } from './routes/content.js';
@@ -217,6 +218,7 @@ async function start() {
     await app.register(visitRoutes);
     await app.register(waitingFishRoutes);
     await app.register(feedbackRoutes);
+    await app.register(packRoutes);
 
     // Start API server.
     await app.listen({

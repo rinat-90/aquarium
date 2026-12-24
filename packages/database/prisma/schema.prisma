@@ -20,6 +20,7 @@ model User {
   aquariums Aquarium[]
   fish      Fish[]
   waitingFish WaitingFish[]
+  packs     PackOwnership[]
 
   sessions Session[]
   accounts Account[]
@@ -78,6 +79,18 @@ model Fish {
 
   @@index([ownerId])
   @@index([aquariumId])
+}
+
+/// A pack of themes, animals and decorations that a person has. The packs
+/// themselves are listed in the engine's packs.ts.
+model PackOwnership {
+  userId    String
+  packId    String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, packId])
 }
 
 /// A fish made before signing up, so that it reaches the new account on any device.

@@ -10,6 +10,7 @@ import { createLimit } from '../lib/rate-limit.js';
 import { ensureDefaultAquarium } from '../services/aquarium.service.js';
 import { moveToAlbum } from '../services/album.service.js';
 import { newGuestCode } from '../services/guest.service.js';
+import { appearancePackProblem } from '../services/pack.service.js';
 import { hasRoom, MAX_AQUARIUMS_PER_USER } from '../services/capacity.service.js';
 import {
   aquariumIdParamsSchema,
@@ -181,6 +182,11 @@ export async function aquariumRoutes(app: FastifyInstance) {
           error: 'Unauthorized',
         });
       }
+
+      const { appearance } = request.body;
+      const problem =
+        appearance && (await appearancePackProblem(user, request.params.id, appearance));
+      if (problem) return reply.code(403).send({ error: problem });
 
       const result = await prisma.aquarium.updateMany({
         where: {

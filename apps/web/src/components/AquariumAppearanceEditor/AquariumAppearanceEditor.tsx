@@ -1,6 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '../ui/Button';
 import { Icon } from '../ui/Icon';
+import {
+  missingPacks,
+  packOfDecoration,
+  packOfTheme,
+  type Pack,
+} from '@aquarium/aquarium-engine/packs';
 import './AquariumAppearanceEditor.css';
 import {
   applyAquariumTheme,
@@ -47,6 +53,12 @@ type Props = {
   compact?: boolean;
   selectedDecorationId?: string | null;
   onDecorationSelect?: (id: string | null) => void;
+  /** What is locked for this person, and the look that is saved. Without it everything is free. */
+  packs?: {
+    owned: readonly string[];
+    saved: AquariumCustomization;
+    onSeePack: (pack: Pack) => void;
+  };
 };
 
 const backgrounds: { id: AquariumBackground; label: string; gradient: string }[] = [
@@ -201,6 +213,7 @@ export function AquariumAppearanceEditor({
   compact = false,
   selectedDecorationId = null,
   onDecorationSelect,
+  packs,
 }: Props) {
   const [catalogCategory, setCatalogCategory] = useState<CatalogCategory>('all');
   const [activeTab, setActiveTab] = useState<EditorTab>(initialTab);
@@ -308,7 +321,63 @@ export function AquariumAppearanceEditor({
 
   const full = decorationInstances.length >= MAX_DECORATIONS;
 
-  const saveButton = (
+  const isLocked = (pack: Pack | undefined) =>
+    packs !== undefined && pack !== undefined && !packs.owned.includes(pack.id);
+  // The saved theme stays free to go back to, whatever pack it is in now.
+  const isPackTheme = (theme: AquariumTheme) =>
+    isLocked(packOfTheme(theme.id)) && theme.id !== packs?.saved.themeId;
+  const isPackDecoration = (item: DecorationAssetDefinition) => isLocked(packOfDecoration(item.id));
+  const freeThemes = themes.filter((theme) => !isPackTheme(theme));
+  const packThemes = themes.filter(isPackTheme);
+  const shownDecorations = DECORATION_CATALOG.filter(
+    (item) => catalogCategory === 'all' || item.category === catalogCategory,
+  );
+  const packDecorations = shownDecorations.filter(isPackDecoration);
+  // Something in the aquarium is only being tried, so there is nothing to save yet.
+  const tried = packs && missingPacks(value, packs.saved, packs.owned)[0];
+
+  const themeChoice = (theme: AquariumTheme, pack?: Pack) => (
+    <button
+      key={theme.id}
+      type="button"
+      className="look-choice"
+      aria-pressed={isAquariumThemeSelected(value, theme)}
+      onClick={() => onChange(applyAquariumTheme(value, theme))}
+    >
+      <span className="look-choice__art" style={{ background: theme.gradient }}>
+        {theme.preview && <img src={theme.preview} alt="" loading="lazy" />}
+      </span>
+      {theme.name}
+      {pack && <small>{pack.name}</small>}
+    </button>
+  );
+
+  const decorationChoice = (item: DecorationAssetDefinition) => (
+    <button
+      key={item.id}
+      type="button"
+      className="look-choice"
+      disabled={full}
+      onClick={() => addDecoration(item.id)}
+      aria-label={`Add ${item.name}`}
+    >
+      <span className="look-choice__art">
+        <img src={decorationPicture(item.id)} alt="" width={160} height={160} loading="lazy" />
+      </span>
+      {item.name}
+    </button>
+  );
+
+  const packTitle = (
+    <h3>
+      From packs
+      <small>Tap to try</small>
+    </h3>
+  );
+
+  const saveButton = tried ? (
+    <Button onClick={() => packs.onSeePack(tried)}>See pack</Button>
+  ) : (
     <Button onClick={onSave} disabled={saving}>
       {saving ? 'Saving…' : 'Save'}
     </Button>
@@ -355,23 +424,7 @@ export function AquariumAppearanceEditor({
           <section aria-label="Themes">
             <p className="look-editor__hint">Your own decorations stay when you switch themes.</p>
             <div className="look-grid look-grid--themes">
-              {themes.map((theme) => {
-                const selected = isAquariumThemeSelected(value, theme);
-                return (
-                  <button
-                    key={theme.id}
-                    type="button"
-                    className="look-choice"
-                    aria-pressed={selected}
-                    onClick={() => onChange(applyAquariumTheme(value, theme))}
-                  >
-                    <span className="look-choice__art" style={{ background: theme.gradient }}>
-                      {theme.preview && <img src={theme.preview} alt="" loading="lazy" />}
-                    </span>
-                    {theme.name}
-                  </button>
-                );
-              })}
+              {freeThemes.map((theme) => themeChoice(theme))}
               <button
                 type="button"
                 className="look-choice"
@@ -387,6 +440,14 @@ export function AquariumAppearanceEditor({
                 Empty
               </button>
             </div>
+            {packThemes.length > 0 && (
+              <div className="look-packs">
+                {packTitle}
+                <div className="look-grid look-grid--themes">
+                  {packThemes.map((theme) => themeChoice(theme, packOfTheme(theme.id)))}
+                </div>
+              </div>
+            )}
           </section>
         )}
 
@@ -546,30 +607,16 @@ export function AquariumAppearanceEditor({
                 )}
               </div>
               <div className="look-grid look-grid--catalog">
-                {DECORATION_CATALOG.filter(
-                  (item) => catalogCategory === 'all' || item.category === catalogCategory,
-                ).map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    className="look-choice"
-                    disabled={full}
-                    onClick={() => addDecoration(item.id)}
-                    aria-label={`Add ${item.name}`}
-                  >
-                    <span className="look-choice__art">
-                      <img
-                        src={decorationPicture(item.id)}
-                        alt=""
-                        width={160}
-                        height={160}
-                        loading="lazy"
-                      />
-                    </span>
-                    {item.name}
-                  </button>
-                ))}
+                {shownDecorations.filter((item) => !isPackDecoration(item)).map(decorationChoice)}
               </div>
+              {packDecorations.length > 0 && (
+                <div className="look-packs">
+                  {packTitle}
+                  <div className="look-grid look-grid--catalog">
+                    {packDecorations.map(decorationChoice)}
+                  </div>
+                </div>
+              )}
             </section>
           </>
         )}
@@ -613,10 +660,8 @@ export function AquariumAppearanceEditor({
           )}
           {askingToLeave ? (
             <div role="alertdialog" aria-label="Unsaved changes" className="look-editor__leave">
-              <strong>Save your changes?</strong>
-              <Button onClick={onSave} disabled={saving} autoFocus>
-                {saving ? 'Saving…' : 'Save'}
-              </Button>
+              <strong>{tried ? `This look needs ${tried.name}` : 'Save your changes?'}</strong>
+              {saveButton}
               <Button variant="secondary" onClick={onClose} disabled={saving}>
                 Don't save
               </Button>

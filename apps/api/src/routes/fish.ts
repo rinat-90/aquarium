@@ -9,6 +9,7 @@ import { removeTextures } from '../lib/texture-storage.js';
 
 import { moveToAlbum } from '../services/album.service.js';
 import { hasRoom, lockOwner, MAX_FISH_PER_USER, NO_ROOM } from '../services/capacity.service.js';
+import { speciesPackProblem } from '../services/pack.service.js';
 import { fishIdParamsSchema, createFishSchema, updateFishSchema } from '../schemas/fish.schema.js';
 
 export async function fishRoutes(app: FastifyInstance) {
@@ -54,6 +55,9 @@ export async function fishRoutes(app: FastifyInstance) {
 
       const { name, species, bodyColor, finColor, size, aquariumId, headDirection, artist } =
         request.body;
+
+      const problem = await speciesPackProblem(user, species);
+      if (problem) return reply.code(403).send({ error: problem });
 
       const result = await prisma.$transaction(async (tx) => {
         await lockOwner(tx, user.id);
@@ -187,10 +191,15 @@ export async function fishRoutes(app: FastifyInstance) {
 
         const previousFish = await tx.fish.findFirst({
           where: { id: request.params.id, ownerId: user.id },
-          select: { aquariumId: true, size: true },
+          select: { aquariumId: true, size: true, species: true },
         });
 
         if (!previousFish) return { status: 404 as const, error: 'Fish not found' };
+
+        if (species !== previousFish.species) {
+          const problem = await speciesPackProblem(user, species);
+          if (problem) return { status: 403 as const, error: problem };
+        }
 
         // Check only when the fish needs more space than it has now, so an
         // aquarium that is already too full can still be edited.

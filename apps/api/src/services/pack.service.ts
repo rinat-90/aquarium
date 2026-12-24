@@ -1,0 +1,89 @@
+import { prisma } from '@aquarium/database';
+import {
+  missingPacks,
+  packOfSpecies,
+  packOfTheme,
+  type Pack,
+} from '@aquarium/aquarium-engine/packs';
+import { isSiteOwner } from '../lib/site-owner.js';
+import { FIRST_AQUARIUM_APPEARANCE } from './aquarium.service.js';
+import { lockOwner } from './capacity.service.js';
+
+type Account = { id: string; email: string; emailVerified: boolean };
+type Appearance = Parameters<typeof missingPacks>[0];
+
+/**
+ * Who sees the packs. Until they go on sale, only the person who runs the site
+ * does. For everyone else all of it is free, as if there were no packs.
+ */
+export const hasShop = (user: Account | null) => isSiteOwner(user);
+
+export async function ownedPacks(userId: string): Promise<string[]> {
+  const rows = await prisma.packOwnership.findMany({
+    where: { userId },
+    orderBy: { createdAt: 'asc' },
+  });
+  return rows.map((row) => row.packId);
+}
+
+const problem = (pack: Pack | undefined) =>
+  pack ? `This needs the ${pack.name} pack.` : undefined;
+
+/** Why this look cannot be saved, if it uses a pack the person does not have. */
+export async function appearancePackProblem(user: Account, aquariumId: string, next: Appearance) {
+  if (!hasShop(user)) return undefined;
+  const [saved, owned] = await Promise.all([
+    prisma.aquarium.findFirst({
+      where: { id: aquariumId, ownerId: user.id },
+      select: { appearance: true },
+    }),
+    ownedPacks(user.id),
+  ]);
+  return problem(missingPacks(next, (saved?.appearance ?? {}) as Appearance, owned)[0]);
+}
+
+/** Why the person cannot make this kind of animal, if it is in a pack they do not have. */
+export async function speciesPackProblem(user: Account, species: string | undefined) {
+  const pack = packOfSpecies(species);
+  if (!pack || !hasShop(user)) return undefined;
+  return (await ownedPacks(user.id)).includes(pack.id) ? undefined : problem(pack);
+}
+
+export async function addPack(userId: string, packId: string) {
+  await prisma.packOwnership.upsert({
+    where: { userId_packId: { userId, packId } },
+    create: { userId, packId },
+    update: {},
+  });
+}
+
+/**
+ * Takes a pack back. Aquariums that use one of its themes get the first theme
+ * again. Animals and decorations stay where they are.
+ *
+ * Returns the aquariums that changed, or null if the person did not have the pack.
+ */
+export async function removePack(userId: string, packId: string): Promise<string[] | null> {
+  return prisma.$transaction(async (tx) => {
+    await lockOwner(tx, userId);
+    const removed = await tx.packOwnership.deleteMany({ where: { userId, packId } });
+    if (removed.count === 0) return null;
+
+    const { themeId, background, substrate, lighting, bubbles } = FIRST_AQUARIUM_APPEARANCE;
+    const changed: string[] = [];
+    const aquariums = await tx.aquarium.findMany({
+      where: { ownerId: userId },
+      select: { id: true, appearance: true },
+    });
+    for (const { id, appearance } of aquariums) {
+      const look = appearance as Record<string, never> & Appearance;
+      if (packOfTheme(look.themeId)?.id !== packId) continue;
+      await tx.aquarium.update({
+        where: { id },
+        data: { appearance: { ...look, themeId, background, substrate, lighting, bubbles } },
+      });
+      changed.push(id);
+    }
+    return changed;
+  });
+}
