@@ -1,0 +1,16 @@
+import type { FishSpeciesId } from '../../config/fishSpecies';
+
+type Framing = { preview: number; picture: number };
+
+const FISH: Framing = { preview: 1.35, picture: 1.32 };
+
+// Kinds that fill the sphere around them less, or have to be turned less, get closer.
+const CLOSER: Partial<Record<FishSpeciesId, Framing>> = {
+  guppy: { preview: 1.14, picture: 1.22 },
+  turtle: { preview: 0.88, picture: 0.88 },
+  jellyfish: { preview: 1.08, picture: 1.08 },
+  seahorse: { preview: 1.08, picture: 1.08 },
+};
+
+/** How much larger than the animal's bounding sphere the view around it is. */
+export const framingOf = (species: FishSpeciesId): Framing => CLOSER[species] ?? FISH;

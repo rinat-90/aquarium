@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { Icon } from '../ui/Icon';
 import './AquariumQuickActions.css';
 
-import { Aquarium } from '@aquarium/aquarium-engine';
+import { Aquarium, toEngineSpecies } from '@aquarium/aquarium-engine';
 
 import { createThreeFish, type ThreeFish } from './ThreeFish';
 
@@ -350,9 +350,7 @@ export function ThreeAquariumView({
      * simulation instance.
      */
     const model = toFishSpecies(created.type === '3d' ? created.model : undefined);
-    // Only these swim in their own way; the engine moves all others alike.
-    const species =
-      model === 'angelfish' || model === 'guppy' || model === 'finny' ? model : 'basic';
+    const species = toEngineSpecies(model);
 
     const fish =
       (shown && aquarium.getFish().find((item) => item.id === created.id)) ??

@@ -1,11 +1,11 @@
 import * as THREE from 'three';
 
-const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
-const smooth = (from: number, to: number, value: number) => {
+export const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
+export const smooth = (from: number, to: number, value: number) => {
   const t = clamp01((value - from) / (to - from));
   return t * t * (3 - 2 * t);
 };
-const noise = (x: number, y: number) => {
+export const noise = (x: number, y: number) => {
   const value = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
   return value - Math.floor(value);
 };
@@ -27,7 +27,7 @@ export type SkinPattern = {
   patches?: [number, number, number, number][];
 };
 
-function toTexture(data: Uint8Array, width: number, height: number) {
+export function toTexture(data: Uint8Array, width: number, height: number) {
   const texture = new THREE.DataTexture(data, width, height, THREE.RGBAFormat);
   texture.magFilter = THREE.LinearFilter;
   texture.minFilter = THREE.LinearMipmapLinearFilter;

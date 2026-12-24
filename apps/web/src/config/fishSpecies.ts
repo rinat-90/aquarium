@@ -1,4 +1,13 @@
-export type FishSpeciesId = 'classic' | 'angelfish' | 'guppy' | 'clownfish' | 'blue-tang' | 'finny';
+export type FishSpeciesId =
+  | 'classic'
+  | 'angelfish'
+  | 'guppy'
+  | 'clownfish'
+  | 'blue-tang'
+  | 'turtle'
+  | 'jellyfish'
+  | 'seahorse'
+  | 'finny';
 
 export type FishAccess = 'free' | 'premium';
 
@@ -8,6 +17,9 @@ export type FishSpeciesDefinition = {
   /** The colors a new fish has until the person picks others. */
   bodyColor: string;
   finColor: string;
+  /** What the two colors are for, when the animal is not shaped like a fish. */
+  bodyLabel?: string;
+  finLabel?: string;
   access: FishAccess;
   packId?: string;
   previewOnly?: boolean;
@@ -49,6 +61,32 @@ export const FISH_SPECIES: Record<FishSpeciesId, FishSpeciesDefinition> = {
     name: 'Blue tang',
     bodyColor: '#1f5cff',
     finColor: '#ffd21f',
+    access: 'free',
+  },
+  turtle: {
+    id: 'turtle',
+    name: 'Sea turtle',
+    bodyColor: '#96591f',
+    finColor: '#8ba653',
+    bodyLabel: 'Shell',
+    finLabel: 'Head and flippers',
+    access: 'free',
+  },
+  jellyfish: {
+    id: 'jellyfish',
+    name: 'Jellyfish',
+    bodyColor: '#a9c8ff',
+    finColor: '#ff8fcb',
+    bodyLabel: 'Bell',
+    finLabel: 'Arms and tentacles',
+    access: 'free',
+  },
+  seahorse: {
+    id: 'seahorse',
+    name: 'Seahorse',
+    bodyColor: '#f5a21f',
+    finColor: '#ffd98a',
+    finLabel: 'Fins',
     access: 'free',
   },
   finny: {

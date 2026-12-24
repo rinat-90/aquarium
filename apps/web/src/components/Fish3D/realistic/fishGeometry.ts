@@ -181,16 +181,16 @@ function buildFin(shape: FinShape, side: number) {
   return geometry;
 }
 
-function merge(parts: THREE.BufferGeometry[]) {
+export function mergeParts(parts: THREE.BufferGeometry[]) {
   const merged = mergeGeometries(parts, false);
   parts.forEach((part) => part.dispose());
-  if (!merged) throw new Error('Could not merge the parts of a fish.');
+  if (!merged) throw new Error('Could not merge the parts of an animal.');
   return merged;
 }
 
 /** All fins in one mesh. */
 export function buildFins(shapes: FinShape[]) {
-  return merge(
+  return mergeParts(
     shapes.flatMap((shape) =>
       shape.pairAt === undefined ? [buildFin(shape, 0)] : [buildFin(shape, 1), buildFin(shape, -1)],
     ),
@@ -201,14 +201,19 @@ export function buildFins(shapes: FinShape[]) {
 export function buildEyes(body: BodyShape, place: number, height: number, radius: number) {
   const [, top, , width] = sectionAt(body.sections, place);
   const depth = width * Math.sqrt(Math.max(0, 1 - (height / top) ** 2));
-  return merge(
+  return buildEyePair(place * body.halfLength, height, depth, radius);
+}
+
+/** Two eyes at this distance from the middle of the head. */
+export function buildEyePair(x: number, y: number, depth: number, radius: number) {
+  return mergeParts(
     [1, -1].map((side) => {
       const geometry = new THREE.SphereGeometry(1, 28, 18);
       const local = geometry.getAttribute('position').clone();
       for (let i = 0; i < local.count; i += 1) local.setZ(i, local.getZ(i) * side);
       geometry.setAttribute('aEye', local);
       geometry.scale(radius, radius, radius * 0.62);
-      geometry.translate(place * body.halfLength, height, side * (depth - radius * 0.2));
+      geometry.translate(x, y, side * (depth - radius * 0.2));
       return geometry;
     }),
   );

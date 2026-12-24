@@ -14,9 +14,6 @@ type Uniforms = Record<string, { value: unknown }>;
 
 // The whole fish bends along one curve, so the fins stay on the body.
 const SWIM_GLSL = /* glsl */ `
-uniform vec4 uSwim;
-uniform vec4 uSpine;
-
 float spineOffset(float s) {
   float stroke = (0.012 + 0.115 * s * s) * uSpine.z * uSwim.y * sin(uSwim.x - s * 3.6);
   return (stroke - uSwim.z * (s - 0.42) * (s - 0.42)) * uSpine.y;
@@ -37,8 +34,8 @@ vec3 bendPoint(vec3 p) {
   return vec3(p.x + across.x * p.z, p.y, spineOffset(spineShare(p.x)) + across.y * p.z);
 }
 
-vec3 bendNormal(vec3 n, float x) {
-  vec2 across = spineAcross(x);
+vec3 bendNormal(vec3 n, vec3 p) {
+  vec2 across = spineAcross(p.x);
   return vec3(n.x * across.y + n.z * across.x, n.y, -n.x * across.x + n.z * across.y);
 }
 `;
@@ -51,6 +48,13 @@ vec3 skyMirror(vec3 n, vec3 view, float amount) {
   return vec3(0.5, 0.8, 0.9) * smoothstep(0.05, 0.95, mirrored.y) * (0.25 + edge) * amount;
 }
 `;
+
+/** How an animal that is not shaped like a fish moves. Without one, the body bends like a fish. */
+export type Motion = {
+  key: string;
+  /** Defines `bendPoint(vec3 p)` and `bendNormal(vec3 n, vec3 p)`; may declare attributes. */
+  glsl: string;
+};
 
 type Part = {
   key: string;
@@ -67,14 +71,24 @@ type Part = {
   light: string;
 };
 
-function addPart(material: THREE.Material, swim: SwimUniforms, part: Part) {
+const FISH_MOTION: Motion = { key: 'fish', glsl: SWIM_GLSL };
+
+export function addPart(
+  material: THREE.Material,
+  swim: SwimUniforms,
+  part: Part,
+  motion: Motion = FISH_MOTION,
+) {
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, swim, part.uniforms);
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', `#include <common>\n${SWIM_GLSL}\n${part.vertexHead}`)
+      .replace(
+        '#include <common>',
+        `#include <common>\nuniform vec4 uSwim;\nuniform vec4 uSpine;\n${motion.glsl}\n${part.vertexHead}`,
+      )
       .replace(
         '#include <beginnormal_vertex>',
-        '#include <beginnormal_vertex>\nobjectNormal = bendNormal(objectNormal, position.x);',
+        '#include <beginnormal_vertex>\nobjectNormal = bendNormal(objectNormal, position);',
       )
       .replace(
         '#include <begin_vertex>',
@@ -87,7 +101,7 @@ function addPart(material: THREE.Material, swim: SwimUniforms, part: Part) {
       .replace('#include <opaque_fragment>', `${part.light}\n#include <opaque_fragment>`);
   };
   // Fish of every kind share these programs; only their uniforms differ.
-  material.customProgramCacheKey = () => `fish-${part.key}`;
+  material.customProgramCacheKey = () => `${motion.key}-${part.key}`;
 }
 
 export type SkinUniforms = {
@@ -97,31 +111,34 @@ export type SkinUniforms = {
 };
 
 /** Scales, a dark back, a pale belly, and the person's own painting under the same light. */
-export function createSkinMaterial(swim: SwimUniforms, uniforms: SkinUniforms) {
+export function createSkinMaterial(swim: SwimUniforms, uniforms: SkinUniforms, motion?: Motion) {
   const material = new THREE.MeshStandardMaterial({ roughness: 0.42, metalness: 0 });
-  addPart(material, swim, {
-    key: 'skin',
-    uniforms: { ...uniforms, uSurfaceDetail: underwaterUniforms.uSurfaceDetail },
-    vertexHead: /* glsl */ `
+  addPart(
+    material,
+    swim,
+    {
+      key: 'skin',
+      uniforms: { ...uniforms, uSurfaceDetail: underwaterUniforms.uSurfaceDetail },
+      vertexHead: /* glsl */ `
       attribute vec2 aSkin;
       varying vec2 vSkin;
       varying vec2 vPaint;`,
-    vertexMove: 'vSkin = aSkin; vPaint = uv;',
-    fragmentHead: /* glsl */ `
+      vertexMove: 'vSkin = aSkin; vPaint = uv;',
+      fragmentHead: /* glsl */ `
       varying vec2 vSkin;
       varying vec2 vPaint;
       uniform sampler2D uSkin;
       uniform sampler2D uPaint;
       uniform vec3 uAccent;
       uniform float uSurfaceDetail;`,
-    color: /* glsl */ `
+      color: /* glsl */ `
       // Red darkens, green pales, blue is the height of a scale, alpha is the accent color.
       vec4 skin = texture2D(uSkin, vSkin);
       vec4 painted = texture2D(uPaint, vPaint);
       vec3 skinColor = mix(diffuseColor.rgb, uAccent, skin.a);
       skinColor = mix(skinColor, vec3(1.0, 0.96, 0.88), skin.g) * skin.r;
       diffuseColor.rgb = mix(skinColor, painted.rgb * mix(1.0, skin.r, 0.4), painted.a);`,
-    normal: /* glsl */ `
+      normal: /* glsl */ `
       if (uSurfaceDetail > 0.0) {
         vec2 dx = dFdx(vSkin);
         vec2 dy = dFdy(vSkin);
@@ -134,9 +151,11 @@ export function createSkinMaterial(swim: SwimUniforms, uniforms: SkinUniforms) {
         vec3 slope = sign(det) * (rise.x * r1 + rise.y * r2) * 0.028;
         normal = normalize(abs(det) * normal - slope);
       }`,
-    light: /* glsl */ `
+      light: /* glsl */ `
       outgoingLight += skyMirror(normal, normalize(vViewPosition), 0.08 + 0.2 * skin.b);`,
-  });
+    },
+    motion,
+  );
   return material;
 }
 
@@ -147,7 +166,7 @@ export type FinUniforms = {
 };
 
 /** Thin skin between rays: clearer towards the edge, and glowing when lit from behind. */
-export function createFinMaterial(swim: SwimUniforms, uniforms: FinUniforms) {
+export function createFinMaterial(swim: SwimUniforms, uniforms: FinUniforms, motion?: Motion) {
   const material = new THREE.MeshStandardMaterial({
     roughness: 0.5,
     metalness: 0,
@@ -156,17 +175,20 @@ export function createFinMaterial(swim: SwimUniforms, uniforms: FinUniforms) {
     depthWrite: false,
   });
   material.forceSinglePass = true;
-  addPart(material, swim, {
-    key: 'fin',
-    uniforms,
-    vertexHead: /* glsl */ `
+  addPart(
+    material,
+    swim,
+    {
+      key: 'fin',
+      uniforms,
+      vertexHead: /* glsl */ `
       // How freely this point waves, where a paired fin is hinged (x, z), and its side.
       attribute vec4 aFin;
       // How much body color it takes, and how black its outer edge and its two sides are.
       attribute vec3 aFinLook;
       varying vec2 vFin;
       varying vec3 vFinLook;`,
-    vertexMove: /* glsl */ `
+      vertexMove: /* glsl */ `
       vFin = uv;
       vFinLook = aFinLook;
       if (aFin.w != 0.0) {
@@ -180,13 +202,13 @@ export function createFinMaterial(swim: SwimUniforms, uniforms: FinUniforms) {
         transformed.z += aFin.x * aFin.x * uSpine.w *
           (sin(lag) * (0.35 + 0.65 * uSwim.y) + 0.35 * sin(uSwim.w * 0.7 + uv.x * 7.0));
       }`,
-    fragmentHead: /* glsl */ `
+      fragmentHead: /* glsl */ `
       varying vec2 vFin;
       varying vec3 vFinLook;
       uniform sampler2D uFin;
       uniform vec3 uBody;
       uniform float uRootMix;`,
-    color: /* glsl */ `
+      color: /* glsl */ `
       // Red darkens the rays and spots, green is how solid the skin is.
       vec4 fin = texture2D(uFin, vFin);
       float black = max(vFinLook.y * smoothstep(0.74, 0.86, vFin.y),
@@ -195,25 +217,30 @@ export function createFinMaterial(swim: SwimUniforms, uniforms: FinUniforms) {
         max(vFinLook.x, uRootMix * (1.0 - smoothstep(0.0, 0.55, vFin.y)))) * fin.r;
       diffuseColor.rgb *= 1.0 - 0.94 * black;
       diffuseColor.a = min(1.0, fin.g * (1.0 + 0.4 * black));`,
-    light: /* glsl */ `
+      light: /* glsl */ `
       outgoingLight += diffuseColor.rgb * (1.0 - fin.g) * 0.5;`,
-  });
+    },
+    motion,
+  );
   return material;
 }
 
 /** A dark pupil in a metallic ring, drawn per pixel so it can look around. */
-export function createEyeMaterial(swim: SwimUniforms, iris: THREE.Color) {
+export function createEyeMaterial(swim: SwimUniforms, iris: THREE.Color, motion?: Motion) {
   const material = new THREE.MeshStandardMaterial({ color: iris, roughness: 0.12, metalness: 0 });
-  addPart(material, swim, {
-    key: 'eye',
-    uniforms: {},
-    vertexHead: /* glsl */ `
+  addPart(
+    material,
+    swim,
+    {
+      key: 'eye',
+      uniforms: {},
+      vertexHead: /* glsl */ `
       attribute vec3 aEye;
       varying vec3 vEye;
       uniform vec2 uGaze;`,
-    vertexMove: 'vEye = aEye - vec3(uGaze, 0.0);',
-    fragmentHead: 'varying vec3 vEye;',
-    color: /* glsl */ `
+      vertexMove: 'vEye = aEye - vec3(uGaze, 0.0);',
+      fragmentHead: 'varying vec3 vEye;',
+      color: /* glsl */ `
       float ring = length(vEye.xy);
       float soft = fwidth(ring) + 0.02;
       vec3 irisColor = diffuseColor.rgb * (0.75 + 0.5 * smoothstep(0.45, 0.6, ring));
@@ -221,10 +248,12 @@ export function createEyeMaterial(swim: SwimUniforms, iris: THREE.Color) {
       irisColor *= 1.0 - 0.6 * smoothstep(0.05, 0.75, vEye.y);
       diffuseColor.rgb = mix(vec3(0.004, 0.006, 0.01), irisColor, smoothstep(0.5 - soft, 0.5 + soft, ring));
       diffuseColor.rgb *= 1.0 - 0.85 * smoothstep(0.84, 0.98, ring);`,
-    light: /* glsl */ `
+      light: /* glsl */ `
       outgoingLight += skyMirror(normal, normalize(vViewPosition), 0.9);
       // The small bright window of a wet, living eye.
       outgoingLight += vec3(0.95) * (1.0 - smoothstep(0.1, 0.16, length(vEye.xy - vec2(0.2, 0.3))));`,
-  });
+    },
+    motion,
+  );
   return material;
 }

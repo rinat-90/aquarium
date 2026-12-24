@@ -1,6 +1,12 @@
 import type { Fish, Food, Vector3 } from '@aquarium/types';
 
-export type FishSpecies = 'basic' | 'angelfish' | 'guppy' | 'finny';
+export type FishSpecies =
+  'basic' | 'angelfish' | 'guppy' | 'finny' | 'turtle' | 'jellyfish' | 'seahorse';
+
+/** The engine's own word for a kind; it moves the kinds it does not know alike. */
+export function toEngineSpecies(kind: string): FishSpecies {
+  return Object.hasOwn(SPECIES_TRAITS, kind) ? (kind as FishSpecies) : 'basic';
+}
 
 export type SwimArea = {
   minX: number;
@@ -21,6 +27,85 @@ type FishPersonality = {
   verticalRange: number;
   depthRange: number;
   foodExcitement: number;
+};
+
+/** The least of a trait, and how much more of it one animal may have than another. */
+type Trait = [least: number, spread: number];
+
+type SpeciesTraits = {
+  cruiseSpeed: Trait;
+  turnResponsiveness: Trait;
+  verticalRange: Trait;
+  depthRange: Trait;
+  foodExcitement: Trait;
+  /** Seconds before the first pause and between pauses, and the length of a pause. */
+  pause: { first: number; between: number; length: Trait };
+  /** How much of a fish's speed it reaches when touched. */
+  dash: number;
+};
+
+const BASIC_TRAITS: SpeciesTraits = {
+  cruiseSpeed: [0.9, 0.3],
+  turnResponsiveness: [0.95, 0.35],
+  verticalRange: [0.75, 0.55],
+  depthRange: [0.75, 0.55],
+  foodExcitement: [1.2, 0.3],
+  pause: { first: 10, between: 11, length: [1.2, 2.5] },
+  dash: 1,
+};
+
+const SPECIES_TRAITS: Record<FishSpecies, SpeciesTraits> = {
+  basic: BASIC_TRAITS,
+  finny: BASIC_TRAITS,
+  angelfish: {
+    cruiseSpeed: [0.68, 0.18],
+    turnResponsiveness: [0.52, 0.18],
+    verticalRange: [0.35, 0.3],
+    depthRange: [0.5, 0.35],
+    foodExcitement: [1.35, 0.3],
+    pause: { first: 6, between: 7, length: [2.5, 2.5] },
+    dash: 1,
+  },
+  // Guppies cruise actively, turn quickly and explore smaller areas.
+  guppy: {
+    cruiseSpeed: [1.02, 0.28],
+    turnResponsiveness: [1.15, 0.35],
+    verticalRange: [0.65, 0.35],
+    depthRange: [0.85, 0.35],
+    foodExcitement: [1.5, 0.3],
+    pause: { first: 5, between: 5, length: [0.7, 1.2] },
+    dash: 1,
+  },
+  // Long, calm lines with wide turns.
+  turtle: {
+    cruiseSpeed: [0.72, 0.18],
+    turnResponsiveness: [0.42, 0.14],
+    verticalRange: [0.9, 0.5],
+    depthRange: [0.7, 0.4],
+    foodExcitement: [1.05, 0.25],
+    pause: { first: 12, between: 14, length: [1.5, 2] },
+    dash: 0.75,
+  },
+  // Rises and sinks more than it travels.
+  jellyfish: {
+    cruiseSpeed: [0.36, 0.14],
+    turnResponsiveness: [0.4, 0.15],
+    verticalRange: [1.9, 0.8],
+    depthRange: [0.5, 0.3],
+    foodExcitement: [0.7, 0.15],
+    pause: { first: 8, between: 9, length: [1.5, 2] },
+    dash: 0.4,
+  },
+  // A slow swimmer that hovers between short trips.
+  seahorse: {
+    cruiseSpeed: [0.36, 0.14],
+    turnResponsiveness: [0.6, 0.2],
+    verticalRange: [0.9, 0.4],
+    depthRange: [0.45, 0.3],
+    foodExcitement: [0.8, 0.2],
+    pause: { first: 4, between: 5, length: [3, 3] },
+    dash: 0.5,
+  },
 };
 
 type FishActivity = {
@@ -591,9 +676,9 @@ export class Aquarium {
     }
 
     if (fish.behavior === 'startled') {
-      targetSpeed = fish.speed * 3.6;
+      targetSpeed = fish.speed * 3.6 * this.getTraits(fish.id).dash;
     } else if (fish.behavior === 'greeting') {
-      targetSpeed = fish.speed * 2.2;
+      targetSpeed = fish.speed * 2.2 * this.getTraits(fish.id).dash;
 
       if (distanceToTarget < 1) {
         // Arrived: hover at the glass for a moment.
@@ -908,9 +993,7 @@ export class Aquarium {
   }
 
   private updateActivity(fish: Fish): boolean {
-    const species = this.species.get(fish.id);
-    const isAngelfish = species === 'angelfish';
-    const isGuppy = species === 'guppy';
+    const { pause } = this.getTraits(fish.id);
 
     let activity = this.activities.get(fish.id);
 
@@ -918,7 +1001,7 @@ export class Aquarium {
       activity = {
         idleUntil: 0,
 
-        nextIdleAt: this.elapsedTime + (isAngelfish ? 6 : isGuppy ? 5 : 10) + Math.random() * 10,
+        nextIdleAt: this.elapsedTime + pause.first + Math.random() * 10,
       };
 
       this.activities.set(fish.id, activity);
@@ -936,18 +1019,20 @@ export class Aquarium {
     }
 
     if (this.elapsedTime >= activity.nextIdleAt) {
-      const idleDuration =
-        (isAngelfish ? 2.5 : isGuppy ? 0.7 : 1.2) + Math.random() * (isGuppy ? 1.2 : 2.5);
+      const idleDuration = pause.length[0] + Math.random() * pause.length[1];
 
       activity.idleUntil = this.elapsedTime + idleDuration * (1 + this.calm);
 
-      activity.nextIdleAt =
-        activity.idleUntil + (isAngelfish ? 7 : isGuppy ? 5 : 11) + Math.random() * 10;
+      activity.nextIdleAt = activity.idleUntil + pause.between + Math.random() * 10;
 
       return true;
     }
 
     return false;
+  }
+
+  private getTraits(fishId: string): SpeciesTraits {
+    return SPECIES_TRAITS[this.species.get(fishId) ?? 'basic'];
   }
 
   private getPersonality(fish: Fish): FishPersonality {
@@ -968,45 +1053,15 @@ export class Aquarium {
 
     const random = (offset: number) => this.seededRandom(seed + offset);
 
-    const species = this.species.get(fish.id);
-    const angelfish = species === 'angelfish';
-    const guppy = species === 'guppy';
+    const traits = this.getTraits(fish.id);
+    const pick = ([least, spread]: Trait, offset: number) => least + random(offset) * spread;
 
     const personality: FishPersonality = {
-      // Guppies cruise actively, but aren't constantly sprinting.
-      cruiseSpeed: angelfish
-        ? 0.68 + random(11) * 0.18
-        : guppy
-          ? 1.02 + random(11) * 0.28
-          : 0.9 + random(11) * 0.3,
-
-      // Guppies turn quickly and explore smaller areas.
-      turnResponsiveness: angelfish
-        ? 0.52 + random(23) * 0.18
-        : guppy
-          ? 1.15 + random(23) * 0.35
-          : 0.95 + random(23) * 0.35,
-
-      // Moderate vertical exploration.
-      verticalRange: angelfish
-        ? 0.35 + random(37) * 0.3
-        : guppy
-          ? 0.65 + random(37) * 0.35
-          : 0.75 + random(37) * 0.55,
-
-      // Guppies explore foreground and background.
-      depthRange: angelfish
-        ? 0.5 + random(51) * 0.35
-        : guppy
-          ? 0.85 + random(51) * 0.35
-          : 0.75 + random(51) * 0.55,
-
-      // Slightly more excitement when food appears.
-      foodExcitement: angelfish
-        ? 1.35 + random(67) * 0.3
-        : guppy
-          ? 1.5 + random(67) * 0.3
-          : 1.2 + random(67) * 0.3,
+      cruiseSpeed: pick(traits.cruiseSpeed, 11),
+      turnResponsiveness: pick(traits.turnResponsiveness, 23),
+      verticalRange: pick(traits.verticalRange, 37),
+      depthRange: pick(traits.depthRange, 51),
+      foodExcitement: pick(traits.foodExcitement, 67),
     };
 
     this.personalities.set(fish.id, personality);
