@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { Pack } from '@aquarium/aquarium-engine/packs';
 import { FISH_SPECIES, type FishSpeciesId } from '../../config/fishSpecies';
 import {
@@ -7,6 +7,7 @@ import {
 } from '../../features/aquarium-customization/decorationRegistry';
 import { AQUARIUM_THEMES } from '../../features/aquarium-customization/themeRegistry';
 import { googleProblem } from '../../lib/google-sign-in';
+import type { PackReturn } from '../../lib/pack-trial';
 import { formatPrice, packsApi, type PackAccess } from '../../lib/packs-api';
 import { ModelSprite } from '../AquariumWindow/FishSprite';
 import { GoogleButton } from '../GoogleButton/GoogleButton';
@@ -16,12 +17,10 @@ import './PackWindow.css';
 
 type Props = {
   pack: Pack;
-  /** Where Google brings the person back to. That page opens this window again. */
+  /** Where Stripe and Google bring the person back to. That page opens this window again. */
   returnTo: string;
-  /** Came back from Google: go on where they left. */
-  resume?: boolean;
-  /** What Google answered, if it sent the person back with a problem. */
-  googleError?: string | null;
+  /** Came back from Stripe or Google: go on where they left. */
+  cameBack?: Pick<PackReturn, 'error' | 'checkout'> | null;
   onGot: () => Promise<void>;
   onClose: () => void;
 };
@@ -91,27 +90,109 @@ function PackContents({ pack }: { pack: Pack }) {
   );
 }
 
-/** What is in a pack, and then the step where a grown-up confirms. */
-export function PackWindow({
+function PackSum({ pack }: { pack: Pack }) {
+  return (
+    <div className="pack-window__sum">
+      <img src={`/themes/${pack.themes[0]}.webp`} alt="" />
+      <span>
+        <strong>{pack.name}</strong>
+        One payment, no subscription
+      </span>
+      <strong>{formatPrice(pack.price)}</strong>
+    </div>
+  );
+}
+
+/** After paying: asks the server for the pack. Stripe has usually told it already. */
+function FinishPayment({
   pack,
-  returnTo,
-  resume = false,
-  googleError = null,
+  sessionId,
   onGot,
   onClose,
-}: Props) {
-  const [confirming, setConfirming] = useState(resume);
-  const [proof, setProof] = useState<PackAccess['proof'] | null>(null);
+}: Pick<Props, 'pack' | 'onGot' | 'onClose'> & { sessionId: string }) {
+  const [message, setMessage] = useState('');
+  const [tries, setTries] = useState(0);
+  const got = useRef({ onGot, onClose });
+  useEffect(() => {
+    got.current = { onGot, onClose };
+  });
+
+  useEffect(() => {
+    let cancelled = false;
+    async function finish() {
+      try {
+        const { status } = await packsApi.finishCheckout(sessionId);
+        if (cancelled) return;
+        if (status === 'got') {
+          await got.current.onGot();
+          if (!cancelled) got.current.onClose();
+        } else if (status === 'waiting') {
+          setMessage('Your payment is on its way. The pack is yours as soon as it arrives.');
+        } else {
+          setMessage('This payment was refunded, so you do not have the pack.');
+        }
+      } catch {
+        if (!cancelled) setMessage('Could not check your payment. If you paid, it is not lost.');
+      }
+    }
+    void finish();
+    return () => {
+      cancelled = true;
+    };
+  }, [sessionId, tries]);
+
+  return (
+    <Modal
+      open
+      size="small"
+      title={message ? pack.name : `Getting ${pack.name}`}
+      onClose={onClose}
+      footer={
+        message && (
+          <>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setMessage('');
+                setTries(tries + 1);
+              }}
+            >
+              Check again
+            </Button>
+            <Button onClick={onClose}>Close</Button>
+          </>
+        )
+      }
+    >
+      <div className="pack-window">
+        <PackSum pack={pack} />
+        {message ? (
+          <p role="status">{message}</p>
+        ) : (
+          <span className="ui-skeleton ui-skeleton--text" role="status" aria-label="One moment" />
+        )}
+      </div>
+    </Modal>
+  );
+}
+
+/** What is in a pack, and then the step where a grown-up confirms. */
+export function PackWindow({ pack, returnTo, cameBack = null, onGot, onClose }: Props) {
+  const [confirming, setConfirming] = useState(
+    cameBack !== null && !cameBack.error && !cameBack.checkout,
+  );
+  const [access, setAccess] = useState<PackAccess | null>(null);
+  const proof = access?.proof ?? null;
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(() => googleProblem(googleError));
+  const [error, setError] = useState(() => googleProblem(cameBack?.error ?? null));
 
   // Asked anew each time, because a sign-in is good for a short while and one pack.
   useEffect(() => {
     if (!confirming) return;
     let cancelled = false;
     packsApi.access().then(
-      (access) => !cancelled && setProof(access.proof),
+      (next) => !cancelled && setAccess(next),
       () => {
         if (cancelled) return;
         setError('Could not reach the server. Please try again.');
@@ -123,6 +204,13 @@ export function PackWindow({
     };
   }, [confirming]);
 
+  // The Back button of the payment page can bring this page back as it was left.
+  useEffect(() => {
+    const reset = () => setBusy(false);
+    window.addEventListener('pageshow', reset);
+    return () => window.removeEventListener('pageshow', reset);
+  }, []);
+
   const close = () => {
     if (!busy) onClose();
   };
@@ -133,7 +221,15 @@ export function PackWindow({
     setBusy(true);
     setError('');
     try {
-      await packsApi.get(pack.id, proof === 'password' ? password : undefined);
+      const { url } = await packsApi.get(
+        pack.id,
+        returnTo,
+        proof === 'password' ? password : undefined,
+      );
+      if (url) {
+        window.location.assign(url);
+        return;
+      }
       await onGot();
       onClose();
     } catch (err) {
@@ -147,6 +243,12 @@ export function PackWindow({
       {error}
     </p>
   );
+
+  if (cameBack?.checkout?.startsWith('cs_')) {
+    return (
+      <FinishPayment pack={pack} sessionId={cameBack.checkout} onGot={onGot} onClose={onClose} />
+    );
+  }
 
   if (!confirming) {
     return (
@@ -198,21 +300,14 @@ export function PackWindow({
               disabled={busy || proof === null || (proof === 'password' && !password)}
               onClick={() => void getPack()}
             >
-              {busy ? 'Please wait…' : 'Get the pack'}
+              {busy ? 'Please wait…' : access?.payments ? 'Go to payment' : 'Get the pack'}
             </Button>
           )}
         </>
       }
     >
       <div className="pack-window">
-        <div className="pack-window__sum">
-          <img src={`/themes/${pack.themes[0]}.webp`} alt="" />
-          <span>
-            <strong>{pack.name}</strong>
-            One payment, no subscription
-          </span>
-          <strong>{formatPrice(pack.price)}</strong>
-        </div>
+        <PackSum pack={pack} />
         {proof === 'password' && (
           <form onSubmit={(event) => void getPack(event)}>
             <label className="ui-label" htmlFor="pack-password">
@@ -230,10 +325,12 @@ export function PackWindow({
           </form>
         )}
         {problem}
-        {/* Until payments exist. Replace it together with the payment step. */}
+        {/* Until real payments are allowed. */}
         <p className="pack-window__note">
-          This is a test: payments are not connected, so nothing is charged. We ask every time, so
-          children can&apos;t buy by accident.
+          {access?.payments
+            ? 'This is a test, so no money is charged. On the next page, use the card number 4242 4242 4242 4242 with any future date and any code.'
+            : 'This is a test: payments are not connected, so nothing is charged.'}{' '}
+          We ask every time, so children can&apos;t buy by accident.
         </p>
       </div>
     </Modal>

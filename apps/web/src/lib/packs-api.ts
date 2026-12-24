@@ -8,16 +8,35 @@ export type PackAccess = {
   owned: string[];
   /** What a grown-up has to show before getting the next pack. */
   proof: 'password' | 'sign-in' | 'nothing';
+  /** Whether a pack is paid for. Until payments are set up, packs are given for nothing. */
+  payments: boolean;
+  /** The packs that were paid for, and whether their money can still go back. */
+  paid: Record<string, 'refund' | 'too-late'>;
 };
 
 export const packsApi = {
   access: () => apiFetch<PackAccess>('/api/packs'),
-  get: (id: PackId, password?: string) =>
-    apiFetch<void>(`/api/packs/${id}`, { method: 'POST', body: JSON.stringify({ password }) }),
+  /** Answers with the payment page to open, or with null when the pack is there already. */
+  get: (id: PackId, returnTo: string, password?: string) =>
+    apiFetch<{ url: string | null }>(`/api/packs/${id}`, {
+      method: 'POST',
+      body: JSON.stringify({ returnTo, password }),
+    }),
+  finishCheckout: (sessionId: string) =>
+    apiFetch<{ status: 'got' | 'waiting' | 'refunded' }>(
+      `/api/packs/checkout/${encodeURIComponent(sessionId)}`,
+      { method: 'POST' },
+    ),
   giveBack: (id: PackId) => apiFetch<void>(`/api/packs/${id}`, { method: 'DELETE' }),
 };
 
-const NO_PACKS: PackAccess = { open: false, owned: [], proof: 'nothing' };
+const NO_PACKS: PackAccess = {
+  open: false,
+  owned: [],
+  proof: 'nothing',
+  payments: false,
+  paid: {},
+};
 
 /** Which packs this person has. Until the server answers, nothing is shown as locked. */
 export function usePacks() {

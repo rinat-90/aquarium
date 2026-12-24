@@ -21,6 +21,7 @@ model User {
   fish      Fish[]
   waitingFish WaitingFish[]
   packs     PackOwnership[]
+  purchases PackPurchase[]
 
   sessions Session[]
   accounts Account[]
@@ -91,6 +92,23 @@ model PackOwnership {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@id([userId, packId])
+}
+
+/// A payment for a pack. It stays after a refund, so that the same payment
+/// cannot give the pack again.
+model PackPurchase {
+  /// Stripe's Checkout Session.
+  id         String    @id
+  userId     String
+  packId     String
+  /// Stripe's PaymentIntent, which refunds are about.
+  paymentId  String    @unique
+  createdAt  DateTime  @default(now())
+  refundedAt DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, packId])
 }
 
 /// A fish made before signing up, so that it reaches the new account on any device.

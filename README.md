@@ -92,6 +92,18 @@ The website counts visits, new fish and new accounts by where the visit began, f
 
 The site's owner sees them at `/visitors`, linked from the profile. The owner is the account with the confirmed address in `OWNER_EMAIL`, or in `ERROR_ALERT_EMAIL` if that is not set.
 
+## Packs and payments
+
+Some themes, animals and decorations are in packs. Only the site's owner sees them; for everyone else everything is free.
+
+Packs are paid for on Stripe's page, in test mode only: the API ignores a key that is not a test key. To set it up, use a Stripe sandbox:
+
+1. Turn on Managed Payments, which makes Stripe the seller. To test without it, set `STRIPE_MANAGED_PAYMENTS=off` for the API.
+2. Add a webhook endpoint with the website's address followed by `/api/stripe/webhook` and the events `checkout.session.completed`, `checkout.session.async_payment_succeeded` and `charge.refunded`.
+3. Set `STRIPE_SECRET_KEY` (`sk_test_…`) and `STRIPE_WEBHOOK_SECRET` (`whsec_…`) for the API.
+
+Without both keys, the owner gets packs for nothing. `WEB_APP_URL` is where people return to after paying.
+
 ## Drawings storage
 
 The API keeps every drawing twice: in `STORAGE_DIR` on its disk and in an S3-compatible bucket. If the disk loses a drawing, it is read from the bucket. Drawings the bucket lacks are copied to it when the API starts, and then daily.

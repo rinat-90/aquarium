@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 
-import { findPack, type Pack } from '@aquarium/aquarium-engine/packs';
-import { toFishSpecies, type FishSpeciesId } from '../../config/fishSpecies';
+import type { Pack } from '@aquarium/aquarium-engine/packs';
+import { toFishSpecies } from '../../config/fishSpecies';
+import { keepTrial, readPackReturn, readTrial, withoutPackReturn } from '../../lib/pack-trial';
 import { PackWindow } from '../../components/PackWindow/PackWindow';
 import { usePacks } from '../../lib/packs-api';
 import {
@@ -39,16 +40,15 @@ export function CustomizeFishPage() {
 
   const [started, setStarted] = useState(false);
   const packs = usePacks();
-  // Google brings the person back to the pack they were getting.
-  const [cameBack] = useState(() => ({
-    pack: findPack(searchParams.get('pack')),
-    species: toFishSpecies(searchParams.get('species') ?? undefined),
-    error: searchParams.get('error'),
-  }));
-  const [shown, setShown] = useState<{ pack: Pack; species: FishSpeciesId } | null>(
-    cameBack.pack ? { pack: cameBack.pack, species: cameBack.species } : null,
-  );
-  useUnsavedChanges(started && !saving && !shown);
+  // Stripe and Google bring the person back to the pack they were getting.
+  const [cameBack] = useState(() => readPackReturn(searchParams));
+  const [startFish] = useState(() => {
+    if (!cameBack.pack) return undefined;
+    const { fish: tried } = readTrial(aquariumId);
+    return tried && { ...tried, model: toFishSpecies(tried.model) };
+  });
+  const [shownPack, setShownPack] = useState<Pack | null>(cameBack.pack ?? null);
+  useUnsavedChanges(started && !saving && !shownPack);
 
   useEffect(() => {
     let cancelled = false;
@@ -194,12 +194,15 @@ export function CustomizeFishPage() {
               askName
               onStarted3D={() => setStarted(true)}
               onDone={handleDone}
-              startSpecies={cameBack.species}
+              startFish={startFish}
               packs={
                 packs.open
                   ? {
                       owned: packs.owned,
-                      onSeePack: (pack, species) => setShown({ pack, species }),
+                      onSeePack: (pack, tried) => {
+                        keepTrial({ aquariumId, fish: tried });
+                        setShownPack(pack);
+                      },
                     }
                   : undefined
               }
@@ -214,16 +217,15 @@ export function CustomizeFishPage() {
         </div>
       )}
 
-      {shown && packs.open && (
+      {shownPack && packs.open && (
         <PackWindow
-          pack={shown.pack}
-          returnTo={`/fish/create/3d?${new URLSearchParams({ aquariumId, pack: shown.pack.id, species: shown.species })}`}
-          resume={shown.pack === cameBack.pack && !cameBack.error}
-          googleError={shown.pack === cameBack.pack ? cameBack.error : null}
+          pack={shownPack}
+          returnTo={`/fish/create/3d?${new URLSearchParams({ aquariumId, pack: shownPack.id })}`}
+          cameBack={searchParams.has('pack') ? readPackReturn(searchParams) : null}
           onGot={packs.refresh}
           onClose={() => {
-            setShown(null);
-            setSearchParams({ aquariumId }, { replace: true });
+            setShownPack(null);
+            setSearchParams(withoutPackReturn(searchParams), { replace: true });
           }}
         />
       )}

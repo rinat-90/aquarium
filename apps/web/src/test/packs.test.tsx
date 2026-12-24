@@ -10,16 +10,17 @@ import {
 } from '../features/aquarium-customization/types';
 import { AQUARIUM_THEMES } from '../features/aquarium-customization/themeRegistry';
 import { DECORATION_CATALOG } from '../features/aquarium-customization/decorationRegistry';
-import { keepTrial, takeTrial } from '../lib/pack-trial';
+import { keepTrial, readPackReturn, readTrial, withoutPackReturn } from '../lib/pack-trial';
 
 const mocks = vi.hoisted(() => ({
   access: vi.fn(),
   get: vi.fn(),
+  finish: vi.fn(),
   social: vi.fn(async () => ({ error: null })),
 }));
 vi.mock('../lib/packs-api', async (original) => ({
   ...(await original<typeof import('../lib/packs-api')>()),
-  packsApi: { access: mocks.access, get: mocks.get },
+  packsApi: { access: mocks.access, get: mocks.get, finishCheckout: mocks.finish },
 }));
 vi.mock('../lib/auth-client', () => ({ authClient: { signIn: { social: mocks.social } } }));
 
@@ -127,13 +128,14 @@ describe('decorating with packs', () => {
 });
 
 describe('getting a pack', () => {
+  const RETURN_TO = '/aquariums/a?decorate=1&pack=lost-worlds';
   const onGot = vi.fn(async () => {});
   const onClose = vi.fn();
   const show = (props = {}) =>
     render(
       <PackWindow
         pack={lostWorlds}
-        returnTo="/aquariums/a?decorate=1&pack=lost-worlds"
+        returnTo={RETURN_TO}
         onGot={onGot}
         onClose={onClose}
         {...props}
@@ -157,9 +159,10 @@ describe('getting a pack', () => {
     expect((await screen.findByRole('alert')).textContent).toContain('not your password');
     expect(onGot).not.toHaveBeenCalled();
 
+    mocks.get.mockResolvedValueOnce({ url: null });
     fireEvent.click(screen.getByRole('button', { name: 'Get the pack' }));
     await waitFor(() => expect(onClose).toHaveBeenCalled());
-    expect(mocks.get).toHaveBeenLastCalledWith('lost-worlds', 'secret');
+    expect(mocks.get).toHaveBeenLastCalledWith('lost-worlds', RETURN_TO, 'secret');
     expect(onGot).toHaveBeenCalledOnce();
   });
 
@@ -176,22 +179,68 @@ describe('getting a pack', () => {
     cleanup();
 
     mocks.access.mockResolvedValue({ open: true, owned: [], proof: 'nothing' });
-    show({ resume: true });
+    show({ cameBack: { error: null, checkout: null } });
     await waitFor(() =>
       expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Get the pack' }).disabled).toBe(
         false,
       ),
     );
     fireEvent.click(screen.getByRole('button', { name: 'Get the pack' }));
-    await waitFor(() => expect(mocks.get).toHaveBeenCalledWith('lost-worlds', undefined));
+    await waitFor(() =>
+      expect(mocks.get).toHaveBeenCalledWith('lost-worlds', RETURN_TO, undefined),
+    );
+  });
+
+  it('goes to the payment page when packs are paid for, and says it is a test', async () => {
+    const assign = vi.fn();
+    vi.stubGlobal('location', { ...window.location, assign });
+    mocks.access.mockResolvedValue({ open: true, owned: [], proof: 'nothing', payments: true });
+    mocks.get.mockResolvedValue({ url: 'https://checkout.stripe.com/c/pay/cs_test_1' });
+    show();
+    fireEvent.click(screen.getByRole('button', { name: 'Get it for $4.99' }));
+    expect(await screen.findByText(/no money is charged.*4242/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Go to payment' }));
+    await waitFor(() =>
+      expect(assign).toHaveBeenCalledWith('https://checkout.stripe.com/c/pay/cs_test_1'),
+    );
+    expect(onGot).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+
+  it('opens the pack after paying', async () => {
+    mocks.finish.mockResolvedValue({ status: 'got' });
+    show({ cameBack: { error: null, checkout: 'cs_test_1' } });
+    await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
+    expect(mocks.finish).toHaveBeenCalledWith('cs_test_1');
+    expect(onGot).toHaveBeenCalledOnce();
+  });
+
+  it('says so when the money is not there yet, and can look again', async () => {
+    mocks.finish.mockResolvedValueOnce({ status: 'waiting' });
+    show({ cameBack: { error: null, checkout: 'cs_test_1' } });
+    expect(await screen.findByText(/on its way/)).toBeTruthy();
+    expect(onGot).not.toHaveBeenCalled();
+    mocks.finish.mockResolvedValueOnce({ status: 'got' });
+    fireEvent.click(screen.getByRole('button', { name: 'Check again' }));
+    await waitFor(() => expect(onGot).toHaveBeenCalledOnce());
+  });
+
+  it('shows the pack again when the payment was canceled', () => {
+    show({ cameBack: { error: null, checkout: 'canceled' } });
+    expect(screen.getByRole('button', { name: 'Get it for $4.99' })).toBeTruthy();
+    expect(mocks.finish).not.toHaveBeenCalled();
   });
 });
 
-it('keeps what was tried while the person is at Google, for the same aquarium', () => {
-  const appearance = { ...DEFAULT_AQUARIUM_CUSTOMIZATION, themeId: 'sunken-city' };
-  keepTrial({ aquariumId: 'a', appearance });
-  expect(takeTrial('b')).toBeNull();
-  keepTrial({ aquariumId: 'a', appearance });
-  expect(takeTrial('a')).toEqual(appearance);
-  expect(takeTrial('a')).toBeNull();
+it('keeps what was tried while the person is away, for the same aquarium', () => {
+  const look = { ...DEFAULT_AQUARIUM_CUSTOMIZATION, themeId: 'sunken-city' };
+  keepTrial({ aquariumId: 'a', look });
+  expect(readTrial('b').look).toBeUndefined();
+  expect(readTrial('a').look).toEqual(look);
+});
+
+it('reads where the person came back from, and cleans the address', () => {
+  const params = new URLSearchParams('aquariumId=a&pack=big-reef&checkout=cs_test_1');
+  expect(readPackReturn(params)).toMatchObject({ pack: { id: 'big-reef' }, checkout: 'cs_test_1' });
+  expect(withoutPackReturn(params).toString()).toBe('aquariumId=a');
 });
