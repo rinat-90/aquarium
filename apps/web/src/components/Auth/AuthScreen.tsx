@@ -80,7 +80,7 @@ export function AuthScreen() {
     <>
       <h1>{isSignUp ? 'Create an account' : 'Sign in'}</h1>
       <p className="auth-lead">
-        {isSignUp && firstFish
+        {firstFish
           ? `${firstFishName(firstFish)} will be waiting for you inside.`
           : 'Draw a fish and watch it swim in your own aquarium.'}
       </p>

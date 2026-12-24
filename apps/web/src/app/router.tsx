@@ -109,6 +109,7 @@ import {
   preloadPageFor,
 } from './page-loaders';
 import { ProtectedRoute } from './ProtectedRoute';
+import { StartAtTop } from './StartAtTop';
 import { RouteSkeleton } from './RouteSkeleton';
 
 function OldEditorRedirect() {
@@ -118,7 +119,12 @@ function OldEditorRedirect() {
 
 // A page-specific boundary keeps a failed or slow chunk from blanking the app.
 function lazyPage(page: ReactNode) {
-  return <Suspense fallback={<RouteSkeleton />}>{page}</Suspense>;
+  return (
+    <Suspense fallback={<RouteSkeleton />}>
+      <StartAtTop />
+      {page}
+    </Suspense>
+  );
 }
 
 // Fetch the page's code while the session check is still running.

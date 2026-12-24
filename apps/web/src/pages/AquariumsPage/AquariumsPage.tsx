@@ -36,7 +36,7 @@ export function AquariumsPage() {
 
   const [broadcastAquariumIds, setBroadcastAquariumIds] = useState<Set<string>>(new Set());
 
-  const [firstFish] = useState(readFirstFish);
+  const [firstFish, setFirstFish] = useState(readFirstFish);
 
   const [createOpen, setCreateOpen] = useState(false);
   const [newAquariumName, setNewAquariumName] = useState('');
@@ -234,7 +234,7 @@ export function AquariumsPage() {
     onboardingCompleted === false &&
     (aquariums.length === 0 || starterAquarium !== null);
 
-  // Drawn on the landing page. It moves into the first, still empty aquarium.
+  // Made before signing in. It moves into the first, still empty aquarium.
   const waitingFish = starterAquarium ? firstFish : null;
 
   // The aquarium used last comes first, in the largest window.
@@ -278,7 +278,7 @@ export function AquariumsPage() {
           </div>
           {starterAquarium && waitingFish && (
             <>
-              <WaitingFish fish={waitingFish} aquariumId={starterAquarium.id} />
+              <WaitingFish fish={waitingFish} aquariums={[starterAquarium]} />
               <h2>Or make another fish first</h2>
             </>
           )}
@@ -309,6 +309,17 @@ export function AquariumsPage() {
               {onboardingError}
             </p>
           )}
+        </section>
+      )}
+
+      {showGrid && firstFish && (
+        <section className="aquariums-waiting" aria-labelledby="waiting-fish-title">
+          <h2 id="waiting-fish-title">{firstFishName(firstFish)} is ready to move in</h2>
+          <WaitingFish
+            fish={firstFish}
+            aquariums={aquariums}
+            onDiscard={() => setFirstFish(null)}
+          />
         </section>
       )}
 

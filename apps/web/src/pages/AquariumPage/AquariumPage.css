@@ -78,25 +78,27 @@
   align-items: end;
   justify-items: center;
   padding: 20px 20px max(24px, env(safe-area-inset-bottom));
-  background: linear-gradient(transparent 30%, rgba(4, 14, 19, 0.75));
+  /* The water around the card still takes taps. */
+  pointer-events: none;
 }
 .finny-first-fish-celebration__card {
   width: min(100%, 520px);
-  padding: 28px;
+  padding: 18px 20px 20px;
+  pointer-events: auto;
   border-radius: var(--radius-window);
   background: var(--wall);
   box-shadow: var(--shadow-float);
 }
 .finny-first-fish-celebration__card h2 {
-  margin: 0 0 8px;
-  font-size: 28px;
+  margin: 0 0 14px;
+  font-size: 22px;
   font-weight: 680;
-}
-.finny-first-fish-celebration__card p {
-  margin: 0 0 22px;
-  color: var(--muted);
 }
 .finny-first-fish-celebration__actions {
   display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 10px;
+}
+.finny-first-fish-celebration__actions > :first-child {
+  grid-column: 1 / -1;
 }

@@ -25,32 +25,37 @@ const OPTIONS = [
 /** The three ways to make a fish. Without an aquarium to put it in, they are only shown. */
 export function MakeFishOptions({ aquariumId }: { aquariumId: string | null }) {
   return (
-    <ul className="make-fish">
-      {OPTIONS.map((option) => {
-        const content = (
-          <>
-            <img src={option.picture} alt="" width={720} height={540} />
-            <span className="make-fish__text">
-              <strong>{option.title}</strong>
-              <span>{option.text}</span>
-            </span>
-          </>
-        );
-        return (
-          <li key={option.to}>
-            {aquariumId ? (
-              <Link
-                className="make-fish__option"
-                to={`${option.to}?aquariumId=${encodeURIComponent(aquariumId)}`}
-              >
-                {content}
-              </Link>
-            ) : (
-              <span className="make-fish__option is-disabled">{content}</span>
-            )}
-          </li>
-        );
-      })}
-    </ul>
+    <>
+      <ul className="make-fish">
+        {OPTIONS.map((option) => {
+          const content = (
+            <>
+              <img src={option.picture} alt="" width={720} height={540} />
+              <span className="make-fish__text">
+                <strong>{option.title}</strong>
+                <span>{option.text}</span>
+              </span>
+            </>
+          );
+          return (
+            <li key={option.to}>
+              {aquariumId ? (
+                <Link
+                  className="make-fish__option"
+                  to={`${option.to}?aquariumId=${encodeURIComponent(aquariumId)}`}
+                >
+                  {content}
+                </Link>
+              ) : (
+                <span className="make-fish__option is-disabled">{content}</span>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      <p className="make-fish__pages">
+        Want lines to color in? <Link to="/coloring-pages">Print a free coloring page</Link>
+      </p>
+    </>
   );
 }

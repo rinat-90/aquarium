@@ -11,7 +11,6 @@ export function ColoringLayout({ title, className, children }: Props) {
   useEffect(() => {
     const before = document.title;
     document.title = `${title} | Drawarium`;
-    window.scrollTo(0, 0);
     return () => {
       document.title = before;
     };
