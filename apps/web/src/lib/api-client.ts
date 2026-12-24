@@ -1,4 +1,4 @@
-const API_URL = window.location.origin;
+import { API_URL } from './api-url';
 
 export class ApiError extends Error {
   public readonly status: number;

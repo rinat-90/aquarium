@@ -1,6 +1,7 @@
 import { io } from 'socket.io-client';
+import { API_URL } from './api-url';
 
-export const socket = io(import.meta.env.VITE_API_URL ?? 'http://localhost:3001', {
+export const socket = io(API_URL, {
   autoConnect: false,
   withCredentials: true,
   transports: ['websocket', 'polling'],
