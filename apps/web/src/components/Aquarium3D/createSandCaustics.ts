@@ -6,6 +6,14 @@ import { getSeabedHeight } from './environment/seabedGeometry';
 
 const MAX_SHADOWS = 40;
 
+/** Written for the screen as they are. The far side of the tank uses them too. */
+export const SUBSTRATE_COLORS: Record<AquariumSubstrate, THREE.Color> = {
+  sand: new THREE.Color(0.86, 0.7, 0.47),
+  'white-sand': new THREE.Color(0.9, 0.88, 0.79),
+  pebbles: new THREE.Color(0.55, 0.54, 0.5),
+  'dark-gravel': new THREE.Color(0.23, 0.26, 0.33),
+};
+
 export type SandShadow = {
   /** Horizontal screen position, 0 to 1. */
   x: number;
@@ -34,6 +42,7 @@ export function createSandCaustics(scene: THREE.Scene, camera: THREE.Perspective
     uTime: { value: 0 },
     uAspect: { value: camera.aspect },
     uSubstrate: { value: substrateIds.sand },
+    uBase: { value: SUBSTRATE_COLORS.sand.clone() },
     uHaze: { value: new THREE.Color(0x0a3050) },
     uBrightness: { value: 1 },
     uCaustics: { value: 0.5 },
@@ -60,6 +69,7 @@ export function createSandCaustics(scene: THREE.Scene, camera: THREE.Perspective
       uniform float uTime;
       uniform float uAspect;
       uniform float uSubstrate;
+      uniform vec3 uBase;
       uniform vec3 uHaze;
       uniform float uBrightness;
       uniform float uCaustics;
@@ -91,13 +101,6 @@ export function createSandCaustics(scene: THREE.Scene, camera: THREE.Perspective
           + 0.018 * sin(x * 8.0 + 0.3)
           + 0.014 * sin(x * 15.0 - 0.8)
           + 0.009 * sin(x * 24.0 + 1.4);
-      }
-
-      vec3 substrateBase() {
-        if (uSubstrate < 0.5) return vec3(0.86, 0.70, 0.47);
-        if (uSubstrate < 1.5) return vec3(0.90, 0.88, 0.79);
-        if (uSubstrate < 2.5) return vec3(0.55, 0.54, 0.50);
-        return vec3(0.23, 0.26, 0.33);
       }
 
       vec3 stoneColor(float variation) {
@@ -141,7 +144,7 @@ export function createSandCaustics(scene: THREE.Scene, camera: THREE.Perspective
         vec2 ground = vec2((vUv.x - 0.5) * uAspect * away, away) * vec2(8.0, 3.0);
         float detail = smoothstep(0.02, 0.45, near);
 
-        vec3 base = substrateBase();
+        vec3 base = uBase;
         vec3 color = base;
 
         // Soft hollows and rises.
@@ -173,7 +176,7 @@ export function createSandCaustics(scene: THREE.Scene, camera: THREE.Perspective
 
         // Water takes the warm tones first, then hides the far edge.
         color *= mix(vec3(0.62, 0.84, 0.95), vec3(0.93, 0.98, 0.97), near) * uBrightness;
-        color = mix(uHaze, color, smoothstep(-0.12, 0.55, near));
+        color = mix(uHaze, color, smoothstep(-0.3, 0.55, near));
 
         gl_FragColor = vec4(color, mask);
       }
@@ -254,6 +257,7 @@ export function createSandCaustics(scene: THREE.Scene, camera: THREE.Perspective
   return {
     setSubstrate(substrate: AquariumSubstrate) {
       uniforms.uSubstrate.value = substrateIds[substrate];
+      uniforms.uBase.value.copy(SUBSTRATE_COLORS[substrate]);
     },
 
     setQuality(quality: GraphicsQuality) {

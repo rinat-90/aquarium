@@ -5,10 +5,12 @@ import type { AquariumCustomization } from '../../../features/aquarium-customiza
 import type { GraphicsQuality } from '../createGraphicsQualityController';
 import type { UnderwaterEffects } from '../createUnderwaterEffects';
 import type { createWaterEffects } from '../createWaterEffects';
-import type { createSandCaustics } from '../createSandCaustics';
+import { SUBSTRATE_COLORS, type createSandCaustics } from '../createSandCaustics';
 
 import { getEveningLight } from '../../../features/ambience/themeAmbience';
 import { createBackground } from './createBackground';
+import { createFarScenery } from './createFarScenery';
+import { createFishSchool } from './createFishSchool';
 import { createEveningShade } from './createEveningShade';
 import {
   setUnderwaterLightEnabled,
@@ -68,6 +70,13 @@ const FAR_SCENERY_Z = 2.4;
 const NEAR_SCENERY_Z = 1.8;
 
 /**
+ * Water hides nothing at the front glass and everything this far from the
+ * camera, which stands 12 in front of the middle of the tank. Fish at the very
+ * back lose a quarter of their color, and what is behind the tank loses more.
+ */
+const HAZE_RANGE = { near: 9.5, far: 38 };
+
+/**
  * Coordinates the aquarium environment and its 3D decorations.
  * Uses the existing Three.js scene and render loop.
  */
@@ -89,7 +98,12 @@ export function createAquariumEnvironment(options: {
   const themeScenery = createReefLayer(scene, 'aquarium-theme-scenery');
   let previousThemeSignature = '';
 
+  // Behind the tank: a reef that fades into the water, and schools of small fish.
+  const farScenery = createFarScenery(scene);
+  const fishSchool = createFishSchool(scene, options.camera);
+
   background.resize(options.camera);
+  const waterColor = new THREE.Color();
   const hazeColor = new THREE.Color();
 
   const eveningShade = createEveningShade(scene);
@@ -252,11 +266,27 @@ export function createAquariumEnvironment(options: {
 
     applyLight();
 
-    const fogColor = new THREE.Color(preset.fog.color);
-
-    fogColor.multiplyScalar(mood === 'sunny' ? 1.2 : mood === 'night' ? 0.55 : 1);
-
-    scene.fog = new THREE.FogExp2(fogColor, preset.fog.density);
+    // Far things take the color of the water behind them. That color is meant for
+    // the screen as it is, and three.js wants to know so.
+    background.getWaterColor(waterColor);
+    const { r, g, b } = waterColor;
+    scene.fog = new THREE.Fog(
+      new THREE.Color().setRGB(r, g, b, THREE.SRGBColorSpace),
+      HAZE_RANGE.near,
+      HAZE_RANGE.far,
+    );
+    fishSchool.setWater({
+      background: appearance.background,
+      depths: background.getWaterColor(new THREE.Color(), 0),
+      surface: background.getWaterColor(new THREE.Color(), 1),
+      hazeRange: HAZE_RANGE,
+      brightness: mood === 'sunny' ? 1 : mood === 'night' ? 0.72 : 0.94,
+    });
+    background.setGround(
+      SUBSTRATE_COLORS[appearance.substrate],
+      mood === 'sunny' ? 1 : mood === 'night' ? 0.4 : 0.9,
+    );
+    farScenery.show(appearance, activeCamera);
 
     const light = LIGHTING_PRESETS[appearance.lighting];
 
@@ -327,6 +357,8 @@ export function createAquariumEnvironment(options: {
       underwaterEffects.update(deltaTime, elapsed);
       sandCaustics.update(elapsed);
 
+      fishSchool.update(deltaTime, getEvening());
+
       moverContext.deltaTime = deltaTime;
       moverContext.calm = getEvening();
       decorations.update(moverContext);
@@ -345,6 +377,7 @@ export function createAquariumEnvironment(options: {
       sandCaustics.setQuality(quality);
       decorations.setQuality(quality);
       themeScenery.setQuality(quality);
+      fishSchool.setQuality(quality);
       setUnderwaterLightEnabled(quality === 'high');
     },
 
@@ -354,6 +387,8 @@ export function createAquariumEnvironment(options: {
       background.resize(camera);
       waterEffects.resize(camera);
       sandCaustics.resize(camera);
+      farScenery.show(currentAppearance, camera);
+      fishSchool.resize(camera);
 
       // Recalculate positions when the viewport changes.
       syncDecorations(true);
@@ -363,6 +398,8 @@ export function createAquariumEnvironment(options: {
     destroy() {
       decorations.destroy();
       themeScenery.destroy();
+      farScenery.destroy();
+      fishSchool.destroy();
 
       background.destroy();
       eveningShade.destroy();

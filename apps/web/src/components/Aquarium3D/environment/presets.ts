@@ -10,10 +10,6 @@ export type AquariumEnvironmentPreset = {
     top: string;
     bottom: string;
   };
-  fog: {
-    color: string;
-    density: number;
-  };
   /** What shows through the haze at the far side. Hills unless it says otherwise. */
   farSide?: 'kelp' | 'ice';
 };
@@ -25,20 +21,12 @@ export const ENVIRONMENT_PRESETS: Record<AquariumBackground, AquariumEnvironment
       top: '#075b91',
       bottom: '#04132f',
     },
-    fog: {
-      color: '#082c50',
-      density: 0.03,
-    },
   },
   coral: {
     id: 'coral',
     background: {
       top: '#26b9c5',
       bottom: '#07586e',
-    },
-    fog: {
-      color: '#138e9a',
-      density: 0.032,
     },
   },
   'deep-sea': {
@@ -47,20 +35,12 @@ export const ENVIRONMENT_PRESETS: Record<AquariumBackground, AquariumEnvironment
       top: '#182b61',
       bottom: '#020818',
     },
-    fog: {
-      color: '#08112e',
-      density: 0.036,
-    },
   },
   fantasy: {
     id: 'fantasy',
     background: {
       top: '#6951bd',
       bottom: '#15113d',
-    },
-    fog: {
-      color: '#30245c',
-      density: 0.03,
     },
   },
   freshwater: {
@@ -69,20 +49,12 @@ export const ENVIRONMENT_PRESETS: Record<AquariumBackground, AquariumEnvironment
       top: '#6fae7c',
       bottom: '#123c30',
     },
-    fog: {
-      color: '#3a7458',
-      density: 0.028,
-    },
   },
   'kelp-forest': {
     id: 'kelp-forest',
     background: {
       top: '#3aa08c',
       bottom: '#06343a',
-    },
-    fog: {
-      color: '#17625a',
-      density: 0.034,
     },
     farSide: 'kelp',
   },
@@ -91,10 +63,6 @@ export const ENVIRONMENT_PRESETS: Record<AquariumBackground, AquariumEnvironment
     background: {
       top: '#6fb9d2',
       bottom: '#12506c',
-    },
-    fog: {
-      color: '#3d86a0',
-      density: 0.03,
     },
     farSide: 'ice',
   },
