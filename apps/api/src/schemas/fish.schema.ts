@@ -29,6 +29,10 @@ export const fishIdParamsSchema = z.strictObject({
   id: z.string().min(1, 'Fish ID is required'),
 });
 
+export const shareCodeParamsSchema = z.strictObject({
+  code: z.string().regex(/^[A-Za-z0-9_-]{16}$/),
+});
+
 export const createFishSchema = z.strictObject({
   name: z.string().trim().min(1).max(100),
   species: speciesSchema.optional(),

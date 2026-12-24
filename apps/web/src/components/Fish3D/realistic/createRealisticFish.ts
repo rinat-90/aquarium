@@ -1,3 +1,4 @@
+import { loadPaint } from '../loadPaint';
 import * as THREE from 'three';
 import type { Fish3DModel } from '../fish3DModel';
 import { buildBody, buildEyes, buildFins, type BodyShape, type FinShape } from './fishGeometry';
@@ -140,25 +141,17 @@ export function createRealisticFish(kind: FishKind): Fish3DModel {
     },
     setBodyColor: (color) => bodyColor.set(color),
     setFinColor: (color) => finColor.set(color),
-    setPaintImage: (image) => {
+    setPaintImage: async (image) => {
       const version = ++paintLoadVersion;
       uPaint.value = getBlankPaint();
       paintContext.clearRect(0, 0, paintCanvas.width, paintCanvas.height);
       if (!image) return;
-      const source = new Image();
-      source.onload = () => {
-        if (disposed || version !== paintLoadVersion) return;
-        paintContext.clearRect(0, 0, paintCanvas.width, paintCanvas.height);
-        paintContext.drawImage(source, 0, 0, paintCanvas.width, paintCanvas.height);
-        paintTexture.needsUpdate = true;
-        uPaint.value = paintTexture;
-      };
-      source.onerror = () => {
-        if (!disposed && version === paintLoadVersion) {
-          console.error('Failed to load fish paint image.');
-        }
-      };
-      source.src = image;
+      const source = await loadPaint(image);
+      if (!source || disposed || version !== paintLoadVersion) return;
+      paintContext.clearRect(0, 0, paintCanvas.width, paintCanvas.height);
+      paintContext.drawImage(source, 0, 0, paintCanvas.width, paintCanvas.height);
+      paintTexture.needsUpdate = true;
+      uPaint.value = paintTexture;
     },
     dispose: () => {
       if (disposed) return;

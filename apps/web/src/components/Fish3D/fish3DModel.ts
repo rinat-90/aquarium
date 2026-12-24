@@ -23,6 +23,7 @@ export type Fish3DModel = {
   swim: (pose: SwimPose) => void;
   setBodyColor: (color: string) => void;
   setFinColor: (color: string) => void;
-  setPaintImage: (image?: string) => void;
+  /** Resolves when the fish shows the image, or when it could not be loaded. */
+  setPaintImage: (image?: string) => Promise<void>;
   dispose: () => void;
 };

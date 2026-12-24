@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { useNavigate } from 'react-router';
 
 import { Button } from '../../components/ui/Button';
@@ -8,7 +8,10 @@ import { Modal } from '../../components/ui/Modal';
 import { aquariumsWithRoom } from '../../lib/album';
 import { fishApi, type ApiAquarium, type ApiFish } from '../../lib/aquarium-api';
 import { apiFishCredit } from '../../lib/fish-credit';
+import { loadShareFishDialog } from '../../components/ShareFish/load-share-fish-dialog';
 import { AlbumPicture } from './AlbumPicture';
+
+const ShareFishDialog = lazy(loadShareFishDialog);
 
 type Props = {
   fish: ApiFish;
@@ -22,6 +25,7 @@ export function AlbumFishDetails({ fish, aquariums, onDeleted, onClose }: Props)
   const [choices] = useState(() => aquariumsWithRoom(aquariums, fish.size));
   const [destinationId, setDestinationId] = useState(choices[0]?.id ?? '');
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -58,6 +62,14 @@ export function AlbumFishDetails({ fish, aquariums, onDeleted, onClose }: Props)
         }}
         onClose={() => setConfirmingDelete(false)}
       />
+    );
+  }
+
+  if (sharing) {
+    return (
+      <Suspense fallback={null}>
+        <ShareFishDialog fishId={fish.id} name={fish.name} onClose={() => setSharing(false)} />
+      </Suspense>
     );
   }
 
@@ -114,6 +126,10 @@ export function AlbumFishDetails({ fish, aquariums, onDeleted, onClose }: Props)
             </select>
           </div>
         )}
+        <Button variant="secondary" disabled={busy} onClick={() => setSharing(true)}>
+          <Icon name="share" size={18} />
+          Share
+        </Button>
         {error && (
           <p className="ui-error" role="alert">
             {error}
