@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
-import { findPack, missingPacks, type Pack } from '@aquarium/aquarium-engine/packs';
+import { missingPacks, type Pack } from '@aquarium/aquarium-engine/packs';
 import { canGrow } from '@aquarium/aquarium-engine/growth';
 import { socket } from '../../lib/socket';
 
@@ -31,7 +31,7 @@ import { FALLBACK_THEMES, fetchPublishedThemes } from '../../lib/content-themes'
 import type { AquariumTheme } from '../../features/aquarium-customization/themeRegistry';
 
 import { PackWindow } from '../../components/PackWindow/PackWindow';
-import { keepTrial, takeTrial } from '../../lib/pack-trial';
+import { keepTrial, readPackReturn, readTrial, withoutPackReturn } from '../../lib/pack-trial';
 import { usePacks } from '../../lib/packs-api';
 import { useOwnSound } from '../../features/ambience/useOwnSound';
 import { useWaterSound } from '../../features/ambience/useWaterSound';
@@ -107,11 +107,8 @@ export function AquariumPage() {
   const lastSavedAppearanceRef = useRef<AquariumCustomization>(DEFAULT_AQUARIUM_CUSTOMIZATION);
 
   const packs = usePacks();
-  // Google brings the person back to the pack they were getting.
-  const [cameBack] = useState(() => ({
-    pack: findPack(searchParams.get('pack')),
-    error: searchParams.get('error'),
-  }));
+  // Stripe and Google bring the person back to the pack they were getting.
+  const [cameBack] = useState(() => readPackReturn(searchParams));
   const [shownPack, setShownPack] = useState<Pack | null>(cameBack.pack ?? null);
   const savedAppearance = { ...DEFAULT_AQUARIUM_CUSTOMIZATION, ...(aquarium?.appearance ?? {}) };
   // Something from a pack is being tried. It stays on this screen.
@@ -149,7 +146,7 @@ export function AquariumPage() {
       ...(aquarium.appearance ?? {}),
     };
     lastSavedAppearanceRef.current = hydrated;
-    setAppearance((firstLoad && cameBack.pack && takeTrial(aquarium.id)) || hydrated);
+    setAppearance((firstLoad && cameBack.pack && readTrial(aquarium.id).look) || hydrated);
     if (switched) {
       setAppearanceSaveError(null);
       if (!firstLoad) setAppearanceOpen(false);
@@ -161,7 +158,7 @@ export function AquariumPage() {
   }, [appearanceOpen]);
 
   useUnsavedChanges(
-    // Going to Google from the pack window keeps the changes.
+    // Leaving from the pack window, to pay or to sign in, keeps the changes.
     appearanceOpen && !shownPack && JSON.stringify(appearance) !== JSON.stringify(savedAppearance),
   );
 
@@ -822,7 +819,7 @@ export function AquariumPage() {
                 owned: packs.owned,
                 saved: savedAppearance,
                 onSeePack: (pack) => {
-                  if (aquarium) keepTrial({ aquariumId: aquarium.id, appearance });
+                  if (aquarium) keepTrial({ aquariumId: aquarium.id, look: appearance });
                   setShownPack(pack);
                 },
               }
@@ -834,15 +831,11 @@ export function AquariumPage() {
         <PackWindow
           pack={shownPack}
           returnTo={`/aquariums/${encodeURIComponent(aquarium.id)}?decorate=1&pack=${shownPack.id}`}
-          resume={shownPack === cameBack.pack && !cameBack.error}
-          googleError={shownPack === cameBack.pack ? cameBack.error : null}
+          cameBack={searchParams.has('pack') ? readPackReturn(searchParams) : null}
           onGot={packs.refresh}
           onClose={() => {
             setShownPack(null);
-            const next = new URLSearchParams(searchParams);
-            next.delete('pack');
-            next.delete('error');
-            setSearchParams(next, { replace: true });
+            setSearchParams(withoutPackReturn(searchParams), { replace: true });
           }}
         />
       )}

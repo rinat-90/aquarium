@@ -1,23 +1,50 @@
-import type { FastifyInstance, FastifyRequest } from 'fastify';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
+import Stripe from 'stripe';
 import { z } from 'zod';
 import { prisma } from '@aquarium/database';
-import { PACKS, type PackId } from '@aquarium/aquarium-engine/packs';
+import { findPack, PACKS, type PackId } from '@aquarium/aquarium-engine/packs';
 import { auth } from '../lib/auth.js';
 import { authHeaders, hasPassword, isRightPassword } from '../lib/confirm-identity.js';
-import { passwordLimit } from '../lib/rate-limit.js';
+import { reportServerError } from '../lib/error-alerts.js';
+import { createLimit, passwordLimit } from '../lib/rate-limit.js';
+import { payments } from '../lib/stripe.js';
 import { notifyAquariumChanged } from '../realtime/socket.js';
+import {
+  finishCheckout,
+  paidPacks,
+  refundPack,
+  startCheckout,
+} from '../services/pack-payment.service.js';
 import { addPack, hasShop, ownedPacks, removePack } from '../services/pack.service.js';
 
 /** Without a password, coming straight from Google is the proof that this is a grown-up. */
 const JUST_SIGNED_IN_MS = 5 * 60 * 1000;
 
 const packParams = z.object({ id: z.enum(PACKS.map((pack) => pack.id) as [PackId, ...PackId[]]) });
-const getPackSchema = z.object({ password: z.string().max(128).optional() });
+const getPackSchema = z.object({
+  password: z.string().max(128).optional(),
+  /** The page to come back to after paying. */
+  returnTo: z
+    .string()
+    .max(500)
+    .regex(/^\/(?![/\\])/)
+    .default('/aquariums'),
+});
+const checkoutParams = z.object({ sessionId: z.string().regex(/^cs_\w{1,200}$/) });
+
+/** Stripe's own words are for us, not for the person who pays. */
+function stripeProblem(error: unknown, request: FastifyRequest, reply: FastifyReply) {
+  if (!(error instanceof Stripe.errors.StripeError)) throw error;
+  request.log.error({ err: error }, 'Stripe refused');
+  reportServerError(error, `${request.method} ${request.routeOptions.url}`);
+  return reply.code(502).send({ error: 'The payment service did not answer. Please try again.' });
+}
 
 /**
- * Packs of themes, animals and decorations. There are no payments yet: whoever
- * may see the packs gets them free, to try how it works.
+ * Packs of themes, animals and decorations. They are paid on Stripe's page, only
+ * with test cards for now. Until Stripe is set up, whoever may see the packs gets
+ * them free, to try how it works.
  */
 export async function packRoutes(app: FastifyInstance) {
   const api = app.withTypeProvider<ZodTypeProvider>();
@@ -46,9 +73,15 @@ export async function packRoutes(app: FastifyInstance) {
   api.get('/api/packs', async (request, reply) => {
     void reply.header('Cache-Control', 'private, no-store');
     const person = await shopper(request);
-    if (!person) return { open: false, owned: [], proof: 'nothing' as const };
-    const [owned, proof] = await Promise.all([ownedPacks(person.user.id), proofNeeded(person)]);
-    return { open: true, owned, proof };
+    if (!person) {
+      return { open: false, owned: [], proof: 'nothing' as const, payments: false, paid: {} };
+    }
+    const [owned, proof, paid] = await Promise.all([
+      ownedPacks(person.user.id),
+      proofNeeded(person),
+      paidPacks(person.user.id),
+    ]);
+    return { open: true, owned, proof, payments: payments() !== null, paid };
   });
 
   api.post(
@@ -70,15 +103,57 @@ export async function packRoutes(app: FastifyInstance) {
         return reply.code(403).send({ error: 'That is not your password. Try again.' });
       }
 
-      await addPack(person.user.id, request.params.id);
-      return reply.code(204).send();
+      const pack = findPack(request.params.id)!;
+      if ((await ownedPacks(person.user.id)).includes(pack.id)) {
+        return reply.code(409).send({ error: 'You already have this pack.' });
+      }
+      const active = payments();
+      if (!active) {
+        await addPack(person.user.id, pack.id);
+        return { url: null };
+      }
+      try {
+        const { returnTo } = request.body;
+        return { url: await startCheckout(active.stripe, person.user.id, pack, returnTo) };
+      } catch (error) {
+        return stripeProblem(error, request, reply);
+      }
+    },
+  );
+
+  /** The browser is back from Stripe. Usually Stripe has told us already. */
+  api.post(
+    '/api/packs/checkout/:sessionId',
+    { ...createLimit, schema: { params: checkoutParams } },
+    async (request, reply) => {
+      const person = await shopper(request);
+      const active = payments();
+      if (!person || !active) return reply.code(404).send({ error: 'Not found' });
+      try {
+        const { sessionId } = request.params;
+        const status = await finishCheckout(active.stripe, sessionId, person.user.id);
+        return status ? { status } : reply.code(404).send({ error: 'Not found' });
+      } catch (error) {
+        return stripeProblem(error, request, reply);
+      }
     },
   );
 
   api.delete('/api/packs/:id', { schema: { params: packParams } }, async (request, reply) => {
     const person = await shopper(request);
-    const changed = person && (await removePack(person.user.id, request.params.id));
+    if (!person) return reply.code(404).send({ error: 'Not found' });
+    let changed;
+    try {
+      changed =
+        (await refundPack(payments()?.stripe, person.user.id, request.params.id)) ??
+        (await removePack(person.user.id, request.params.id));
+    } catch (error) {
+      return stripeProblem(error, request, reply);
+    }
     if (!changed) return reply.code(404).send({ error: 'Not found' });
+    if (changed === 'too-late') {
+      return reply.code(409).send({ error: 'A pack can be given back for 14 days.' });
+    }
     for (const aquariumId of changed) notifyAquariumChanged(aquariumId);
     return reply.code(204).send();
   });

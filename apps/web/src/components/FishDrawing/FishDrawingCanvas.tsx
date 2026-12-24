@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState, type PointerEvent } from '
 
 import { cropDrawing } from '@aquarium/drawing';
 import { packOfSpecies, type Pack } from '@aquarium/aquarium-engine/packs';
+import type { TriedFish } from '../../lib/pack-trial';
 import {
   FISH_TEMPLATES,
   getFishTemplateAssets,
@@ -62,9 +63,9 @@ type FishDrawingCanvasProps = {
   /** The person started to paint or color a 3D fish, which is not kept as a draft. */
   onStarted3D?: () => void;
   /** Packs this person has. Without it every kind of 3D fish is free. */
-  packs?: { owned: readonly string[]; onSeePack: (pack: Pack, species: FishSpeciesId) => void };
-  /** The kind of 3D fish to start with. */
-  startSpecies?: FishSpeciesId;
+  packs?: { owned: readonly string[]; onSeePack: (pack: Pack, tried: TriedFish) => void };
+  /** A 3D fish to go on with. */
+  startFish?: TriedFish;
 };
 
 type Tool = 'brush' | 'eraser' | 'bucket';
@@ -107,7 +108,7 @@ export function FishDrawingCanvas({
   startPage = null,
   onStarted3D,
   packs,
-  startSpecies = 'classic',
+  startFish,
 }: FishDrawingCanvasProps) {
   // A drawing to put back on the page. It waits here until its page has loaded.
   const [kept] = useState(() => (wantsDraft && mode === 'draw' ? readDrawingDraft() : null));
@@ -145,13 +146,15 @@ export function FishDrawingCanvas({
   const [canUndo, setCanUndo] = useState(false);
 
   // Null until the person picks a color, so each fish starts in its own.
-  const [chosenBodyColor, setBodyColor] = useState<string | null>(null);
+  const [chosenBodyColor, setBodyColor] = useState<string | null>(startFish?.bodyColor ?? null);
 
-  const [chosenFinColor, setFinColor] = useState<string | null>(null);
+  const [chosenFinColor, setFinColor] = useState<string | null>(startFish?.finColor ?? null);
 
-  const [paintImage, setPaintImage] = useState<string | null>(null);
+  const [paintImage, setPaintImage] = useState<string | null>(startFish?.paintImage ?? null);
+  // Only the fish that was brought back begins with paint on it.
+  const [startPaint, setStartPaint] = useState(startFish?.paintImage);
 
-  const [fishSpecies, setFishSpecies] = useState<FishSpeciesId>(startSpecies);
+  const [fishSpecies, setFishSpecies] = useState<FishSpeciesId>(startFish?.model ?? 'classic');
 
   const bodyColor = chosenBodyColor ?? FISH_SPECIES[fishSpecies].bodyColor;
   const finColor = chosenFinColor ?? FISH_SPECIES[fishSpecies].finColor;
@@ -803,8 +806,10 @@ export function FishDrawingCanvas({
           type="button"
           key={id}
           onClick={() => {
+            if (id === fishSpecies) return;
             setFishSpecies(id);
             setPaintImage(null);
+            setStartPaint(undefined);
           }}
           aria-pressed={fishSpecies === id}
         >
@@ -895,6 +900,7 @@ export function FishDrawingCanvas({
                   species={fishSpecies}
                   bodyColor={bodyColor}
                   finColor={finColor}
+                  paintImage={startPaint}
                   size={fishSize}
                   height={540}
                   onPaintChange={(image) => {
@@ -1123,7 +1129,18 @@ export function FishDrawingCanvas({
               </p>
             )}
             {triedPack && (
-              <Button onClick={() => packs?.onSeePack(triedPack, fishSpecies)}>See pack</Button>
+              <Button
+                onClick={() =>
+                  packs?.onSeePack(triedPack, {
+                    model: fishSpecies,
+                    bodyColor,
+                    finColor,
+                    paintImage: paintImage ?? undefined,
+                  })
+                }
+              >
+                See pack
+              </Button>
             )}
             <Button
               className="fish-editor__next"

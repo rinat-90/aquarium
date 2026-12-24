@@ -29,6 +29,8 @@ import { fishRoutes } from './routes/fish.js';
 import { fishTextureRoutes } from './routes/fish-textures.js';
 import { guestRoutes } from './routes/guests.js';
 import { packRoutes } from './routes/packs.js';
+import { stripeWebhookRoutes } from './routes/stripe-webhook.js';
+import { checkPaymentSettings } from './lib/stripe.js';
 import { shareRoutes } from './routes/share.js';
 import { tvPairingRoutes } from './routes/tv-pairing.js';
 import { contentRoutes } from './routes/content.js';
@@ -219,6 +221,7 @@ async function start() {
     await app.register(waitingFishRoutes);
     await app.register(feedbackRoutes);
     await app.register(packRoutes);
+    await app.register(stripeWebhookRoutes);
 
     // Start API server.
     await app.listen({
@@ -227,6 +230,8 @@ async function start() {
     });
 
     app.log.info({ allowedOrigins }, 'Aquarium API is running');
+
+    checkPaymentSettings(app.log);
 
     if (process.env.NODE_ENV === 'production' && !process.env.PROXY_SECRET) {
       app.log.warn('PROXY_SECRET is not set: everyone using the website shares one rate limit');

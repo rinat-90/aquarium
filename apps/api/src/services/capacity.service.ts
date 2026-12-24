@@ -1,7 +1,7 @@
 import type { prisma } from '@aquarium/database';
 import { fitsInAquarium } from '@aquarium/aquarium-engine/capacity';
 
-type Transaction = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
+export type Transaction = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
 
 /** Far above what a family needs. They stop one account from filling the disk. */
 export const MAX_AQUARIUMS_PER_USER = 50;

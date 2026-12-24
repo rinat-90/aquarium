@@ -19,13 +19,15 @@ export function ProfilePacks({ packs }: { packs: Packs }) {
           <li key={pack.id}>
             <img src={`/themes/${pack.themes[0]}.webp`} alt="" />
             <span>{pack.name}</span>
-            <Button
-              variant="ghost"
-              aria-label={`Give back ${pack.name}`}
-              onClick={() => setReturning(pack)}
-            >
-              Give back
-            </Button>
+            {packs.paid[pack.id] !== 'too-late' && (
+              <Button
+                variant="ghost"
+                aria-label={`Give back ${pack.name}`}
+                onClick={() => setReturning(pack)}
+              >
+                Give back
+              </Button>
+            )}
           </li>
         ))}
       </ul>
@@ -33,7 +35,9 @@ export function ProfilePacks({ packs }: { packs: Packs }) {
       {returning && (
         <ConfirmModal
           title={`Give back ${returning.name}?`}
-          message="Aquariums with a theme from this pack change to Sunken Ship. The animals and decorations in them stay."
+          message={`${
+            packs.paid[returning.id] ? 'You get all of your money back within a few days. ' : ''
+          }Aquariums with a theme from this pack change to Sunken Ship. The animals and decorations in them stay.`}
           confirmLabel="Give back"
           onConfirm={async () => {
             await packsApi.giveBack(returning.id);

@@ -7,7 +7,7 @@ import {
 } from '@aquarium/aquarium-engine/packs';
 import { isSiteOwner } from '../lib/site-owner.js';
 import { FIRST_AQUARIUM_APPEARANCE } from './aquarium.service.js';
-import { lockOwner } from './capacity.service.js';
+import { lockOwner, type Transaction } from './capacity.service.js';
 
 type Account = { id: string; email: string; emailVerified: boolean };
 type Appearance = Parameters<typeof missingPacks>[0];
@@ -49,8 +49,8 @@ export async function speciesPackProblem(user: Account, species: string | undefi
   return (await ownedPacks(user.id)).includes(pack.id) ? undefined : problem(pack);
 }
 
-export async function addPack(userId: string, packId: string) {
-  await prisma.packOwnership.upsert({
+export async function addPack(userId: string, packId: string, tx: Transaction = prisma) {
+  await tx.packOwnership.upsert({
     where: { userId_packId: { userId, packId } },
     create: { userId, packId },
     update: {},
@@ -66,24 +66,33 @@ export async function addPack(userId: string, packId: string) {
 export async function removePack(userId: string, packId: string): Promise<string[] | null> {
   return prisma.$transaction(async (tx) => {
     await lockOwner(tx, userId);
-    const removed = await tx.packOwnership.deleteMany({ where: { userId, packId } });
-    if (removed.count === 0) return null;
-
-    const { themeId, background, substrate, lighting, bubbles } = FIRST_AQUARIUM_APPEARANCE;
-    const changed: string[] = [];
-    const aquariums = await tx.aquarium.findMany({
-      where: { ownerId: userId },
-      select: { id: true, appearance: true },
-    });
-    for (const { id, appearance } of aquariums) {
-      const look = appearance as Record<string, never> & Appearance;
-      if (packOfTheme(look.themeId)?.id !== packId) continue;
-      await tx.aquarium.update({
-        where: { id },
-        data: { appearance: { ...look, themeId, background, substrate, lighting, bubbles } },
-      });
-      changed.push(id);
-    }
-    return changed;
+    return removePackIn(tx, userId, packId);
   });
+}
+
+/** The same inside a transaction that has locked the person. */
+export async function removePackIn(
+  tx: Transaction,
+  userId: string,
+  packId: string,
+): Promise<string[] | null> {
+  const removed = await tx.packOwnership.deleteMany({ where: { userId, packId } });
+  if (removed.count === 0) return null;
+
+  const { themeId, background, substrate, lighting, bubbles } = FIRST_AQUARIUM_APPEARANCE;
+  const changed: string[] = [];
+  const aquariums = await tx.aquarium.findMany({
+    where: { ownerId: userId },
+    select: { id: true, appearance: true },
+  });
+  for (const { id, appearance } of aquariums) {
+    const look = appearance as Record<string, never> & Appearance;
+    if (packOfTheme(look.themeId)?.id !== packId) continue;
+    await tx.aquarium.update({
+      where: { id },
+      data: { appearance: { ...look, themeId, background, substrate, lighting, bubbles } },
+    });
+    changed.push(id);
+  }
+  return changed;
 }
