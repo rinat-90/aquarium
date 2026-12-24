@@ -62,6 +62,19 @@ describe('counting visits', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it('counts a new Google account for the page where the visit began', async () => {
+    const { newAccountAddress } = await open('/coloring-pages');
+    const back = newAccountAddress(`${window.location.origin}/tv/pair/ABC?x=1`);
+
+    vi.resetModules();
+    came('https://accounts.google.com/');
+    await open(back);
+    expect(window.location.href).toBe(`${window.location.origin}/tv/pair/ABC?x=1`);
+    await open('/aquariums?new-from=nonsense');
+    await open('/login?error=access_denied');
+    expect(sent()).toEqual(['coloring.visit', 'coloring.account']);
+  });
+
   it('tells apart where people come in, and leaves out TVs and links from our emails', async () => {
     const { visitSource } = await import('../lib/visit-counts');
     expect(visitSource('/coloring-pages/')).toBe('coloring');

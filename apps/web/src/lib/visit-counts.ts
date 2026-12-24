@@ -1,6 +1,7 @@
 import { wasSignedIn } from './signed-in-hint';
 
-type Source = 'home' | 'shared' | 'coloring' | 'printed' | 'guest' | 'other';
+const SOURCES = ['home', 'shared', 'coloring', 'printed', 'guest', 'other'] as const;
+type Source = (typeof SOURCES)[number];
 type Step = 'visit' | 'fish' | 'account';
 
 /**
@@ -44,9 +45,35 @@ function arrivedFromOutside(): boolean {
   return !document.referrer.startsWith(`${window.location.origin}/`);
 }
 
+// Google opens our site anew, which forgets the visit. So where it began travels
+// in the address that a new account comes back to, and is removed from it at once.
+const NEW_ACCOUNT_PARAM = 'new-from';
+
+/** The address for a new Google account to come back to. */
+export function newAccountAddress(address: string): string {
+  if (!source) return address;
+  const url = new URL(address);
+  url.searchParams.set(NEW_ACCOUNT_PARAM, source);
+  return url.toString();
+}
+
+function countNewGoogleAccount() {
+  const url = new URL(window.location.href);
+  const from = url.searchParams.get(NEW_ACCOUNT_PARAM);
+  if (from === null) return;
+  url.searchParams.delete(NEW_ACCOUNT_PARAM);
+  window.history.replaceState(window.history.state, '', url);
+  if (SOURCES.some((known) => known === from)) send(`${from}.account`);
+}
+
+/** Coming back from Google without signing in is not another visit. */
+const returnedFromGoogle = () => new URLSearchParams(window.location.search).has('error');
+
 /** Counts somebody new opening the site. People with an account here are not news. */
 export function countVisit(): void {
-  if (navigator.webdriver || wasSignedIn() || !arrivedFromOutside()) return;
+  if (navigator.webdriver) return;
+  countNewGoogleAccount();
+  if (wasSignedIn() || !arrivedFromOutside() || returnedFromGoogle()) return;
   // A browser may load a page in advance that nobody ends up opening.
   if ((document as Document & { prerendering?: boolean }).prerendering) {
     document.addEventListener('prerenderingchange', countVisit, { once: true });

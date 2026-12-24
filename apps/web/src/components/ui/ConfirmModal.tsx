@@ -10,7 +10,9 @@ type ConfirmModalProps = {
   confirmLabel: string;
   /** When set, the person types this text before the action unlocks. */
   requiredText?: string;
-  onConfirm: () => Promise<void>;
+  /** When set, the person types their password. It is passed to `onConfirm`. */
+  askPassword?: boolean;
+  onConfirm: (typed: string) => Promise<void>;
   onClose: () => void;
 };
 
@@ -20,6 +22,7 @@ export function ConfirmModal({
   message,
   confirmLabel,
   requiredText,
+  askPassword = false,
   onConfirm,
   onClose,
 }: ConfirmModalProps) {
@@ -27,7 +30,9 @@ export function ConfirmModal({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const unlocked = requiredText === undefined || typed.trim() === requiredText.trim();
+  const unlocked = askPassword
+    ? typed !== ''
+    : requiredText === undefined || typed.trim() === requiredText.trim();
 
   async function confirm() {
     if (busy || !unlocked) return;
@@ -36,7 +41,7 @@ export function ConfirmModal({
     setError(null);
 
     try {
-      await onConfirm();
+      await onConfirm(typed);
       onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong. Please try again.');
@@ -69,16 +74,18 @@ export function ConfirmModal({
         </>
       }
     >
-      {requiredText !== undefined && (
+      {(askPassword || requiredText !== undefined) && (
         <form className="ui-confirm" onSubmit={handleSubmit}>
           <label className="ui-label" htmlFor="confirm-modal-text">
-            Type “{requiredText}” to confirm
+            {askPassword ? 'Your password' : `Type “${requiredText}” to confirm`}
           </label>
           <input
             id="confirm-modal-text"
             className="ui-input"
             value={typed}
-            autoComplete="off"
+            type={askPassword ? 'password' : 'text'}
+            autoComplete={askPassword ? 'current-password' : 'off'}
+            autoCapitalize="none"
             disabled={busy}
             onChange={(event) => setTyped(event.target.value)}
           />

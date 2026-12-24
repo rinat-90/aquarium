@@ -53,6 +53,13 @@
 .profile-verify .ui-button {
   margin-top: 10px;
 }
+
+/* Far from the everyday buttons, so nobody taps it by accident. */
+.profile-delete {
+  margin-top: 56px;
+  padding-top: 28px;
+  border-top: 1px solid var(--line);
+}
 .profile-actions {
   display: flex;
   flex-wrap: wrap;

@@ -12,6 +12,8 @@ const perMinute = (max: number) => ({ rateLimit: { max, timeWindow: 60_000 } });
 
 /** Route config for requests that store something. */
 export const createLimit = { config: perMinute(60) };
+/** Requests that check a password, so that it cannot be guessed. */
+export const passwordLimit = { config: perMinute(10) };
 /** A visit sends a few counts, and a class may share one address. */
 export const countLimit = { config: perMinute(120) };
 /** A TV asks for a new code every five minutes. */

@@ -7,6 +7,7 @@ import { Button } from '../../components/ui/Button';
 import { Icon } from '../../components/ui/Icon';
 import { InstallHint } from '../../components/InstallHint/InstallHint';
 import { ProfileSkeleton } from '../../components/skeletons/PageSkeletons';
+import { DeleteAccount } from './DeleteAccount';
 import './ProfilePage.css';
 
 type ProfileUser = {
@@ -398,6 +399,8 @@ export function ProfilePage() {
           {signOutError}
         </p>
       )}
+
+      {user && <DeleteAccount email={user.email} />}
     </div>
   );
 }

@@ -13,6 +13,14 @@ export function recentArtists(): string[] {
   }
 }
 
+export function forgetArtists() {
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // Nothing was kept, so there is nothing to forget.
+  }
+}
+
 export function rememberArtist(typed: string | undefined) {
   const name = typed?.trim();
   if (!name) return;

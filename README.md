@@ -72,6 +72,10 @@ WEB_URL=http://localhost:5173,http://YOUR-COMPUTER-IP:5173
 
 `apps/web/server` serves the built site and forwards API requests to `API_PROXY_TARGET`. Set the same long random `PROXY_SECRET` on the web and API services. The web server uses it to tell the API each visitor's address, so that rate limits count visitors separately. Without it, everyone using the website shares one limit.
 
+## Sign in with Google
+
+Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` for the API. Without them, the button is not shown. In the Google Cloud console, the client is a web application with one redirect address: `BETTER_AUTH_URL` followed by `/api/auth/callback/google`.
+
 ## Error alerts
 
 The website, the TV page and the API report unexpected errors to the API at `/api/error-reports`. It removes emails, ids and typed text, groups equal errors, and writes them to the log.

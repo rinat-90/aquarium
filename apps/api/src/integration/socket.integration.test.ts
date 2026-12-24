@@ -20,6 +20,7 @@ const {
   notifyAquariumChanged,
   switchTvDisplayAquarium,
   disconnectTvDisplaySession,
+  disconnectAccount,
   disconnectGuests,
   setTvDisplayPaused,
 } = await import('../realtime/socket.js');
@@ -500,5 +501,30 @@ describe('Socket.IO with real PostgreSQL and Better Auth', () => {
     await closed;
     await vi.waitFor(() => expect(guest.connected).toBe(false));
     await expect(connect({ guestCode })).rejects.toThrow('Guests are not allowed');
+  });
+
+  it('disconnects everything that showed a deleted account, and nothing else', async () => {
+    const [parent, neighbour] = [await createParent(), await createParent()];
+    const guestCode = randomBytes(12).toString('base64url');
+    const aquarium = await prisma.aquarium.create({
+      data: { ownerId: parent.user.id, guestCode },
+    });
+    const { token, session } = await createDisplay(parent.user.id, aquarium.id);
+    const phone = await connect({ cookie: parent.cookie });
+    const tv = await connect({ displayToken: token });
+    const guest = await connect({ guestCode });
+    const other = await connect({ cookie: neighbour.cookie });
+
+    const revoked = waitForEvent<void>(tv, 'tv:session-revoked');
+    disconnectAccount({
+      userId: parent.user.id,
+      aquariumIds: [aquarium.id],
+      displaySessionIds: [session.id],
+    });
+    await revoked;
+    await vi.waitFor(() =>
+      expect([phone, tv, guest].map((socket) => socket.connected)).toEqual([false, false, false]),
+    );
+    expect(other.connected).toBe(true);
   });
 });

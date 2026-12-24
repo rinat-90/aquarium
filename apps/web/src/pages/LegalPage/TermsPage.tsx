@@ -10,8 +10,7 @@ export function TermsPage() {
       <h2>Your account</h2>
       <p>
         You need to be an adult to create an account. Children are welcome to draw and play on it
-        with you. Keep your password to yourself, and tell us if someone else gets into your
-        account.
+        with you. Keep your sign-in to yourself, and tell us if someone else gets into your account.
       </p>
 
       <h2>Your drawings are yours</h2>
@@ -44,8 +43,8 @@ export function TermsPage() {
 
       <h2>Leaving</h2>
       <p>
-        You can stop using Drawarium at any time. To delete your account, write to <ContactLink />.
-        The <Link to="/privacy">Privacy</Link> page says what happens to your data.
+        You can stop using Drawarium at any time. You can delete your account in your profile. The{' '}
+        <Link to="/privacy">Privacy</Link> page says what happens to your data.
       </p>
 
       <h2>Changes and questions</h2>
