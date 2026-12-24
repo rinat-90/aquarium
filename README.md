@@ -24,6 +24,7 @@ Drawarium is a family aquarium filled with the fish you make. Draw one on screen
 | Part                       | Technology                                      |
 | -------------------------- | ----------------------------------------------- |
 | `apps/web`                 | React, Vite, Three.js                           |
+| `apps/admin`               | The owner's admin, a site of its own            |
 | `apps/api`                 | Fastify, Socket.IO, Better Auth                 |
 | `apps/mobile`              | Expo, React Native (in progress)                |
 | `packages/database`        | PostgreSQL, Prisma                              |
@@ -60,7 +61,7 @@ pnpm --filter @aquarium/database db:deploy
 pnpm dev
 ```
 
-The API listens on port 3001.
+The API listens on port 3001, the website on 5173 and the admin on 5174.
 
 To open the site from a TV or phone on your home network, add your computer's address to `apps/api/.env`:
 
@@ -71,6 +72,8 @@ WEB_URL=http://localhost:5173,http://YOUR-COMPUTER-IP:5173
 ## Production
 
 `apps/web/server` serves the built site and forwards API requests to `API_PROXY_TARGET`. Set the same long random `PROXY_SECRET` on the web and API services. The web server uses it to tell the API each visitor's address, so that rate limits count visitors separately. Without it, everyone using the website shares one limit.
+
+The admin is a service of its own: build it with `pnpm --filter @aquarium/admin build`, start it with `cd apps/admin && exec node server/start.ts`, and set `API_PROXY_TARGET` and `PROXY_SECRET` as for the website. Add its address to `WEB_URL` of the API, or signing in is refused. It has to be rebuilt when `apps/web` or `packages` change too.
 
 ## Sign in with Google
 
@@ -90,11 +93,14 @@ Anyone can write to the site's owner at `/feedback`. The message is emailed to `
 
 The website counts visits, new fish and new accounts by where the visit began, for example a shared fish or a coloring page. The database keeps one total per day and nothing about the visitor: no cookie, address or device.
 
-The site's owner sees them at `/admin/visitors`. `/admin`, the area for the site's owner, is linked from their profile. The owner is the account with the confirmed address in `OWNER_EMAIL`, or in `ERROR_ALERT_EMAIL` if that is not set.
+The site's owner sees them in the admin. The owner is the account with the confirmed address in `OWNER_EMAIL`, or in `ERROR_ALERT_EMAIL` if that is not set.
 
 ## Admin
 
-The site's owner looks after the site at `/admin`: families, shared fish, payments and visitor numbers. For everyone else it is an unknown address, and the API answers 404 to every request under `/api/admin`.
+`apps/admin` is where the site's owner looks after the site: families, shared fish, payments, packs and visitor numbers. It is a site of its own, and the website has no admin pages. It uses the components, pictures and server of `apps/web`.
+
+- **Only the owner gets in**, with the email and password of their Drawarium account. An owner who signs in with Google gets a password at `/forgot-password` on the website. The API answers 404 to everyone else under `/api/admin`.
+- **The sign-ins are separate.** The website's server does not pass on requests under `/api/admin`, and the admin's server refuses requests from pages of other sites, the website included.
 
 - **Families:** find an account, block it or delete it. Blocking deletes nothing except the TV pairings: it signs the family out, stops new sign-ins, and pauses their shared links and guest codes. Deleting asks for the owner's password.
 - **Drawings are private.** A family's fish are loaded only when the owner presses a button, and the Privacy page says when that may happen. Fish that a family shares with a link are listed on their own page.
@@ -104,7 +110,7 @@ The site's owner looks after the site at `/admin`: families, shared fish, paymen
 
 Some themes, animals and decorations are in packs. Only the site's owner sees them; for everyone else everything is free.
 
-The owner makes packs at `/admin/packs`: the name, the price, what is inside and whether it is in the shop (`/shop`). What is in a pack that is not in the shop is held back from people who see packs. What is in no pack is free.
+The owner makes packs in the admin: the name, the price, what is inside and whether it is in the shop (`/shop`). What is in a pack that is not in the shop is held back from people who see packs. What is in no pack is free.
 
 A pack is put together from themes, animals and decorations that are in the code. A new one of those needs a deploy first, and is free until it is in a pack.
 
@@ -130,4 +136,4 @@ pnpm typecheck
 pnpm build
 ```
 
-GitHub Actions checks formatting, types, unit tests and the web build on every pull request.
+GitHub Actions checks formatting, types, unit tests and the builds of the website and the admin on every pull request.

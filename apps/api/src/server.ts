@@ -57,7 +57,7 @@ startErrorAlerts({
 const allowedOrigins = [
   process.env.WEB_URL ?? 'http://localhost:5173',
   ...(process.env.NODE_ENV !== 'production'
-    ? ['http://localhost:5173', 'http://127.0.0.1:5173']
+    ? ['http://localhost:5173', 'http://127.0.0.1:5173', 'http://localhost:5174']
     : []),
 ]
   .flatMap((value) => value.split(','))

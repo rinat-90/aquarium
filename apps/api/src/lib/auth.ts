@@ -22,6 +22,7 @@ const trustedOrigins = [
     ? [
         'http://localhost:5173',
         'http://127.0.0.1:5173',
+        'http://localhost:5174',
 
         // HTTPS tunnel for testing the guided fish scanner.
         process.env.WEB_HTTPS ?? '',

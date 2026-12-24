@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import { useLocation } from 'react-router';
 import {
-  AdminSkeleton,
   AlbumSkeleton,
   AquariumsSkeleton,
   AquariumSkeleton,
@@ -30,7 +29,6 @@ function dashboardSkeleton(path: string): ReactNode {
   if (path === '/tv/manage') return <TvManagerSkeleton title="Watch on your TV" />;
   if (path === '/shop') return <ShopSkeleton title="Shop" />;
   if (path === '/profile') return <ProfileSkeleton />;
-  if (path === '/admin' || path.startsWith('/admin/')) return <AdminSkeleton path={path} />;
   return null;
 }
 

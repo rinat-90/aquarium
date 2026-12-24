@@ -4,6 +4,8 @@ import sirv from 'sirv';
 import { createSharedFishPage, sharedFishCode } from './shared-fish-page.ts';
 
 export type WebServerOptions = {
+  /** Families and the owner of the site have a site each. The admin has nothing for visitors. */
+  site: 'families' | 'admin';
   /** Folder with the production build. */
   dist: string;
   /** Where API requests go. */
@@ -27,6 +29,27 @@ export function isApiRequest(url: string, accept = ''): boolean {
   // These paths are also pages. A browser opening one asks for HTML.
   return /^\/(aquariums|fish)(?=[/?]|$)/.test(url) && !accept.includes('text/html');
 }
+
+/** Whether this asks for something that only the admin site passes on. */
+export function isAdminRequest(url: string): boolean {
+  let path = url.split('?')[0];
+  try {
+    path = decodeURIComponent(path);
+  } catch {
+    // The API refuses such an address too.
+  }
+  return /^\/+api\/+admin(?=\/|$)/i.test(path);
+}
+
+/** Only the admin's own pages may use its sign-in, not even pages of the families' site. */
+const isFromElsewhere = (req: IncomingMessage) =>
+  ['cross-site', 'same-site'].includes(String(req.headers['sec-fetch-site']));
+
+const ADMIN_HEADERS = {
+  'X-Robots-Tag': 'noindex',
+  'X-Frame-Options': 'DENY',
+  'Referrer-Policy': 'no-referrer',
+};
 
 /** Where a page opened at the old address is now, or null to answer as usual. */
 export function newAddressOf(req: IncomingMessage, moved: MovedSite): string | null {
@@ -56,7 +79,7 @@ export function cacheControlFor(path: string): string {
   return 'no-cache';
 }
 
-export function createWebServer({ dist, apiTarget, proxySecret, moved }: WebServerOptions) {
+export function createWebServer({ site, dist, apiTarget, proxySecret, moved }: WebServerOptions) {
   const files = sirv(dist, {
     etag: true,
     // Every page is index.html. A missing file is a 404, never index.html.
@@ -97,30 +120,50 @@ export function createWebServer({ dist, apiTarget, proxySecret, moved }: WebServ
 
   const sharedFishPage = createSharedFishPage({ dist, apiTarget });
 
-  const server = createServer((req, res) => {
+  function passOn(req: IncomingMessage, res: ServerResponse) {
+    addVisitorAddress(req);
+    proxy.web(req, res);
+  }
+
+  function sendFile(req: IncomingMessage, res: ServerResponse) {
+    if (req.method === 'GET' || req.method === 'HEAD') files(req, res);
+    else res.writeHead(405, { Allow: 'GET, HEAD' }).end();
+  }
+
+  function refuse(res: ServerResponse, status: number, error: string) {
+    res.writeHead(status, { 'Content-Type': 'application/json' }).end(JSON.stringify({ error }));
+  }
+
+  function answerAdmin(req: IncomingMessage, res: ServerResponse) {
+    for (const [name, value] of Object.entries(ADMIN_HEADERS)) res.setHeader(name, value);
+    if (!/^\/api(?=[/?]|$)/.test(req.url ?? '/')) sendFile(req, res);
+    else if (isFromElsewhere(req)) refuse(res, 403, 'Not allowed');
+    else passOn(req, res);
+  }
+
+  function answerFamilies(req: IncomingMessage, res: ServerResponse) {
+    const url = req.url ?? '/';
     const newAddress = moved && newAddressOf(req, moved);
     if (newAddress) {
       // Not permanent: browsers would remember that even if the site had to move back.
       res.writeHead(302, { Location: newAddress, 'Cache-Control': 'no-store' }).end();
-    } else if (isApiRequest(req.url ?? '/', req.headers.accept)) {
-      addVisitorAddress(req);
-      proxy.web(req, res);
-    } else if (req.method === 'GET' || req.method === 'HEAD') {
-      const code = sharedFishCode(req.url ?? '/');
-      if (code) {
-        addVisitorAddress(req);
-        void sharedFishPage(code, req, res);
-      } else {
-        files(req, res);
-      }
+    } else if (isAdminRequest(url)) {
+      refuse(res, 404, 'Not found');
+    } else if (isApiRequest(url, req.headers.accept)) {
+      passOn(req, res);
     } else {
-      res.writeHead(405, { Allow: 'GET, HEAD' }).end();
+      const code = req.method === 'GET' || req.method === 'HEAD' ? sharedFishCode(url) : null;
+      if (!code) return sendFile(req, res);
+      addVisitorAddress(req);
+      void sharedFishPage(code, req, res);
     }
-  });
+  }
+
+  const server = createServer(site === 'admin' ? answerAdmin : answerFamilies);
 
   server.on('upgrade', (req, socket, head) => {
     socket.on('error', () => socket.destroy());
-    if (!/^\/socket\.io(?=[/?]|$)/.test(req.url ?? '')) {
+    if (site === 'admin' || !/^\/socket\.io(?=[/?]|$)/.test(req.url ?? '')) {
       socket.destroy();
       return;
     }

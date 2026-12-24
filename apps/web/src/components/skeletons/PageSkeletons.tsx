@@ -9,8 +9,6 @@ import '../Auth/AuthScreen.css';
 import '../FishDrawing/FishDrawingCanvas.css';
 import '../MakeFish/MakeFishOptions.css';
 import '../PackWindow/PackWindow.css';
-import '../../pages/AdminPage/AdminPage.css';
-import '../../pages/AdminPage/packs/AdminPacks.css';
 import '../../pages/AlbumPage/AlbumPage.css';
 import '../../pages/AquariumsPage/AquariumsPage.css';
 import '../../pages/ColoringPages/ColoringPages.css';
@@ -20,7 +18,6 @@ import '../../pages/ProfilePage/ProfilePage.css';
 import '../../pages/ShopPage/ShopPage.css';
 import '../../pages/TvManagerPage/TvManagerPage.css';
 import '../../pages/TvPairPage/TvPairPage.css';
-import '../../pages/VisitorsPage/VisitorsPage.css';
 import './skeletons.css';
 
 const times = (count: number, item: (index: number) => ReactNode) =>
@@ -195,22 +192,6 @@ export function ProfileSkeleton() {
   );
 }
 
-export function VisitorsSkeleton({ title }: Titled) {
-  return (
-    <Loading label="Loading the numbers…" className={title && 'visitors'}>
-      {title && <PageHead title={title} />}
-      {title && <Skeleton className="visitors__period skeleton-segments" />}
-      <p className="visitors__total">{line('6em')}</p>
-      <Skeleton className="visitors__chart" />
-      <div className="skeleton-list visitors__table">
-        {times(6, (index) => (
-          <span key={index}>{line('100%')}</span>
-        ))}
-      </div>
-    </Loading>
-  );
-}
-
 export function ShopSkeleton({ title }: Titled) {
   return (
     <Loading label="Opening the shop…">
@@ -224,65 +205,6 @@ export function ShopSkeleton({ title }: Titled) {
           </li>
         ))}
       </ul>
-    </Loading>
-  );
-}
-
-export function AdminPacksSkeleton({ title }: Titled) {
-  return (
-    <Loading label="Loading the packs…">
-      {title && <PageHead title={title} />}
-      <ul className="admin-packs">
-        {times(3, (index) => (
-          <li key={index} className="admin-packs__pack">
-            <Skeleton className="admin-packs__picture" />
-            <span>
-              <strong>{line('8em')}</strong>
-              {line('12em')}
-            </span>
-          </li>
-        ))}
-      </ul>
-    </Loading>
-  );
-}
-
-export function PackEditorSkeleton() {
-  return (
-    <Loading label="Opening the pack…">
-      <PageHead title={line('6em')} />
-      <Skeleton width="100%" height={48} />
-      <h2>{line('5em')}</h2>
-      <div className="look-grid pack-editor__themes">
-        {times(8, (index) => (
-          <Skeleton key={index} className="look-choice__art" />
-        ))}
-      </div>
-    </Loading>
-  );
-}
-
-/** The pages for the owner of the site. Its navigation shows only once the server has said yes. */
-export function AdminSkeleton({ path }: { path: string }) {
-  if (path === '/admin/packs') return <AdminPacksSkeleton title="Packs" />;
-  if (path.startsWith('/admin/packs/')) return <PackEditorSkeleton />;
-  if (path === '/admin/visitors') return <VisitorsSkeleton title="Visitors" />;
-  if (path === '/admin' || path === '/admin/families')
-    return <AdminListSkeleton title="Families" />;
-  if (path === '/admin/shared-fish') return <AdminListSkeleton title="Shared fish" />;
-  if (path === '/admin/payments') return <AdminListSkeleton title="Payments" />;
-  return <AdminListSkeleton />;
-}
-
-export function AdminListSkeleton({ title }: Titled) {
-  return (
-    <Loading label="Loading…" className={title && 'admin'}>
-      {title && <PageHead title={title} />}
-      <div className="skeleton-list">
-        {times(6, (index) => (
-          <span key={index}>{line('100%')}</span>
-        ))}
-      </div>
     </Loading>
   );
 }

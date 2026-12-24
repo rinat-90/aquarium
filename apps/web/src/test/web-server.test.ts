@@ -48,7 +48,7 @@ beforeAll(async () => {
     );
   });
   await listen(api);
-  web = createWebServer({ dist, apiTarget: base(api), proxySecret: 'secret' });
+  web = createWebServer({ site: 'families', dist, apiTarget: base(api), proxySecret: 'secret' });
   await listen(web);
 });
 
@@ -137,7 +137,7 @@ describe('production web server', () => {
     expect(gone.status).toBe(200);
     expect(await gone.text()).toContain('<title>Drawarium</title>');
 
-    const alone = createWebServer({ dist, apiTarget: 'http://127.0.0.1:1' });
+    const alone = createWebServer({ site: 'families', dist, apiTarget: 'http://127.0.0.1:1' });
     await listen(alone);
     const response = await fetch(`${base(alone)}/f/${CODE}`);
     expect(await response.text()).toContain('<title>Drawarium</title>');
@@ -155,7 +155,7 @@ describe('production web server', () => {
   });
 
   it('answers with an error while the API is down', async () => {
-    const alone = createWebServer({ dist, apiTarget: 'http://127.0.0.1:1' });
+    const alone = createWebServer({ site: 'families', dist, apiTarget: 'http://127.0.0.1:1' });
     await listen(alone);
     const response = await fetch(`${base(alone)}/api/x`);
     expect(response.status).toBe(502);
@@ -179,7 +179,7 @@ describe('production web server', () => {
     }
 
     beforeAll(async () => {
-      old = createWebServer({ dist, apiTarget: base(api), moved });
+      old = createWebServer({ site: 'families', dist, apiTarget: base(api), moved });
       await listen(old);
     });
     afterAll(() => old.close());
@@ -216,5 +216,53 @@ describe('production web server', () => {
         expect((await open('/', { ...html, host })).status).toBe(200);
       }
     });
+  });
+});
+
+describe('the admin on a site of its own', () => {
+  let admin: Server;
+  beforeAll(async () => {
+    admin = createWebServer({
+      site: 'admin',
+      dist,
+      apiTarget: base(api),
+      proxySecret: 'secret',
+    });
+    await listen(admin);
+  });
+  afterAll(() => admin.close());
+
+  it('passes on admin requests only there', async () => {
+    for (const path of [
+      '/api/admin/families/mia',
+      '/api/admin?x=1',
+      '/api/%61dmin/packs',
+      '/api//admin/packs',
+    ]) {
+      const refused = await fetch(base(web) + path);
+      expect(refused.status).toBe(404);
+      expect(await refused.text()).not.toContain('from api');
+    }
+    expect(await (await fetch(`${base(web)}/api/administrator`)).text()).toBe('from api');
+
+    const answer = await fetch(`${base(admin)}/api/admin/families/mia`);
+    expect(await answer.text()).toBe('from api');
+    expect(seen.headers['x-proxy-secret']).toBe('secret');
+  });
+
+  it('does not answer pages of another site, the site of the families included', async () => {
+    for (const from of ['cross-site', 'same-site']) {
+      const { status } = await fetch(`${base(admin)}/api/admin/families/mia`, {
+        headers: { 'sec-fetch-site': from },
+      });
+      expect(status).toBe(403);
+    }
+  });
+
+  it('stays out of search engines and frames', async () => {
+    const page = await fetch(`${base(admin)}/families/mia`, { headers: html });
+    expect(await page.text()).toContain('Drawarium');
+    expect(page.headers.get('x-robots-tag')).toBe('noindex');
+    expect(page.headers.get('x-frame-options')).toBe('DENY');
   });
 });

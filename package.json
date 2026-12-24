@@ -5,7 +5,7 @@
     "dev": "turbo dev",
     "build": "turbo build",
     "typecheck": "turbo typecheck",
-    "test": "pnpm --filter @aquarium/web test && pnpm --filter @aquarium/api test",
+    "test": "pnpm --filter @aquarium/web test && pnpm --filter @aquarium/admin test && pnpm --filter @aquarium/api test",
     "test:coverage": "pnpm --filter @aquarium/web test:coverage && pnpm --filter @aquarium/api test:coverage"
   },
   "devDependencies": {

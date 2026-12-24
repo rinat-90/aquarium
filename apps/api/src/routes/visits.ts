@@ -26,13 +26,13 @@ export async function visitRoutes(app: FastifyInstance) {
     },
   );
 
-  // Lets the profile show the way to the admin area.
+  // Lets the admin tell someone signed in that they may not come in.
   api.get('/api/admin/access', async (request) => ({
     allowed: isSiteOwner(await getAuthenticatedUser(request)),
   }));
 
   api.get(
-    '/api/visits',
+    '/api/admin/visitors',
     {
       onRequest: requireSiteOwner,
       schema: { querystring: z.object({ days: z.coerce.number().int().min(1).max(90) }) },
