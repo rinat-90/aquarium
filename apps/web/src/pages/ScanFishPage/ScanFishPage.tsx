@@ -3,6 +3,7 @@ import { ScanPaperFish } from '../../components/ScanPaperFish/ScanPaperFish';
 import { Icon } from '../../components/ui/Icon';
 import '../../components/ui/ui.css';
 import '../DrawFishPage/DrawFishPage.css';
+import { findFishTemplate } from '../../lib/image-processing/fishTemplateRegistry';
 import { finishFirstFish } from '../../lib/finish-first-fish';
 
 export function ScanFishPage() {
@@ -28,6 +29,7 @@ export function ScanFishPage() {
       </header>
       <ScanPaperFish
         aquariumId={aquariumId}
+        page={findFishTemplate(params.get('page'))?.id}
         onSaved={() => {
           void finishFirstFish(aquariumId).then((path) => navigate(path, { replace: true }));
         }}

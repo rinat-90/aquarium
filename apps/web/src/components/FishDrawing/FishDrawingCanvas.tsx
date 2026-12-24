@@ -56,19 +56,10 @@ type FishDrawingCanvasProps = {
    * fish calls forgetDrawingDraft.
    */
   keepDraft?: boolean;
+  /** The coloring page to start with. */
+  startPage?: FishTemplateId | null;
   /** The person started to paint or color a 3D fish, which is not kept as a draft. */
   onStarted3D?: () => void;
-};
-
-// Explicit template orientation avoids mistaking large decorative tails for heads.
-// Users can override this using the existing Left/Right selector.
-const TEMPLATE_HEAD_DIRECTION: Record<FishTemplateId, 'left' | 'right'> = {
-  clownfish: 'left',
-  angelfish: 'left',
-  goldfish: 'left',
-  'blue-tang': 'left',
-  betta: 'left',
-  guppy: 'left',
 };
 
 type Tool = 'brush' | 'eraser' | 'bucket';
@@ -107,11 +98,15 @@ export function FishDrawingCanvas({
   onDone,
   remainingCapacity,
   askName = false,
-  keepDraft = false,
+  keepDraft: wantsDraft = false,
+  startPage = null,
   onStarted3D,
 }: FishDrawingCanvasProps) {
   // A drawing to put back on the page. It waits here until its page has loaded.
-  const [draft] = useState(() => (keepDraft && mode === 'draw' ? readDrawingDraft() : null));
+  const [kept] = useState(() => (wantsDraft && mode === 'draw' ? readDrawingDraft() : null));
+  // Somebody who came to color one page must not lose an unfinished drawing on another.
+  const keepDraft = wantsDraft && (!startPage || !kept || kept.templateId === startPage);
+  const draft = keepDraft ? kept : null;
   const draftToRestoreRef = useRef<DrawingDraft | null>(draft);
   // Counts finished changes, so that each one is kept.
   const [changes, setChanges] = useState(0);
@@ -124,7 +119,9 @@ export function FishDrawingCanvas({
   const historyRef = useRef<ImageData[]>([]);
   const maskRef = useRef<HTMLCanvasElement | null>(null);
   const outlineRef = useRef<HTMLCanvasElement | null>(null);
-  const [templateId, setTemplateId] = useState<FishTemplateId | null>(draft?.templateId ?? null);
+  const [templateId, setTemplateId] = useState<FishTemplateId | null>(
+    draft ? draft.templateId : startPage,
+  );
   const [templateLoading, setTemplateLoading] = useState(false);
   const [templateError, setTemplateError] = useState<string | null>(null);
   const [fillNotice, setFillNotice] = useState<string | null>(null);
@@ -158,7 +155,7 @@ export function FishDrawingCanvas({
   const [fishSize, setFishSize] = useState(draft?.size ?? 1);
 
   const [headDirection, setHeadDirection] = useState<'left' | 'right'>(
-    draft?.headDirection ?? 'right',
+    draft?.headDirection ?? (startPage ? 'left' : 'right'),
   );
 
   const fishSizeLabel =
@@ -334,8 +331,8 @@ export function FishDrawingCanvas({
   const openPage = (id: FishTemplateId | null) => {
     draftToRestoreRef.current = null;
     setTemplateId(id);
-    // The free-draw guide looks right.
-    setHeadDirection(id ? TEMPLATE_HEAD_DIRECTION[id] : 'right');
+    // The animals on the coloring pages look left, the free-draw guide right.
+    setHeadDirection(id ? 'left' : 'right');
     setBlankDrawing(false);
     setOutlinePreview(null);
   };
@@ -427,75 +424,10 @@ export function FishDrawingCanvas({
       // Allow antialiased edges but stop at dark printed lines.
       blocked[i] = maskData[i * 4 + 3] < 128 || lines[i * 4 + 3] > 95 ? 1 : 0;
     }
-    // Printed templates use DASHED lines, with gaps much wider than one pixel.
-    // Morphological closing joins nearby dashes without making every stroke
-    // permanently thick. Work on the outline alone (not the exterior mask).
-    const lineBarrier = new Uint8Array(total);
-    for (let i = 0; i < total; i++) {
-      lineBarrier[i] = lines[i * 4 + 3] > 65 ? 1 : 0;
-    }
-    const radius = 7; // 15px closing kernel at the 600x400 editor resolution
-    const dilated = new Uint8Array(total);
-    // Separable square dilation: horizontal then vertical.
-    const horizontal = new Uint8Array(total);
-    for (let yy = 0; yy < h; yy++) {
-      const base = yy * w;
-      for (let xx = 0; xx < w; xx++) {
-        for (let dx = -radius; dx <= radius; dx++) {
-          const nx = xx + dx;
-          if (nx >= 0 && nx < w && lineBarrier[base + nx]) {
-            horizontal[base + xx] = 1;
-            break;
-          }
-        }
-      }
-    }
-    for (let yy = 0; yy < h; yy++) {
-      for (let xx = 0; xx < w; xx++) {
-        for (let dy = -radius; dy <= radius; dy++) {
-          const ny = yy + dy;
-          if (ny >= 0 && ny < h && horizontal[ny * w + xx]) {
-            dilated[yy * w + xx] = 1;
-            break;
-          }
-        }
-      }
-    }
-    // Erode back to a narrow line after connecting dashes. Ignore pixels
-    // outside the image to avoid introducing a false frame.
-    const erodedHorizontal = new Uint8Array(total);
-    for (let yy = 0; yy < h; yy++) {
-      const base = yy * w;
-      for (let xx = 0; xx < w; xx++) {
-        let solid = true;
-        for (let dx = -radius; dx <= radius; dx++) {
-          const nx = xx + dx;
-          if (nx >= 0 && nx < w && !dilated[base + nx]) {
-            solid = false;
-            break;
-          }
-        }
-        erodedHorizontal[base + xx] = solid ? 1 : 0;
-      }
-    }
-    for (let yy = 0; yy < h; yy++) {
-      for (let xx = 0; xx < w; xx++) {
-        let solid = true;
-        for (let dy = -radius; dy <= radius; dy++) {
-          const ny = yy + dy;
-          if (ny >= 0 && ny < h && !erodedHorizontal[ny * w + xx]) {
-            solid = false;
-            break;
-          }
-        }
-        if (solid) blocked[yy * w + xx] = 1;
-      }
-    }
-    const expanded = blocked;
     // Taps often land directly on an antialiased outline. Find a nearby
     // paintable pixel instead of silently ignoring the tap.
     let start = sy * w + sx;
-    if (expanded[start]) {
+    if (blocked[start]) {
       let found = -1;
       for (let r = 1; r <= 12 && found < 0; r++) {
         for (let dy = -r; dy <= r && found < 0; dy++) {
@@ -504,7 +436,7 @@ export function FishDrawingCanvas({
               ny = sy + dy;
             if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
             const candidate = ny * w + nx;
-            if (!expanded[candidate]) {
+            if (!blocked[candidate]) {
               found = candidate;
               break;
             }
@@ -538,7 +470,7 @@ export function FishDrawingCanvas({
     const region: number[] = [];
     while (head < tail) {
       const i = queue[head++];
-      if (expanded[i] || !same(i)) continue;
+      if (blocked[i] || !same(i)) continue;
       region.push(i);
       const px = i % w;
       const neighbors = [
@@ -548,14 +480,14 @@ export function FishDrawingCanvas({
         i < total - w ? i + w : -1,
       ];
       for (const next of neighbors) {
-        if (next >= 0 && !visited[next] && !expanded[next]) {
+        if (next >= 0 && !visited[next] && !blocked[next]) {
           visited[next] = 1;
           queue[tail++] = next;
         }
       }
     }
     if (!region.length) return false;
-    // Never paint almost the entire silhouette when an open/dashed boundary
+    // Never paint almost the entire silhouette when an open boundary
     // leaks. Better to do nothing than destroy the child's existing colors.
     let fishPixels = 0;
     for (let i = 0; i < total; i++) {
@@ -995,7 +927,7 @@ export function FishDrawingCanvas({
                       type="button"
                       aria-pressed={!!templateId}
                       onClick={() => {
-                        if (!templateId) requestPage('goldfish');
+                        if (!templateId) requestPage(FISH_TEMPLATES[0].id);
                       }}
                     >
                       Coloring page
@@ -1014,7 +946,7 @@ export function FishDrawingCanvas({
                           aria-pressed={templateId === fish.id}
                           onClick={() => requestPage(fish.id)}
                         >
-                          <img src={getFishTemplateAssets(fish.id).reference} alt="" />
+                          <img src={getFishTemplateAssets(fish.id).page} alt="" />
                           <span>{fish.name}</span>
                         </button>
                       ))}

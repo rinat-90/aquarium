@@ -17,7 +17,11 @@ import { flipFishImage } from '../../lib/image-processing/flipFishImage';
 
 import { GuidedFishCamera } from './GuidedFishCamera';
 import { FishTemplateSelector } from './FishTemplateSelector';
-import type { FishTemplateId } from '../../lib/image-processing/fishTemplateRegistry';
+import {
+  getFishTemplateAssets,
+  type FishTemplateId,
+} from '../../lib/image-processing/fishTemplateRegistry';
+import type { FirstFish } from '../../lib/first-fish';
 import { processFishTemplate } from '../../lib/image-processing/processFishTemplate';
 import { ArtistField } from '../ArtistField/ArtistField';
 import { Button } from '../ui/Button';
@@ -26,19 +30,23 @@ import './ScanPaperFish.css';
 import { enhanceScannedFish } from '../../lib/image-processing/enhanceScannedFish';
 
 type ScanPaperFishProps = {
-  aquariumId: string;
-  onSaved?: () => void;
-};
+  /** The coloring page in the photo, when it is known already. */
+  page?: FishTemplateId | null;
+} & (
+  | { aquariumId: string; onSaved?: () => void; onFish?: never }
+  // Before there is an account, the fish goes back to the page that asked for it.
+  | { onFish: (fish: FirstFish) => Promise<void>; aquariumId?: never; onSaved?: never }
+);
 
-export function ScanPaperFish({ aquariumId, onSaved }: ScanPaperFishProps) {
+export function ScanPaperFish({ aquariumId, onSaved, onFish, page = null }: ScanPaperFishProps) {
   const navigate = useNavigate();
 
   const inputRef = useRef<HTMLInputElement>(null);
   const savingRef = useRef(false);
 
   const [cameraOpen, setCameraOpen] = useState(false);
-  const [scanMode, setScanMode] = useState<'freehand' | 'template'>('freehand');
-  const [selectedTemplate, setSelectedTemplate] = useState<FishTemplateId | null>(null);
+  const [scanMode, setScanMode] = useState<'freehand' | 'template'>(page ? 'template' : 'freehand');
+  const [selectedTemplate, setSelectedTemplate] = useState<FishTemplateId | null>(page);
   const [isDragging, setIsDragging] = useState(false);
 
   const [imageUrl, setImageUrl] = useState<string | null>(null);
@@ -105,19 +113,8 @@ export function ScanPaperFish({ aquariumId, onSaved }: ScanPaperFishProps) {
     try {
       if (scanMode === 'template' && selectedTemplate) {
         const templateResult = await processFishTemplate(file, selectedTemplate);
-        // Flowing tails on these templates can look thicker than the head,
-        // making silhouette-based detection reverse their swimming direction.
-        // Keep detection for other scanned templates and freehand scans.
-        const scannedTemplateDirection = {
-          goldfish: 'left',
-          betta: 'left',
-          guppy: 'left',
-        } as const;
-        setOrientation(
-          selectedTemplate in scannedTemplateDirection
-            ? scannedTemplateDirection[selectedTemplate as keyof typeof scannedTemplateDirection]
-            : await detectFishOrientation(templateResult),
-        );
+        // The animals on the coloring pages all look left.
+        setOrientation('left');
         setProcessedImage(templateResult);
         return;
       }
@@ -174,30 +171,30 @@ export function ScanPaperFish({ aquariumId, onSaved }: ScanPaperFishProps) {
     setSaveError(null);
 
     try {
+      const fish: FirstFish = {
+        type: 'drawn',
+        name,
+        artist,
+        image: previewImage ?? processedImage,
+        size: fishSize,
+        headDirection: orientation,
+      };
+      if (onFish) {
+        await onFish(fish);
+        return;
+      }
+
       const items = await fishApi.list();
 
       const aquariumFish = items.filter((item) => item.aquariumId === aquariumId);
 
       const usedCapacity = aquariumFish.reduce((total, item) => total + item.size * item.size, 0);
 
-      const size = fishSize;
-
-      if (usedCapacity + size * size > AQUARIUM_CAPACITY + 0.0001) {
+      if (usedCapacity + fishSize * fishSize > AQUARIUM_CAPACITY + 0.0001) {
         throw new Error('Not enough space in this aquarium.');
       }
 
-      await createFish(
-        aquariumId,
-        {
-          type: 'drawn',
-          name,
-          artist,
-          image: previewImage ?? processedImage,
-          size,
-          headDirection: orientation,
-        },
-        aquariumFish.length,
-      );
+      await createFish(aquariumId, fish, aquariumFish.length);
 
       if (onSaved) {
         onSaved();
@@ -237,34 +234,36 @@ export function ScanPaperFish({ aquariumId, onSaved }: ScanPaperFishProps) {
 
   return (
     <div className="scan">
-      <div className="scan__choice ui-segments" role="group" aria-label="What are you scanning?">
-        <button
-          type="button"
-          aria-pressed={scanMode === 'freehand'}
-          disabled={busy}
-          onClick={() => {
-            setScanMode('freehand');
-            setProcessedImage(null);
-            setError(null);
-          }}
-        >
-          My own drawing
-        </button>
-        <button
-          type="button"
-          aria-pressed={scanMode === 'template'}
-          disabled={busy}
-          onClick={() => {
-            setScanMode('template');
-            setProcessedImage(null);
-            setError(null);
-          }}
-        >
-          A coloring page
-        </button>
-      </div>
+      {!page && (
+        <div className="scan__choice ui-segments" role="group" aria-label="What are you scanning?">
+          <button
+            type="button"
+            aria-pressed={scanMode === 'freehand'}
+            disabled={busy}
+            onClick={() => {
+              setScanMode('freehand');
+              setProcessedImage(null);
+              setError(null);
+            }}
+          >
+            My own drawing
+          </button>
+          <button
+            type="button"
+            aria-pressed={scanMode === 'template'}
+            disabled={busy}
+            onClick={() => {
+              setScanMode('template');
+              setProcessedImage(null);
+              setError(null);
+            }}
+          >
+            A coloring page
+          </button>
+        </div>
+      )}
 
-      {scanMode === 'template' && (
+      {scanMode === 'template' && !page && (
         <FishTemplateSelector
           selected={selectedTemplate}
           onSelect={(id) => {
@@ -303,7 +302,11 @@ export function ScanPaperFish({ aquariumId, onSaved }: ScanPaperFishProps) {
           onDragLeave={() => setIsDragging(false)}
           onDrop={handleDrop}
         >
-          <img src={imageUrl ?? '/scenes/make-scan.webp'} alt={imageUrl ? 'Your photo' : ''} />
+          <img
+            className={page && !imageUrl ? 'scan__sheet' : undefined}
+            src={imageUrl ?? (page ? getFishTemplateAssets(page).page : '/scenes/make-scan.webp')}
+            alt={imageUrl ? 'Your photo' : ''}
+          />
           <div className="scan__start">
             {isProcessing ? (
               <p role="status">Cutting your fish out of the paper…</p>
@@ -409,7 +412,7 @@ export function ScanPaperFish({ aquariumId, onSaved }: ScanPaperFishProps) {
               onClick={() => void handleAddToAquarium()}
               disabled={saving || isFlipping || isProcessing}
             >
-              {saving ? 'Adding…' : 'Add to aquarium'}
+              {onFish ? 'Watch it swim' : saving ? 'Adding…' : 'Add to aquarium'}
             </Button>
             <Button
               variant="ghost"

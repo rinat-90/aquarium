@@ -25,6 +25,10 @@
   border-radius: var(--radius-window);
   object-fit: contain;
 }
+.scan__source > .scan__sheet {
+  aspect-ratio: 4 / 3;
+  background: var(--paper);
+}
 .scan__source.is-dragging > img {
   outline: 3px solid var(--accent);
   outline-offset: 4px;

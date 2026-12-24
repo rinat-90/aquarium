@@ -1,6 +1,7 @@
 import { resolve } from 'node:path';
 import { defineConfig, type Plugin, type ProxyOptions } from 'vite';
 import react from '@vitejs/plugin-react';
+import { writeColoringHtml } from './server/coloring-html.ts';
 import { compressBuild } from './server/compress-build.ts';
 
 const API_TARGET = process.env.API_PROXY_TARGET ?? 'http://localhost:3001';
@@ -52,16 +53,22 @@ export const createProxy = (): Record<string, string | ProxyOptions> => ({
   },
 });
 
-/** The production server sends these copies, which are about a quarter of the size. */
-function compressedCopies(): Plugin {
+/**
+ * Pages of their own for search engines, then a compressed copy of every file.
+ * The production server sends the copies, which are about a quarter of the size.
+ */
+function finishedBuild(): Plugin {
   let dist = '';
   return {
-    name: 'compressed-copies',
+    name: 'finished-build',
     apply: 'build',
     configResolved(config) {
       dist = resolve(config.root, config.build.outDir);
     },
-    closeBundle: () => compressBuild(dist),
+    async closeBundle() {
+      await writeColoringHtml(dist);
+      await compressBuild(dist);
+    },
   };
 }
 
@@ -73,7 +80,7 @@ export default defineConfig({
     ),
   },
 
-  plugins: [react(), compressedCopies()],
+  plugins: [react(), finishedBuild()],
 
   server: {
     host: '0.0.0.0',

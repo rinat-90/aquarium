@@ -173,7 +173,8 @@ function Landing() {
             </li>
           </ol>
           <p className="landing-aside">
-            No paper around? Draw on the screen, or color in a 3D fish.
+            Want lines to color in? <Link to="/coloring-pages">Print a free coloring page.</Link> No
+            paper around? Draw on the screen, or color in a 3D fish.
           </p>
         </section>
 

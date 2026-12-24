@@ -8,6 +8,7 @@ import {
 
 import { fishApi, type ApiFish } from '../../lib/aquarium-api';
 import { AQUARIUM_CAPACITY, createFish } from '../../lib/create-fish';
+import { findFishTemplate } from '../../lib/image-processing/fishTemplateRegistry';
 import { forgetDrawingDraft } from '../../lib/drawing-draft';
 import { finishFirstFish } from '../../lib/finish-first-fish';
 
@@ -182,6 +183,7 @@ export function DrawFishPage() {
             remainingCapacity={remainingCapacity}
             askName
             keepDraft
+            startPage={findFishTemplate(searchParams.get('page'))?.id}
             onDone={handleDone}
           />
 

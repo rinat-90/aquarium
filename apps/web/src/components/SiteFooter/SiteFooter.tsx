@@ -8,6 +8,7 @@ export function SiteFooter() {
     <footer className="site-footer">
       <span>© {new Date().getFullYear()} Drawarium</span>
       <nav aria-label="About Drawarium">
+        <Link to="/coloring-pages">Coloring pages</Link>
         <a href={`mailto:${CONTACT_EMAIL}`}>Contact</a>
         <Link to="/privacy">Privacy</Link>
         <Link to="/terms">Terms</Link>

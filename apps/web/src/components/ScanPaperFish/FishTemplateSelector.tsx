@@ -16,7 +16,7 @@ export function FishTemplateSelector({ selected, onSelect }: Props) {
       <p className="scan__hint">Print a page, color it, then choose it here and scan it.</p>
       <div className="scan__pages">
         {FISH_TEMPLATES.map((fish) => {
-          const page = getFishTemplateAssets(fish.id).reference;
+          const assets = getFishTemplateAssets(fish.id);
           return (
             <div key={fish.id}>
               <button
@@ -25,12 +25,12 @@ export function FishTemplateSelector({ selected, onSelect }: Props) {
                 onClick={() => onSelect(fish.id)}
                 aria-pressed={selected === fish.id}
               >
-                <img src={page} alt="" />
+                <img src={assets.page} alt="" />
                 {fish.name}
               </button>
               <a
-                href={page}
-                download={`drawarium-${fish.id}.png`}
+                href={assets.pdf}
+                download={`drawarium-${fish.id}.pdf`}
                 aria-label={`Download the ${fish.name} coloring page`}
               >
                 <Icon name="download" size={16} />
