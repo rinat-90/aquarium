@@ -16,6 +16,8 @@ export type BodyShape = {
   detail?: number;
 };
 
+type Wing = { height: number; middle: number; droop: number };
+
 export type FinShape = {
   /** Where the fin grows from the body, as x and y. */
   root: [number, number][];
@@ -29,6 +31,8 @@ export type FinShape = {
   pairAt?: number;
   /** Makes a double fin: two that share their root and part this far towards the edge. */
   splay?: number;
+  /** A pair held out to the sides like wings: `root` and `edge` are then x and the way out. */
+  wing?: Wing;
   /** How much of the body color the whole fin takes, from 0 to 1. */
   bodyColor?: number;
   /** How black the outer edge is, and the first and last rays. */
@@ -192,11 +196,19 @@ export function mergeParts(parts: THREE.BufferGeometry[]) {
   return merged;
 }
 
+/** Lays a flat fin out to one side, and down by its droop. */
+function spreadWing(geometry: THREE.BufferGeometry, wing: Wing, side: number) {
+  geometry.rotateX(side * (Math.PI / 2 + wing.droop));
+  return geometry.translate(0, wing.height, side * wing.middle);
+}
+
 /** All fins in one mesh. */
 export function buildFins(shapes: FinShape[], detail = 1) {
   return mergeParts(
     shapes.flatMap((shape) => {
       if (shape.pairAt !== undefined) return [1, -1].map((side) => buildFin(shape, detail, side));
+      const { wing } = shape;
+      if (wing) return [1, -1].map((side) => spreadWing(buildFin(shape, detail, 0), wing, side));
       if (shape.splay) return [1, -1].map((to) => buildFin(shape, detail, 0, to * shape.splay!));
       return [buildFin(shape, detail, 0)];
     }),

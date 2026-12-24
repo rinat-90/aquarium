@@ -24,7 +24,13 @@ type Fish3DPreviewProps = {
 
 /** How fast the tail beats here, in radians a second. */
 const STROKE_SPEED = 5.5;
-const CALM_STROKE_SPEED: Partial<Record<FishSpeciesId, number>> = { turtle: 2.1, jellyfish: 2.7 };
+const CALM_STROKE_SPEED: Partial<Record<FishSpeciesId, number>> = {
+  turtle: 2.1,
+  jellyfish: 2.7,
+  shark: 3.4,
+  stingray: 3,
+  octopus: 2.1,
+};
 
 type InteractionMode = 'paint' | 'rotate';
 

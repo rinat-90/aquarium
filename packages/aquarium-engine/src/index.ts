@@ -9,6 +9,9 @@ export type FishSpecies =
   | 'goldfish'
   | 'neon-tetras'
   | 'finny'
+  | 'shark'
+  | 'stingray'
+  | 'octopus'
   | 'turtle'
   | 'jellyfish'
   | 'seahorse';
@@ -50,6 +53,8 @@ type SpeciesTraits = {
   foodExcitement: Trait;
   /** Seconds before the first pause and between pauses, and the length of a pause. */
   pause: { first: number; between: number; length: Trait };
+  /** How strongly it keeps near the sand, from 0 to 1. */
+  low?: number;
   /** How much of a fish's speed it reaches when touched. */
   dash: number;
 };
@@ -115,6 +120,38 @@ const SPECIES_TRAITS: Record<FishSpecies, SpeciesTraits> = {
     foodExcitement: [1.4, 0.3],
     pause: { first: 7, between: 8, length: [0.8, 1.4] },
     dash: 1.1,
+  },
+  // A calm giant: it hardly ever stops, and hunts nobody.
+  shark: {
+    cruiseSpeed: [0.88, 0.2],
+    turnResponsiveness: [0.46, 0.14],
+    verticalRange: [0.7, 0.4],
+    depthRange: [0.8, 0.4],
+    foodExcitement: [1.15, 0.25],
+    pause: { first: 40, between: 40, length: [0.6, 0.8] },
+    dash: 0.85,
+  },
+  // Glides over the sand.
+  stingray: {
+    cruiseSpeed: [0.66, 0.18],
+    turnResponsiveness: [0.44, 0.14],
+    verticalRange: [0.6, 0.35],
+    depthRange: [0.7, 0.35],
+    foodExcitement: [1.05, 0.25],
+    pause: { first: 12, between: 14, length: [2, 2.5] },
+    low: 0.5,
+    dash: 0.8,
+  },
+  // Pushes itself along in short trips and rests between them.
+  octopus: {
+    cruiseSpeed: [0.44, 0.16],
+    turnResponsiveness: [0.5, 0.18],
+    verticalRange: [0.9, 0.45],
+    depthRange: [0.5, 0.3],
+    foodExcitement: [0.95, 0.2],
+    pause: { first: 6, between: 7, length: [2.5, 3] },
+    low: 0.3,
+    dash: 0.9,
   },
   // Long, calm lines with wide turns.
   turtle: {
@@ -1150,6 +1187,11 @@ export class Aquarium {
 
   private createWanderingTarget(fish: Fish, personality: FishPersonality): Vector3 {
     const target = this.createRandomTarget(fish.position, personality, fish.size);
+    const { low = 0 } = this.getTraits(fish.id);
+    if (low > 0) {
+      const { minY } = this.getSwimArea(target.z, fish.size);
+      target.y += (minY - target.y) * low;
+    }
     const { depth } = this.getCharacterTraits(fish.id);
     // Without company there is nobody to hide behind or to lead.
     if (depth === 0 || this.fish.size < 2) return target;

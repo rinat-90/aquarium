@@ -9,7 +9,10 @@ import { createGoldfish3DModel } from './createGoldfish3DModel';
 import { createGuppy3DModel } from './createGuppy3DModel';
 import { createJellyfish3DModel } from './createJellyfish3DModel';
 import { createNeonTetras3DModel } from './createNeonTetras3DModel';
+import { createOctopus3DModel } from './createOctopus3DModel';
 import { createSeahorse3DModel } from './createSeahorse3DModel';
+import { createShark3DModel } from './createShark3DModel';
+import { createStingray3DModel } from './createStingray3DModel';
 import { createTurtle3DModel } from './createTurtle3DModel';
 import type { Fish3DModel } from './fish3DModel';
 import { createFinnyAnimationController } from './finnyAnimation';
@@ -23,6 +26,9 @@ const REALISTIC_FISH: Record<Exclude<FishSpeciesId, 'finny'>, () => Fish3DModel>
   betta: createBetta3DModel,
   goldfish: createGoldfish3DModel,
   'neon-tetras': createNeonTetras3DModel,
+  shark: createShark3DModel,
+  stingray: createStingray3DModel,
+  octopus: createOctopus3DModel,
   turtle: createTurtle3DModel,
   jellyfish: createJellyfish3DModel,
   seahorse: createSeahorse3DModel,

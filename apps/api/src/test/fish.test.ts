@@ -171,6 +171,9 @@ describe('fish HTTP routes', () => {
     'betta',
     'goldfish',
     'neon-tetras',
+    'shark',
+    'stingray',
+    'octopus',
     'turtle',
     'jellyfish',
     'seahorse',
@@ -200,7 +203,7 @@ describe('fish HTTP routes', () => {
 
   it.each([
     { name: '' },
-    { name: 'Bubbles', species: 'shark' },
+    { name: 'Bubbles', species: 'whale' },
     { name: 'Bubbles', bodyColor: 'red' },
     { name: 'Bubbles', size: 6 },
     { name: 'Bubbles', size: 0.1 },

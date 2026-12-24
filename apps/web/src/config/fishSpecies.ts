@@ -7,6 +7,9 @@ export type FishSpeciesId =
   | 'betta'
   | 'goldfish'
   | 'neon-tetras'
+  | 'shark'
+  | 'stingray'
+  | 'octopus'
   | 'turtle'
   | 'jellyfish'
   | 'seahorse'
@@ -87,6 +90,29 @@ export const FISH_SPECIES: Record<FishSpeciesId, FishSpeciesDefinition> = {
     finColor: '#f01832',
     bodyLabel: 'Stripe',
     finLabel: 'Tail and fins',
+    access: 'free',
+  },
+  shark: {
+    id: 'shark',
+    name: 'Shark',
+    bodyColor: '#7f97a8',
+    finColor: '#7f97a8',
+    access: 'free',
+  },
+  stingray: {
+    id: 'stingray',
+    name: 'Stingray',
+    bodyColor: '#d9a04e',
+    finColor: '#1f8bff',
+    finLabel: 'Spots',
+    access: 'free',
+  },
+  octopus: {
+    id: 'octopus',
+    name: 'Octopus',
+    bodyColor: '#e0401a',
+    finColor: '#f0672f',
+    finLabel: 'Arms',
     access: 'free',
   },
   turtle: {

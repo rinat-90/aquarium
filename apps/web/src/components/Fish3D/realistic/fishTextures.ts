@@ -11,8 +11,8 @@ export const noise = (x: number, y: number) => {
 };
 
 export type SkinPattern = {
-  /** Scales from nose to tail, and from back to belly. */
-  scales: [number, number];
+  /** Scales from nose to tail, and from back to belly. Without them the skin is smooth, with no gill cover or lips. */
+  scales?: [number, number];
   /** Dark bars across the body: place from tail to nose, width, darkness. */
   bars?: [number, number, number][];
   /** White bands with black borders: place, half the width, how far the middle leans to the nose. */
@@ -57,7 +57,8 @@ export function drawSkin({
   patches = [],
 }: SkinPattern) {
   const data = new Uint8Array(SKIN_WIDTH * SKIN_HEIGHT * 4);
-  const [along, around] = scales;
+  const [along, around] = scales ?? [1, 1];
+  const scaled = scales ? 1 : 0;
   const dots = Array.from({ length: spots?.[0] ?? 0 }, (_, i) => ({
     x: 0.08 + noise(i, 1) * 0.68,
     y: 0.2 + noise(i, 2) * 0.5,
@@ -86,7 +87,8 @@ export function drawSkin({
         }
       }
       // The head and the belly are smooth.
-      const scaly = (1 - smooth(0.68, 0.77, x)) * (1 - smooth(0.82, 0.97, y)) * smooth(0, 0.05, y);
+      const scaly =
+        scaled * (1 - smooth(0.68, 0.77, x)) * (1 - smooth(0.82, 0.97, y)) * smooth(0, 0.05, y);
       const scale = 1 - (1 - height) * scaly;
 
       let dark = 1 - 0.42 * (1 - smooth(0.02, 0.42, y));
@@ -96,13 +98,14 @@ export function drawSkin({
       const flank = 0.44 + 0.05 * Math.sin(x * 3);
       dark *= 1 - 0.22 * scaly * (1 - smooth(0.004, 0.012, Math.abs(y - flank)));
       const gill = 0.735 + 0.055 * Math.sin((y - 0.12) * Math.PI * 1.15);
-      const onGill = smooth(0.2, 0.3, y) * (1 - smooth(0.82, 0.92, y));
+      const onGill = scaled * smooth(0.2, 0.3, y) * (1 - smooth(0.82, 0.92, y));
       dark *= 1 - 0.5 * onGill * smooth(-0.022, 0, x - gill) * (1 - smooth(0, 0.006, x - gill));
       const cheek = 0.835 + 0.02 * Math.sin(y * Math.PI);
       dark *= 1 - 0.13 * onGill * (1 - smooth(0.002, 0.01, Math.abs(x - cheek)));
       // The mouth, a little below the tip of the nose.
       const lip = 0.62 - (1 - x) * 0.7;
-      dark *= 1 - 0.7 * smooth(0.945, 0.955, x) * (1 - smooth(0.012, 0.035, Math.abs(y - lip)));
+      dark *=
+        1 - scaled * 0.7 * smooth(0.945, 0.955, x) * (1 - smooth(0.012, 0.035, Math.abs(y - lip)));
 
       for (const [place, width, amount] of bars) {
         const edge = Math.abs(x - place - 0.02 * Math.sin(y * Math.PI)) / width;
@@ -153,7 +156,10 @@ export function drawSkin({
 
 const FIN_SIZE = 256;
 
-/** Rays run from the root (v = 0) to the edge (v = 1) and fork on the way. The edge is `clear` by that much. */
+/**
+ * Rays run from the root (v = 0) to the edge (v = 1) and fork on the way. With no rays
+ * it is a smooth fin of a shark. The edge is `clear` by that much.
+ */
 export function drawFin(rays: number, spots: number, clear: number) {
   const data = new Uint8Array(FIN_SIZE * FIN_SIZE * 4);
   const dots = Array.from({ length: spots }, (_, i) => ({
@@ -169,9 +175,10 @@ export function drawFin(rays: number, spots: number, clear: number) {
       const index = Math.floor(ray);
       const fork = smooth(0.4, 0.95, v) * 0.22;
       const off = Math.abs(ray - index - 0.5);
-      const line = 1 - smooth(0.05, 0.17, Math.abs(off - fork));
+      const line = rays === 0 ? 0 : 1 - smooth(0.05, 0.17, Math.abs(off - fork));
       // The skin is worn a little between the tips of the rays.
-      const edge = 0.99 - 0.016 * smooth(0.2, 0.5, off) - noise(index, 4) * 0.012;
+      const edge =
+        rays === 0 ? 0.99 : 0.99 - 0.016 * smooth(0.2, 0.5, off) - noise(index, 4) * 0.012;
 
       let dark = 1 - 0.36 * line;
       let solid = 0.97 - clear * smooth(0.1, 0.95, v) + 0.25 * line * v;
