@@ -19,6 +19,7 @@ model User {
 
   aquariums Aquarium[]
   fish      Fish[]
+  waitingFish WaitingFish[]
 
   sessions Session[]
   accounts Account[]
@@ -77,6 +78,29 @@ model Fish {
 
   @@index([ownerId])
   @@index([aquariumId])
+}
+
+/// A fish made before signing up, so that it reaches the new account on any device.
+model WaitingFish {
+  id            String    @id @default(cuid())
+  /// Only the browser that made it and the confirmation email know the code.
+  codeHash      String    @unique
+  /// Whoever confirmed the email. Null: nobody has yet.
+  userId        String?
+  name          String?
+  artist        String?
+  size          Float
+  headDirection String?
+  image         Bytes?
+  /// It moved in or was turned away. The drawing is gone, the row tells other devices.
+  settledAt     DateTime?
+  expiresAt     DateTime
+  createdAt     DateTime  @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
 }
 
 model Session {

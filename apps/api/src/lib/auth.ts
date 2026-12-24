@@ -1,8 +1,10 @@
 import { betterAuth } from 'better-auth';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
 import { prisma } from '@aquarium/database';
+import { reportServerError } from './error-alerts.js';
 import { googleProvider } from './google-sign-in.js';
 import { verificationReturnUrl } from './verification-return-url.js';
+import { claimWaitingFish } from '../services/waiting-fish.service.js';
 import {
   sendAccountExistsEmail,
   sendWelcomeEmail,
@@ -40,6 +42,20 @@ async function welcome(user: { email: string; name: string }) {
   } catch (error) {
     // A welcome email failure must never prevent signing in.
     console.error('Failed to send Drawarium welcome email:', error);
+  }
+}
+
+// In the link of the confirmation email: the fish made before signing up.
+const FISH_PARAM = 'waitingFish';
+
+async function bringFish(userId: string, request: Request) {
+  const code = new URL(request.url).searchParams.get(FISH_PARAM);
+  if (!code) return;
+  try {
+    await claimWaitingFish(code, userId);
+  } catch (error) {
+    // The fish still waits in the browser that made it.
+    reportServerError(error, 'handing over a waiting fish');
   }
 }
 
@@ -133,6 +149,7 @@ export const auth = betterAuth({
     afterEmailVerification: async (user, request) => {
       if (!request || !firstVerificationRequests.has(request)) return;
       firstVerificationRequests.delete(request);
+      await bringFish(user.id, request);
       await welcome(user);
     },
     sendOnSignUp: true,
@@ -140,13 +157,20 @@ export const auth = betterAuth({
     sendVerificationEmail: async ({ user, url }) => {
       const verificationUrl = new URL(url);
 
-      verificationUrl.searchParams.set(
-        'callbackURL',
+      const returnUrl = new URL(
         verificationReturnUrl(
           verificationUrl.searchParams.get('callbackURL'),
           process.env.WEB_APP_URL ?? 'http://localhost:5173',
         ),
       );
+
+      // Used while confirming, and left out of the address of the page after it.
+      const fish = returnUrl.searchParams.get(FISH_PARAM);
+      if (fish) {
+        returnUrl.searchParams.delete(FISH_PARAM);
+        verificationUrl.searchParams.set(FISH_PARAM, fish);
+      }
+      verificationUrl.searchParams.set('callbackURL', returnUrl.toString());
 
       await sendVerificationEmail(user.email, user.name, verificationUrl.toString());
     },

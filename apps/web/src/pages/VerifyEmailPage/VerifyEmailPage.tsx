@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { authClient } from '../../lib/auth-client';
 import { loginPath, safeRedirect } from '../../lib/safe-redirect';
+import { confirmedAddress } from '../../lib/waiting-fish';
 
 export function VerifyEmailPage() {
   const [params] = useSearchParams();
@@ -19,7 +20,7 @@ export function VerifyEmailPage() {
     try {
       const result = await authClient.sendVerificationEmail({
         email,
-        callbackURL: `${window.location.origin}${redirectTo}`,
+        callbackURL: await confirmedAddress(redirectTo),
       });
       if (result.error) throw new Error(result.error.message ?? 'Unable to send email');
       setMessage('If the account exists and is unverified, a new email will arrive shortly.');

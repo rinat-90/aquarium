@@ -81,7 +81,9 @@ describe('sign-in page', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: 'Resend verification email' }));
     expect(signUp).toHaveBeenCalledWith(expect.objectContaining({ callbackURL }));
-    expect(sendVerificationEmail).toHaveBeenCalledWith({ email: 'a@b.test', callbackURL });
+    await vi.waitFor(() =>
+      expect(sendVerificationEmail).toHaveBeenCalledWith({ email: 'a@b.test', callbackURL }),
+    );
     expect(screen.getByRole('link', { name: "I've verified my email" })).toHaveAttribute(
       'href',
       '/tv/pair/abc',
@@ -103,10 +105,12 @@ describe('sign-in page', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
 
     fireEvent.click(await screen.findByRole('button', { name: 'Resend verification email' }));
-    expect(sendVerificationEmail).toHaveBeenLastCalledWith({
-      email: 'a@b.test',
-      callbackURL: `${window.location.origin}/tv/pair/abc`,
-    });
+    await vi.waitFor(() =>
+      expect(sendVerificationEmail).toHaveBeenLastCalledWith({
+        email: 'a@b.test',
+        callbackURL: `${window.location.origin}/tv/pair/abc`,
+      }),
+    );
   });
 
   it('has the fish that the visitor drew', async () => {

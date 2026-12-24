@@ -33,6 +33,7 @@ import { tvPairingRoutes } from './routes/tv-pairing.js';
 import { contentRoutes } from './routes/content.js';
 import { onboardingRoutes } from './routes/onboarding.js';
 import { visitRoutes } from './routes/visits.js';
+import { waitingFishRoutes } from './routes/waiting-fish.js';
 
 const app = Fastify({
   logger: true,
@@ -214,6 +215,7 @@ async function start() {
     await app.register(onboardingRoutes);
     await app.register(errorReportRoutes);
     await app.register(visitRoutes);
+    await app.register(waitingFishRoutes);
     await app.register(feedbackRoutes);
 
     // Start API server.

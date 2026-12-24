@@ -6,6 +6,7 @@ import { TvApiError, tvPairingApi } from '../../lib/tv-pairing-api';
 import { authClient } from '../../lib/auth-client';
 import { firstFishName, readFirstFish } from '../../lib/first-fish';
 import { loginPath, signupPath } from '../../lib/safe-redirect';
+import { findWaitingFish } from '../../lib/waiting-fish';
 
 import { AquariumWindow } from '../../components/AquariumWindow/AquariumWindow';
 import { WaitingFish } from '../AquariumsPage/WaitingFish';
@@ -25,7 +26,7 @@ export function TvPairPage() {
   const [needsLogin, setNeedsLogin] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Made before signing up. Otherwise the TV would show an empty aquarium.
-  const [firstFish] = useState(readFirstFish);
+  const [firstFish, setFirstFish] = useState(readFirstFish);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -42,7 +43,9 @@ export function TvPairPage() {
       }
 
       setNeedsLogin(false);
-      setAquariums(await aquariumApi.list());
+      const [items, fish] = await Promise.all([aquariumApi.list(), findWaitingFish()]);
+      setAquariums(items);
+      setFirstFish(fish);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not load aquariums.');
     } finally {

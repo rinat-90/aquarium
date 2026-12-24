@@ -11,6 +11,7 @@ import {
   withoutLinkError,
 } from '../../lib/safe-redirect';
 import { wasSignedIn } from '../../lib/signed-in-hint';
+import { confirmedAddress } from '../../lib/waiting-fish';
 import { GoogleButton } from '../GoogleButton/GoogleButton';
 import { countStep } from '../../lib/visit-counts';
 import { AuthFormSkeleton } from '../skeletons/PageSkeletons';
@@ -68,7 +69,7 @@ export function AuthScreen() {
             email,
             password,
             // The link in the email opens the page they came for.
-            callbackURL: `${window.location.origin}${redirectTo}`,
+            callbackURL: await confirmedAddress(redirectTo),
           })
         : await authClient.signIn.email({
             email,
