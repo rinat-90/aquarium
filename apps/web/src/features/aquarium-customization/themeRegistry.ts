@@ -237,6 +237,18 @@ export const AQUARIUM_THEMES: readonly AquariumTheme[] = [
       evening: { high: '#b9b2c4', low: '#77749a' },
     },
   },
+  {
+    id: 'reef-cave',
+    name: 'Reef Cave',
+    description: 'Look out of a cave at a sunny reef',
+    emoji: '🪨',
+    gradient: 'radial-gradient(circle at 50% 55%,#8fe3e6,#2b8ea3 38%,#1b2126 72%)',
+    preview: '/themes/reef-cave.webp',
+    alwaysAvailable: true,
+    packId: 'starter',
+    access: 'free',
+    appearance: { background: 'cave', substrate: 'sand', lighting: 'sunny', bubbles: 'some' },
+  },
 ];
 
 // Preserve hand-placed decorations when applying a theme. Theme selection

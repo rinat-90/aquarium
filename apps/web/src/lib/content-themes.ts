@@ -33,9 +33,16 @@ export async function fetchPublishedThemes(): Promise<readonly AquariumTheme[]> 
     const appearance = item.definition.appearance;
     if (
       !appearance ||
-      !['ocean', 'coral', 'deep-sea', 'fantasy', 'freshwater', 'kelp-forest', 'icy'].includes(
-        appearance.background,
-      ) ||
+      ![
+        'ocean',
+        'coral',
+        'deep-sea',
+        'fantasy',
+        'freshwater',
+        'kelp-forest',
+        'icy',
+        'cave',
+      ].includes(appearance.background) ||
       !['sand', 'white-sand', 'pebbles', 'dark-gravel'].includes(appearance.substrate) ||
       !['sunny', 'soft', 'night'].includes(appearance.lighting) ||
       !['none', 'some', 'lots'].includes(appearance.bubbles)

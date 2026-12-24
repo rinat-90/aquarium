@@ -15,6 +15,9 @@ export type WaterEffects = {
   /** Covers the surface with drifting ice. */
   setFrozen: (frozen: boolean) => void;
 
+  /** Shows the surface and the light only through the mouth of the cave. */
+  setBehindCave: (behind: boolean) => void;
+
   /** From 0 by day to 1 in the evening, when the light turns to this color. */
   setEvening: (evening: number, color: THREE.Color) => void;
 
@@ -44,6 +47,9 @@ function createTopStrip(height: number) {
   return geometry;
 }
 
+/** Behind a cave's walls, and in front of the reef outside. */
+const LIGHT_DISTANCE = 22.5;
+
 // Screen position with x centered and in units of screen height, and y measured
 // down from the top. Both layers place the sun with it, so they agree.
 const vertexShader = `
@@ -52,7 +58,9 @@ const vertexShader = `
 
   void main() {
     vScreen = vec2(position.x * 0.5 * uAspect, 0.5 - position.y * 0.5);
-    gl_Position = vec4(position.xy, 0.0, 1.0);
+    // How far away the light is. It matters only where something can cover it.
+    vec4 away = projectionMatrix * vec4(0.0, 0.0, -${LIGHT_DISTANCE.toFixed(1)}, 1.0);
+    gl_Position = vec4(position.xy, away.z / away.w, 1.0);
   }
 `;
 
@@ -272,6 +280,11 @@ export function createWaterEffects(
     uAspect.value = camera.aspect;
   };
 
+  const setBehindCave = (behind: boolean) => {
+    surface.material.depthTest = behind;
+    rays.material.depthTest = behind;
+  };
+
   let mood: AquariumLighting = 'soft';
   const applyStrength = () => {
     const left = (share: number) => 1 - uEvening.value * (1 - share);
@@ -284,6 +297,7 @@ export function createWaterEffects(
     resize,
     setQuality,
     setFrozen,
+    setBehindCave,
 
     setMood(nextMood) {
       mood = nextMood;

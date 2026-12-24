@@ -31,7 +31,16 @@ export const aquariumDecorationInstanceSchema = z.strictObject({
 export const aquariumAppearanceSchema = z.strictObject({
   // Null means no theme; optional preserves previously saved appearances.
   themeId: themeIdSchema.nullable().optional(),
-  background: z.enum(['ocean', 'coral', 'deep-sea', 'fantasy', 'freshwater', 'kelp-forest', 'icy']),
+  background: z.enum([
+    'ocean',
+    'coral',
+    'deep-sea',
+    'fantasy',
+    'freshwater',
+    'kelp-forest',
+    'icy',
+    'cave',
+  ]),
   substrate: z.enum(['sand', 'pebbles', 'dark-gravel', 'white-sand']),
   decorations: z.array(z.enum(['rocks', 'driftwood', 'green-plants', 'red-coral', 'cave'])).max(30),
   decorationInstances: z.array(aquariumDecorationInstanceSchema).max(30).optional(),

@@ -9,6 +9,7 @@ import { SUBSTRATE_COLORS, type createSandCaustics } from '../createSandCaustics
 
 import { getEveningLight } from '../../../features/ambience/themeAmbience';
 import { createBackground } from './createBackground';
+import { createCave } from './createCave';
 import { createFarScenery } from './createFarScenery';
 import { createFishSchool } from './createFishSchool';
 import { createEveningShade } from './createEveningShade';
@@ -101,6 +102,7 @@ export function createAquariumEnvironment(options: {
   // Behind the tank: a reef that fades into the water, and schools of small fish.
   const farScenery = createFarScenery(scene);
   const fishSchool = createFishSchool(scene, options.camera);
+  const cave = createCave(scene);
 
   background.resize(options.camera);
   const waterColor = new THREE.Color();
@@ -256,6 +258,9 @@ export function createAquariumEnvironment(options: {
     waterEffects.setFrozen(isIcy);
     underwaterEffects.setSnow(isIcy);
 
+    cave.show(Boolean(preset.inCave), activeCamera);
+    waterEffects.setBehindCave(Boolean(preset.inCave));
+
     const mood = appearance.lighting;
 
     const moodBrightness = mood === 'sunny' ? 1.12 : mood === 'night' ? 0.45 : 1;
@@ -388,6 +393,7 @@ export function createAquariumEnvironment(options: {
       waterEffects.resize(camera);
       sandCaustics.resize(camera);
       farScenery.show(currentAppearance, camera);
+      cave.show(Boolean(ENVIRONMENT_PRESETS[currentAppearance.background].inCave), camera);
       fishSchool.resize(camera);
 
       // Recalculate positions when the viewport changes.
@@ -400,6 +406,7 @@ export function createAquariumEnvironment(options: {
       themeScenery.destroy();
       farScenery.destroy();
       fishSchool.destroy();
+      cave.destroy();
 
       background.destroy();
       eveningShade.destroy();

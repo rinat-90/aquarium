@@ -60,6 +60,11 @@ const WATER: Record<AquariumBackground, { sound: WaterSound; evening: EveningLig
     sound: { humHz: 380, hum: 0.6, bubbles: 12, bubbleHz: 950, gurgles: 6 },
     evening: { high: '#c39a6a', low: '#4a4a48', surface: '#ffb866', glow: 2 },
   },
+  cave: {
+    // Rock all around: a deep hum, and single drops of air that ring.
+    sound: { humHz: 230, hum: 0.85, bubbles: 5, bubbleHz: 1000, gurgles: 5 },
+    evening: { high: '#c0988a', low: '#54506a', surface: '#ffae78', glow: 2.4 },
+  },
   icy: {
     // The ice shuts out the wind and the waves.
     sound: { humHz: 210, hum: 0.8, bubbles: 4, bubbleHz: 1400, gurgles: 2 },

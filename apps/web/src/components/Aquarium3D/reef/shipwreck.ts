@@ -1,12 +1,23 @@
 import * as THREE from 'three';
-import { buildAnemone, buildFingerCoral, buildStaghornCoral, lighten, shade } from './corals';
+import {
+  buildAnemone,
+  buildBrainCoral,
+  buildFingerCoral,
+  buildPlateCoral,
+  buildStaghornCoral,
+  buildTubeSponge,
+  lighten,
+  shade,
+} from './corals';
 import { CHEST_HINGE } from './reefMaterial';
 import { bumps, createRandom, MeshBuilder, type Finish, type Random } from './meshBuilder';
 
 const MOSS = new THREE.Color('#5f8436');
+const GOLD = new THREE.Color('#c99a3f');
+const PAINT = new THREE.Color('#2f6f8c');
 const HALF_LENGTH = 1.55;
 /** Corals on the hull are small on the screen and need few triangles. */
-const HULL_CORAL_DETAIL = 0.45;
+const HULL_CORAL_DETAIL = 0.35;
 
 /** Wet old wood: darker low down, with moss growing where light falls. */
 function wood(color: THREE.Color, point: THREE.Vector3, light: number, moss = 1): THREE.Color {
@@ -210,7 +221,11 @@ export function buildShipwreck(
           // Every plank overlaps the one below, which draws a line of shadow.
           point.z += side * (1 - row) * 0.022;
           const light = (0.5 + up * 0.5) * tone * (row === 0 ? 1.12 : 0.66);
-          return { point, finish: { color: wood(color, point, light), grain: -0.55 } };
+          // Old blue paint is left on the upper planks of the stern.
+          const isPainted = along < -0.44 && plank >= planks - 4;
+          const worn = THREE.MathUtils.smoothstep(bumps(along * 13, up * 9, side + 5), -0.45, 0.25);
+          const base = isPainted ? color.clone().lerp(PAINT, 0.35 + 0.5 * worn) : color;
+          return { point, finish: { color: wood(base, point, light), grain: -0.55 } };
         },
         'sheet',
         (_, column) => {
@@ -261,6 +276,86 @@ export function buildShipwreck(
         5,
       );
     }
+  }
+
+  /** Gilded wood, dull and green in places. */
+  const gilded = (point: THREE.Vector3, light: number): Finish => ({
+    color: GOLD.clone()
+      .lerp(MOSS, Math.max(0, bumps(point.x * 7, point.y * 7, point.z * 7 + seed)) * 0.7)
+      .multiplyScalar(light),
+    grain: -0.3,
+  });
+  const addTrim = (points: THREE.Vector3[], radius: number, sides = 5) =>
+    ship.addTube(
+      points.map((center) => ({ center, radius, finish: gilded(center, 0.9) })),
+      sides,
+    );
+  const along = (from: number, to: number, up: number, side: number, steps = 7) =>
+    Array.from({ length: steps }, (_, step) => {
+      const point = hullPoint(from + ((to - from) * step) / (steps - 1), up, side);
+      point.z += side * 0.035;
+      return point;
+    });
+  for (const side of [-1, 1]) {
+    // Carved bands above and below the windows, and one that runs up to the bow.
+    addTrim(along(-0.99, -0.43, 0.62, side), 0.017);
+    addTrim(along(-0.99, -0.43, 0.88, side), 0.02);
+    addTrim(along(0.52, 0.97, 0.86, side), 0.016);
+    // Pillars between the windows.
+    for (let pillar = 0; pillar < 5; pillar++) {
+      const place = -0.917 + pillar * 0.115;
+      addTrim(
+        [0.62, 0.88].map((up) => {
+          const point = hullPoint(place, up, side);
+          point.z += side * 0.035;
+          return point;
+        }),
+        0.013,
+      );
+    }
+  }
+  // The frame of the flat stern, and a scroll at the end of the bow.
+  for (const up of [0.62, 0.99]) {
+    const [left, right] = [hullPoint(-1, up, -1), hullPoint(-1, up, 1)];
+    addTrim([left, left.clone().lerp(right, 0.5), right], 0.024);
+  }
+  addTrim(
+    Array.from({ length: 12 }, (_, step) => {
+      const turn = (step / 11) * Math.PI * 2.6;
+      const reach = 0.15 * (1 - step / 14);
+      return hullPoint(1, 0.8, 0).add(
+        new THREE.Vector3(0.1 + Math.sin(turn) * reach, 0.02 - Math.cos(turn) * reach, 0),
+      );
+    }),
+    0.024,
+  );
+
+  // Two lanterns on the stern still glow.
+  for (const side of [-1, 1]) {
+    const foot = hullPoint(-0.97, 1, side * 0.8);
+    const top = foot.clone().add(new THREE.Vector3(-0.05, 0.24, 0));
+    addTrim([foot, top], 0.013);
+    const ring = (up: number, radius: number, isGlass: boolean) => {
+      const center = top.clone().add(new THREE.Vector3(0, up, 0));
+      return {
+        center,
+        radius,
+        finish: isGlass
+          ? { color: new THREE.Color('#ffc766'), glow: 0.9 }
+          : { ...gilded(center, 0.8), glow: 0 },
+      };
+    };
+    ship.addTube(
+      [
+        ring(0, 0.035, false),
+        ring(0.012, 0.045, false),
+        ring(0.013, 0.036, true),
+        ring(0.095, 0.048, true),
+        ring(0.096, 0.06, false),
+        ring(0.15, 0.012, false),
+      ],
+      8,
+    );
   }
 
   // Decks: the raised one at the stern and a short one at the bow.
@@ -332,9 +427,17 @@ export function buildShipwreck(
     [buildFingerCoral, '#b07cc0', 0.05, 0.42, 0.24],
     [buildAnemone, '#e08aa8', -0.68, 0.3, 0.2],
     [buildStaghornCoral, '#d9606f', 0.34, 0.24, 0.26],
+    [buildTubeSponge, '#e0a23e', -0.55, 0.42, 0.2],
+    [buildTubeSponge, '#7f6fd0', 0.46, 0.5, 0.2],
+    [buildAnemone, '#e9d6b0', 0.72, 0.45, 0.17],
+    [buildFingerCoral, '#e58a45', -0.86, 0.34, 0.2],
+    [buildBrainCoral, '#9aa552', -0.12, 0.2, 0.24],
+    [buildPlateCoral, '#d9a05a', 0.56, 0.3, 0.26],
   ];
   const transform = new THREE.Matrix4();
-  for (const [build, growthColor, along, up, scale] of growths) {
+  // Slow devices get every second coral.
+  const kept = growths.filter((_, index) => detail >= 1 || index % 2 === 0);
+  for (const [build, growthColor, along, up, scale] of kept) {
     const growth = new MeshBuilder(detail * HULL_CORAL_DETAIL);
     build(growth, new THREE.Color(growthColor), Math.floor(random.between(0, 900)));
     transform.compose(

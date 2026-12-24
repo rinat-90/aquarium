@@ -17,7 +17,7 @@ describe('a saved look', () => {
     expect(aquariumAppearanceSchema.safeParse({ ...appearance, themeId }).success).toBe(true);
   });
 
-  it.each(['ocean', 'coral', 'deep-sea', 'fantasy', 'freshwater', 'kelp-forest', 'icy'])(
+  it.each(['ocean', 'coral', 'deep-sea', 'fantasy', 'freshwater', 'kelp-forest', 'icy', 'cave'])(
     'can use %s water',
     (background) => {
       expect(aquariumAppearanceSchema.safeParse({ ...appearance, background }).success).toBe(true);
