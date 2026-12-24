@@ -31,6 +31,21 @@ describe('a saved look', () => {
     ).toBe(true);
   });
 
+  it('can hold a whole sunken city that somebody built', () => {
+    const decorationInstances = ['temple', 'statue', 'submarine', 'diver', 'anchor'].map(
+      (assetId, index) => ({
+        id: assetId,
+        assetId,
+        x: index / 5,
+        depth: 0.5,
+        scale: 1,
+        rotation: 0,
+      }),
+    );
+    const saved = { ...appearance, themeId: 'sunken-city', decorationInstances };
+    expect(aquariumAppearanceSchema.safeParse(saved).success).toBe(true);
+  });
+
   it('refuses names that no screen can draw', () => {
     expect(aquariumAppearanceSchema.safeParse({ ...appearance, themeId: 'moon' }).success).toBe(
       false,

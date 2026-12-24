@@ -46,6 +46,14 @@ export const reefAssetSchema = z.enum([
   'anchor-ice',
   'sea-urchin',
   'crab',
+  'submarine',
+  'diver',
+  'anchor',
+  'step-temple',
+  'temple',
+  'statue',
+  'starlight-coral',
+  'starlight-fingers',
 ]);
 
 export type ReefAssetId = z.infer<typeof reefAssetSchema>;
@@ -64,6 +72,8 @@ export const themeIdSchema = z.enum([
   'coral-canyon',
   'kelp-forest',
   'winter-sea',
+  'sunken-city',
+  'glowing-reef',
 ]);
 
 export const themeSceneryInstanceSchema = z.strictObject({

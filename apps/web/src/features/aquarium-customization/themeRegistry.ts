@@ -201,6 +201,42 @@ export const AQUARIUM_THEMES: readonly AquariumTheme[] = [
     access: 'free',
     appearance: { background: 'icy', substrate: 'white-sand', lighting: 'soft', bubbles: 'some' },
   },
+  {
+    id: 'sunken-city',
+    name: 'Sunken City',
+    description: 'Temples and statues in blue water',
+    emoji: '🏺',
+    gradient: 'linear-gradient(145deg,#d8cba8,#3d8fb5 50%,#0a2f55)',
+    preview: '/themes/sunken-city.webp',
+    alwaysAvailable: true,
+    packId: 'starter',
+    access: 'free',
+    appearance: { background: 'ocean', substrate: 'sand', lighting: 'sunny', bubbles: 'some' },
+    // The current hums between the columns.
+    ambience: { sound: { humHz: 270, hum: 0.8, bubbles: 6, bubbleHz: 780 } },
+  },
+  {
+    id: 'glowing-reef',
+    name: 'Glowing Reef',
+    description: 'Corals that light up the night',
+    emoji: '🌟',
+    gradient: 'linear-gradient(145deg,#ffb15c,#3d63d8 50%,#0b0f33)',
+    preview: '/themes/glowing-reef.webp',
+    alwaysAvailable: true,
+    packId: 'starter',
+    access: 'free',
+    appearance: {
+      background: 'deep-sea',
+      substrate: 'dark-gravel',
+      lighting: 'soft',
+      bubbles: 'some',
+    },
+    // Dark by day already, so the evening takes away less.
+    ambience: {
+      sound: { bubbles: 8, bubbleHz: 1200 },
+      evening: { high: '#b9b2c4', low: '#77749a' },
+    },
+  },
 ];
 
 // Preserve hand-placed decorations when applying a theme. Theme selection
