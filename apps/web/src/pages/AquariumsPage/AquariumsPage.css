@@ -109,6 +109,38 @@
   max-height: 240px;
   object-fit: contain;
 }
+.aquariums-welcome__move {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 10px;
+}
+.aquariums-welcome__move p,
+.aquariums-welcome__move label {
+  width: 100%;
+  margin: 0;
+}
+.aquariums-welcome__move select {
+  margin-top: 6px;
+}
+/* Above the aquariums of somebody who has some already. */
+.aquariums-waiting {
+  max-width: 1240px;
+  margin: 0 auto 28px;
+  padding: 20px 24px;
+  border-radius: var(--radius-panel);
+  background: var(--raised);
+}
+.aquariums-waiting h2 {
+  margin: 0 0 14px;
+  font-size: 22px;
+  font-weight: 650;
+}
+.aquariums-waiting img {
+  width: auto;
+  max-width: min(100%, 220px);
+  max-height: 130px;
+}
 .aquariums-welcome h2 {
   margin: 44px 0 18px;
   font-size: 22px;

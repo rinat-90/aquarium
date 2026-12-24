@@ -33,10 +33,15 @@ import { AquariumRemote } from '../../components/AquariumRemote/AquariumRemote';
 
 import { MobileAquariumViewer } from '../../components/AquariumRemote/MobileAquariumViewer';
 
+/** How long the first fish swims before anything covers the water. */
+const FIRST_LOOK_MS = 6000;
+
 export function AquariumPage() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const firstFishCelebration = searchParams.get('firstFish') === '1';
+  // The fish is what people want to see first. The card comes after a moment.
+  const [celebrationReady, setCelebrationReady] = useState(false);
   const dismissFirstFishCelebration = () => {
     const next = new URLSearchParams(searchParams);
     next.delete('firstFish');
@@ -185,6 +190,13 @@ export function AquariumPage() {
   const [mobileViewerOpen, setMobileViewerOpen] = useState(
     () => firstFishCelebration || searchParams.has('watch'),
   );
+
+  const celebrationShown = firstFishCelebration && !fishLoading && fish.length > 0;
+  useEffect(() => {
+    if (!celebrationShown) return;
+    const timer = window.setTimeout(() => setCelebrationReady(true), FIRST_LOOK_MS);
+    return () => window.clearTimeout(timer);
+  }, [celebrationShown]);
 
   // Use the hint once. Reloading later should not reopen the viewer.
   useEffect(() => {
@@ -716,18 +728,16 @@ export function AquariumPage() {
           </section>
         )}
 
-      {firstFishCelebration && !fishLoading && fish.length > 0 && (
+      {celebrationShown && celebrationReady && (
         <div
           className="finny-first-fish-celebration"
           role="dialog"
-          aria-modal="true"
           aria-labelledby="finny-celebration-title"
         >
           <section className="finny-first-fish-celebration__card">
             <h2 id="finny-celebration-title">Your first fish is swimming!</h2>
-            <p>It will look around its new home. You can decorate it or add a friend.</p>
             <div className="finny-first-fish-celebration__actions">
-              <Button onClick={dismissFirstFishCelebration}>Watch it swim</Button>
+              <Button onClick={dismissFirstFishCelebration}>Keep watching</Button>
               <Button
                 variant="secondary"
                 onClick={() => {
@@ -736,7 +746,7 @@ export function AquariumPage() {
                   setAppearanceOpen(true);
                 }}
               >
-                Decorate the aquarium
+                Decorate
               </Button>
               <Button
                 variant="secondary"
@@ -746,7 +756,7 @@ export function AquariumPage() {
                     navigate(`/fish/create?aquariumId=${encodeURIComponent(aquariumId)}`);
                 }}
               >
-                Add another fish
+                Add a friend
               </Button>
             </div>
           </section>

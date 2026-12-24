@@ -39,6 +39,14 @@ a.make-fish__option:hover img {
 .make-fish__text span {
   color: var(--muted);
 }
+.make-fish__pages {
+  max-width: 1240px;
+  margin: 24px auto 0;
+  color: var(--muted);
+}
+.make-fish__pages a {
+  color: var(--text);
+}
 
 @media (max-width: 720px) {
   .make-fish {

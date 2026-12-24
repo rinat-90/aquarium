@@ -19,8 +19,6 @@ import { BringToLifePage } from '../pages/ColoringPages/BringToLifePage';
 import { ColoringPage } from '../pages/ColoringPages/ColoringPage';
 import { ColoringPagesPage } from '../pages/ColoringPages/ColoringPagesPage';
 
-window.scrollTo = vi.fn();
-
 function open(path: string) {
   const router = createMemoryRouter(
     [

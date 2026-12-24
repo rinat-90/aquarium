@@ -13,6 +13,7 @@ import { SceneSkeleton } from '../../components/skeletons/PageSkeletons';
 import './TvControls.css';
 import { TvPairingScreen, type TvDisplayCredentials } from './TvPairingScreen';
 import { tvPairingApi, TvApiError } from '../../lib/tv-pairing-api';
+import { useKeepScreenOn } from '../../hooks/useKeepScreenOn';
 import { createTvSocket } from '../../lib/tv-socket';
 import { loadFishTexture } from '../../lib/fishTextures';
 import { reportError } from '../../lib/report-error';
@@ -150,6 +151,7 @@ export function TvAquariumPage() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [paused, setPaused] = useState(false);
+  useKeepScreenOn(!paused);
   const [guestCode, setGuestCode] = useState<string | null>(null);
 
   // Undefined until the aquarium is loaded.

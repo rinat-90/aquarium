@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { SiteFooter } from '../../components/SiteFooter/SiteFooter';
 import { CONTACT_EMAIL } from '../../config/contact';
@@ -12,12 +12,6 @@ type Props = { title: string; updated: string; children: ReactNode };
 
 /** A plain page to read, open to everyone. */
 export function LegalPage({ title, updated, children }: Props) {
-  // The link to this page is at the very bottom of the one before.
-  // Braces matter: newer browsers return a promise here, and React would call it as a cleanup.
-  useEffect(() => {
-    window.scrollTo(0, 0);
-  }, []);
-
   return (
     <div className="legal-page">
       <header className="legal-page__bar">
