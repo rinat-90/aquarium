@@ -398,6 +398,114 @@ describe('Socket.IO with real PostgreSQL and Better Auth', () => {
     expect(onPhone).toEqual([]);
   });
 
+  describe('the same movement on all screens', () => {
+    const movementAt = (aquariumId: string, time: number) => ({
+      aquariumId,
+      movement: {
+        time,
+        aquarium: {
+          halfWidth: 8.8,
+          pace: 1,
+          fish: [['1a2b', 0.5, 1, -2, 0.7, 0, 0.1, 1]],
+          food: [['p0', 0.1, 1, 1]],
+        },
+        scenery: { schools: [[0.1, 1, -9]], movers: { chest: [4] } },
+      },
+    });
+    /** Joins, shows the aquarium and keeps what the server says. */
+    async function show(
+      aquariumId: string,
+      aspect: number,
+      options: Parameters<typeof connect>[0],
+      joinEvent: 'tv:join' | 'aquarium:join' | 'guest:join' = 'aquarium:join',
+    ) {
+      const socket = await connect(options);
+      const roles: string[] = [];
+      const news: unknown[] = [];
+      socket.on('aquarium:movement-role', ({ role }) => roles.push(role));
+      socket.on('aquarium:movement', (event) => news.push(event));
+      const watch = () =>
+        socket.timeout(2000).emitWithAck('aquarium:watch', { aquariumId, aspect });
+      const refused = await watch();
+      if (joinEvent === 'aquarium:join') await socket.emitWithAck(joinEvent, aquariumId);
+      else await socket.emitWithAck(joinEvent);
+      return { socket, roles, news, refused, answer: await watch() };
+    }
+
+    it('lets the widest screen lead, once it knows where the fish are', async () => {
+      const parent = await createParent();
+      const aquarium = await createAquarium(parent.user.id);
+      const { token } = await createDisplay(parent.user.id, aquarium.id);
+      const phone = await show(aquarium.id, 0.46, { cookie: parent.cookie });
+      expect(phone.refused).toEqual({ ok: false });
+      expect(phone.answer).toEqual({ ok: true });
+      await vi.waitFor(() => expect(phone.roles).toEqual(['alone']));
+
+      const tv = await show(aquarium.id, 1.78, { displayToken: token }, 'tv:join');
+      await vi.waitFor(() => expect(phone.roles.at(-1)).toBe('lead'));
+      expect(tv.roles).toEqual(['follow']);
+
+      const first = movementAt(aquarium.id, 1);
+      phone.socket.emit('aquarium:movement', first);
+      await vi.waitFor(() => expect(tv.roles.at(-1)).toBe('lead'));
+      expect(tv.news).toEqual([first]);
+      expect(phone.roles.at(-1)).toBe('follow');
+
+      // Only the leading screen is heard, and only when it makes sense.
+      phone.socket.emit('aquarium:movement', movementAt(aquarium.id, 2));
+      tv.socket.emit('aquarium:movement', { aquariumId: aquarium.id, movement: { time: 'x' } });
+      const second = movementAt(aquarium.id, 3);
+      tv.socket.emit('aquarium:movement', second);
+      await vi.waitFor(() => expect(phone.news).toEqual([second]));
+      expect(tv.news).toEqual([first]);
+
+      tv.socket.disconnect();
+      await vi.waitFor(() => expect(phone.roles.at(-1)).toBe('alone'));
+    });
+
+    it('chooses another screen when the leading one falls silent or is paused', async () => {
+      const parent = await createParent();
+      const aquarium = await createAquarium(parent.user.id);
+      const { token, session } = await createDisplay(parent.user.id, aquarium.id);
+      const tv = await show(aquarium.id, 1.78, { displayToken: token }, 'tv:join');
+      const laptop = await show(aquarium.id, 1.6, { cookie: parent.cookie });
+      await vi.waitFor(() => expect(tv.roles.at(-1)).toBe('lead'));
+      expect(laptop.roles.at(-1)).toBe('follow');
+      await vi.waitFor(() => expect(laptop.roles.at(-1)).toBe('lead'), 3000);
+      expect(tv.roles.at(-1)).toBe('follow');
+
+      setTvDisplayPaused(session.id, true);
+      laptop.socket.emit('aquarium:movement', movementAt(aquarium.id, 1));
+      await vi.waitFor(() => expect(laptop.roles.at(-1)).toBe('alone'));
+      expect(tv.news).toEqual([]);
+    });
+
+    it('never lets a guest or a stranger move the fish of others', async () => {
+      const parent = await createParent();
+      const stranger = await createParent();
+      const aquarium = await createAquarium(parent.user.id);
+      const guestCode = randomBytes(12).toString('base64url');
+      await prisma.aquarium.update({
+        where: { id: aquarium.id },
+        data: { guestCode },
+      });
+      const guest = await show(aquarium.id, 1.78, { guestCode }, 'guest:join');
+      const phone = await show(aquarium.id, 0.46, { cookie: parent.cookie });
+      const other = await show(aquarium.id, 1.78, { cookie: stranger.cookie });
+      expect(other.answer).toEqual({ ok: false });
+      await vi.waitFor(() => expect(phone.roles.at(-1)).toBe('lead'));
+
+      guest.socket.emit('aquarium:movement', movementAt(aquarium.id, 1));
+      other.socket.emit('aquarium:movement', movementAt(aquarium.id, 2));
+      const real = movementAt(aquarium.id, 3);
+      phone.socket.emit('aquarium:movement', real);
+      await vi.waitFor(() => expect(guest.news).toEqual([real]));
+      expect(guest.roles.at(-1)).toBe('follow');
+      expect(phone.news).toEqual([]);
+      expect(other.news).toEqual([]);
+    });
+  });
+
   it('lets the fish of a fed aquarium grow once a day', async () => {
     const { user, cookie } = await createParent();
     const aquarium = await createAquarium(user.id);

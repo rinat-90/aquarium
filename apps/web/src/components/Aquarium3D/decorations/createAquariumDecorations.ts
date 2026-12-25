@@ -84,6 +84,9 @@ export function createAquariumDecorations(scene: THREE.Scene, fixedDetail?: numb
 
     /** A crab waits while it is selected, so it can be moved. */
     update: (context: MoverContext) => layer.update(context, draggingId ?? selectedId),
+    describeMovers: layer.describeMovers,
+    followMovers: (told: Record<string, number[]>) =>
+      layer.followMovers(told, draggingId ?? selectedId),
     setQuality: layer.setQuality,
     destroy: layer.destroy,
   };

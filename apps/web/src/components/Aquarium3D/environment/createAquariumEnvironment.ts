@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { RestingPlaces } from '@aquarium/aquarium-engine';
+import { rounded } from '@aquarium/aquarium-engine/following';
 
 import type { AquariumCustomization } from '../../../features/aquarium-customization/types';
 
@@ -51,6 +52,12 @@ type Lighting = {
   frontFill: THREE.DirectionalLight;
 };
 
+/** What moves by itself besides the fish: the schools far away, the chests and the crabs. */
+export type SceneryMovement = {
+  schools: number[][];
+  movers: Record<string, number[]>;
+};
+
 export type AquariumEnvironmentController = {
   setAppearance(appearance: AquariumCustomization): void;
   /** Evening falls slowly, unless it is evening already when the aquarium opens. */
@@ -74,6 +81,11 @@ export type AquariumEnvironmentController = {
   makeNext(): void;
   /** Where animals of this size can hide or lie down, as things stand now. */
   getRestingPlaces(size: number): RestingPlaces;
+
+  /** What moves in the scenery now, for other screens that show this aquarium. */
+  describeMovement(): SceneryMovement;
+  /** Moves the scenery the way another screen does. */
+  followMovement(movement: SceneryMovement): void;
 
   destroy(): void;
   setSelectedDecoration: (id: string | null) => void;
@@ -408,6 +420,21 @@ export function createAquariumEnvironment(options: {
       decorations.update(moverContext);
       themeScenery.update(moverContext);
     },
+
+    describeMovement: () => ({
+      schools: fishSchool.describe().map((school) => school.map(rounded)),
+      movers: Object.fromEntries(
+        Object.entries({ ...themeScenery.describeMovers(), ...decorations.describeMovers() }).map(
+          ([id, mover]) => [id, mover.map(rounded)],
+        ),
+      ),
+    }),
+    followMovement({ schools, movers }) {
+      fishSchool.follow(schools);
+      themeScenery.followMovers(movers);
+      decorations.followMovers(movers);
+    },
+
     setSelectedDecoration(id: string | null) {
       decorations.setSelectedDecoration(id);
     },

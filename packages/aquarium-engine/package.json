@@ -8,6 +8,7 @@
     "./content": "./src/content.ts",
     "./capacity": "./src/capacity.ts",
     "./character": "./src/character.ts",
+    "./following": "./src/following.ts",
     "./growth": "./src/growth.ts",
     "./packs": "./src/packs.ts",
     "./theme-scenery": "./src/themeScenery.ts"

@@ -8,6 +8,7 @@ import {
 import { guestApi, isClosedToGuests } from '../lib/guest-api';
 import { mapAquariumFish } from '../lib/mapApiFish';
 import { reportError } from '../lib/report-error';
+import { useMovementLink } from './useMovementLink';
 import { createGuestSocket } from '../lib/tv-socket';
 import type { AquariumTouch, AquariumViewHandle } from '../types/aquarium-touch';
 import type { CreatedFish } from '../types/fish';
@@ -30,6 +31,7 @@ export function useGuestAquarium(code: string) {
   const [attempt, setAttempt] = useState(0);
   const viewRef = useRef<AquariumViewHandle>(null);
   const socketRef = useRef<Socket | null>(null);
+  const [movementSocket, setMovementSocket] = useState<Socket | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -40,6 +42,7 @@ export function useGuestAquarium(code: string) {
 
     const socket = createGuestSocket(code);
     socketRef.current = socket;
+    setMovementSocket(socket);
 
     const close = () => {
       if (!active) return;
@@ -109,6 +112,7 @@ export function useGuestAquarium(code: string) {
   }, [code, attempt]);
 
   const aquariumId = aquarium?.id;
+  const movement = useMovementLink(movementSocket, aquariumId);
   const sendTouch = useCallback(
     (touch: AquariumTouch) => {
       // Volatile: touches made while offline must not all arrive at once later.
@@ -125,5 +129,6 @@ export function useGuestAquarium(code: string) {
     feedSequence,
     viewRef,
     sendTouch,
+    movement,
   };
 }

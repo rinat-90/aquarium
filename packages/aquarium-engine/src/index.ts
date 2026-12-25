@@ -9,7 +9,19 @@ import {
 } from './company';
 import { fishCharacter, hashString, seededRandom, type FishCharacter } from './character';
 
+import {
+  CATCH_UP_RATE,
+  CATCH_UP_SPEED,
+  FOLLOWING_SECONDS,
+  LONGEST_GUESS_SECONDS,
+  MOVEMENT_FLAGS,
+  movementKey,
+  rounded,
+  type AquariumMovement,
+} from './following';
+
 export type { HidingPlace, RestingPlaces } from './company';
+export type { AquariumMovement } from './following';
 
 export type FishSpecies =
   | 'basic'
@@ -332,6 +344,22 @@ type FishActivity = {
   nextIdleAt: number;
 };
 
+/** Where another screen says an animal is. */
+type Led = {
+  position: Vector3;
+  velocity: Vector3;
+  /** How far it gets in a second on this screen, which can be narrower. */
+  step: Vector3;
+  direction: Fish['direction'];
+  settled: boolean;
+  puffed: boolean;
+  nibbling: boolean;
+  at: number;
+};
+
+/** A fish that has just been made is put in its place at once. */
+const JUST_MADE_SECONDS = 1;
+
 /** Space to keep between a fish of size 1 and the edge of the visible water. */
 const VISIBLE_PADDING = { horizontal: 1, vertical: 0.8 };
 
@@ -343,6 +371,8 @@ const FISH_BOUNDS = {
 
 /** Children tap fast. More pellets than this would slow a TV down. */
 export const MAX_FOOD = 40;
+
+const DEFAULT_SINK_SPEED = 0.35;
 
 const STARTLED_SECONDS = 1.6;
 /** How long a fish stays at the glass, and the most it may take in all. */
@@ -404,6 +434,13 @@ export class Aquarium {
   /** When each frightened pufferfish lets the water out again. */
   private puffedUntil = new Map<string, number>();
 
+  /** Animals that another screen moves. */
+  private led = new Map<string, Led>();
+
+  private madeAt = new Map<string, number>();
+
+  private followingUntil = -Infinity;
+
   private options: AquariumOptions;
 
   private visibleWater: { far: SwimArea; near: SwimArea } | null = null;
@@ -443,6 +480,8 @@ export class Aquarium {
 
   /** Whether it has settled on the sand or behind something, not just heads there. */
   isSettled(id: string): boolean {
+    const led = this.led.get(id);
+    if (led) return led.settled;
     const stay = this.stays.get(id);
     return Boolean(stay && stay.arrivedAt !== null && stay.steps[stay.step].seconds > 0);
   }
@@ -487,7 +526,8 @@ export class Aquarium {
   }
 
   createFish(id: string, size = 1, species: FishSpecies = 'basic'): Fish {
-    const speed = 0.7 + Math.random() * 0.7;
+    // The same on every screen, so its tail beats alike too.
+    const speed = 0.7 + seededRandom(hashString(id) + 97) * 0.7;
 
     const position = this.createRandomPosition(size);
 
@@ -520,6 +560,7 @@ export class Aquarium {
 
     this.addFish(fish);
     this.species.set(id, species);
+    this.madeAt.set(id, this.elapsedTime);
 
     return fish;
   }
@@ -544,6 +585,166 @@ export class Aquarium {
     this.nextStayAt.delete(id);
     this.lastStays.delete(id);
     this.puffedUntil.delete(id);
+    this.led.delete(id);
+    this.madeAt.delete(id);
+  }
+
+  /** Whether another screen moves the animals now. */
+  isFollowing(): boolean {
+    return this.elapsedTime < this.followingUntil;
+  }
+
+  /** Where everything is, for screens that follow this one. */
+  describeMovement(pace = 1): AquariumMovement {
+    const fish = [...this.fish.values()].map((one): AquariumMovement['fish'][number] => {
+      const { id, position, velocity, size } = one;
+      const byScreen = this.stays.has(id) || one.behavior === 'seeking-food';
+      const { middle, half } = this.getWidth(position.z, byScreen ? undefined : size);
+      const flags =
+        (one.direction === 'right' ? MOVEMENT_FLAGS.facesRight : 0) |
+        (this.isSettled(id) ? MOVEMENT_FLAGS.settled : 0) |
+        (this.isPuffed(id) ? MOVEMENT_FLAGS.puffed : 0) |
+        (this.getNibbleProgress(id) > 0 ? MOVEMENT_FLAGS.nibbling : 0) |
+        (byScreen ? MOVEMENT_FLAGS.byScreen : 0);
+      return [
+        movementKey(id),
+        rounded(half > 0 ? (position.x - middle) / half : 0),
+        rounded(position.y),
+        rounded(position.z),
+        rounded(velocity.x),
+        rounded(velocity.y),
+        rounded(velocity.z),
+        flags,
+      ];
+    });
+    const food = [...this.food.values()].map(
+      ({ id, position }): AquariumMovement['food'][number] => [
+        id,
+        rounded(position.x / this.getWidth(position.z).half),
+        rounded(position.y),
+        rounded(position.z),
+      ],
+    );
+    return { halfWidth: rounded(this.getWidth(0).half), pace: rounded(pace), fish, food };
+  }
+
+  /**
+   * Moves the animals the way another screen does. They glide to where they should
+   * be, or are put there at once when nobody has been watching.
+   */
+  followMovement(movement: AquariumMovement, atOnce = false) {
+    this.followingUntil = this.elapsedTime + FOLLOWING_SECONDS;
+    const told = new Map(movement.fish.map((one) => [one[0], one]));
+    const { pace } = movement;
+    const narrower = this.getWidth(0).half / (movement.halfWidth || 1);
+
+    for (const fish of this.fish.values()) {
+      const one = told.get(movementKey(fish.id));
+      // One that only this screen has so far swims by itself.
+      if (!one) continue;
+      const [, share, y, z, velocityX, velocityY, velocityZ, flags] = one;
+      const has = (flag: number) => (flags & flag) !== 0;
+      const byScreen = has(MOVEMENT_FLAGS.byScreen);
+      const { middle, half } = this.getWidth(z, byScreen ? undefined : fish.size);
+      const before = this.led.get(fish.id);
+      const led: Led = {
+        position: { x: middle + share * half, y, z },
+        velocity: { x: velocityX, y: velocityY, z: velocityZ },
+        step: { x: velocityX * narrower * pace, y: velocityY * pace, z: velocityZ * pace },
+        direction: has(MOVEMENT_FLAGS.facesRight) ? 'right' : 'left',
+        settled: has(MOVEMENT_FLAGS.settled),
+        puffed: has(MOVEMENT_FLAGS.puffed),
+        nibbling: has(MOVEMENT_FLAGS.nibbling),
+        at: this.elapsedTime,
+      };
+      if (!before) this.returnToWandering(fish);
+      if (led.nibbling && !before?.nibbling) {
+        const { chewing } = this.getCharacterTraits(fish.id);
+        this.eatingUntil.set(fish.id, this.elapsedTime + chewing);
+      }
+      this.led.set(fish.id, led);
+
+      const age = this.elapsedTime - (this.madeAt.get(fish.id) ?? -Infinity);
+      if (atOnce || (!before && age < JUST_MADE_SECONDS)) {
+        fish.position = { ...led.position };
+        fish.velocity = { ...led.velocity };
+      }
+    }
+
+    const eaten = new Set(this.food.keys());
+    for (const [id, share, y, z] of movement.food) {
+      eaten.delete(id);
+      const position = { x: share * this.getWidth(z).half, y, z };
+      const food = this.food.get(id);
+      if (food) food.position = position;
+      else this.food.set(id, { id, position, sinkSpeed: DEFAULT_SINK_SPEED });
+    }
+    for (const id of eaten) this.food.delete(id);
+  }
+
+  /** This screen moves the animals from here on, starting where they are. */
+  stopFollowing() {
+    this.followingUntil = -Infinity;
+    for (const id of [...this.led.keys()]) this.swimAlone(id);
+  }
+
+  private swimAlone(id: string) {
+    const led = this.led.get(id);
+    const fish = this.fish.get(id);
+    this.led.delete(id);
+    if (!led || !fish) return;
+    this.returnToWandering(fish);
+    if (led.puffed) this.puffedUntil.set(id, this.elapsedTime + 2);
+  }
+
+  /** Returns false when the animal swims by itself. */
+  private moveAsTold(fish: Fish, deltaTime: number): boolean {
+    const led = this.led.get(fish.id);
+    if (!led) return false;
+    const age = this.elapsedTime - led.at;
+    if (age > FOLLOWING_SECONDS) {
+      this.swimAlone(fish.id);
+      return false;
+    }
+
+    // Between two messages it goes on the way it went.
+    const { position, velocity } = fish;
+    const guess = Math.min(age, LONGEST_GUESS_SECONDS);
+    const isGuessing = age < LONGEST_GUESS_SECONDS ? deltaTime : 0;
+    const missing = {
+      x: led.position.x + led.step.x * guess - position.x,
+      y: led.position.y + led.step.y * guess - position.y,
+      z: led.position.z + led.step.z * guess - position.z,
+    };
+    const distance = Math.hypot(missing.x, missing.y, missing.z);
+    const share = Math.min(
+      1 - Math.exp(-CATCH_UP_RATE * deltaTime),
+      (CATCH_UP_SPEED * deltaTime) / (distance || 1),
+    );
+    position.x += led.step.x * isGuessing + missing.x * share;
+    position.y += led.step.y * isGuessing + missing.y * share;
+    position.z += led.step.z * isGuessing + missing.z * share;
+
+    // What is seen of its movement is that of the other screen: the heading, the
+    // tail and the tilt. On a narrow phone it only covers less water with it.
+    const ease = 1 - Math.exp(-9 * deltaTime);
+    velocity.x += (led.velocity.x - velocity.x) * ease;
+    velocity.y += (led.velocity.y - velocity.y) * ease;
+    velocity.z += (led.velocity.z - velocity.z) * ease;
+    fish.direction = led.direction;
+    return true;
+  }
+
+  /** Where a fish of this size can swim from side to side, or the whole screen. */
+  private getWidth(z: number, size?: number): { middle: number; half: number } {
+    if (size !== undefined) {
+      const { minX, maxX } = this.getSwimArea(z, size);
+      return { middle: (minX + maxX) / 2, half: (maxX - minX) / 2 };
+    }
+    if (!this.visibleWater) return { middle: 0, half: this.options.width / 2 };
+    const { far, near } = this.visibleWater;
+    const nearness = Math.max(0, Math.min(1, z / this.options.depth + 0.5));
+    return { middle: 0, half: far.maxX + (near.maxX - far.maxX) * nearness };
   }
 
   /** A fish that has grown keeps swimming where it is. */
@@ -559,7 +760,8 @@ export class Aquarium {
    */
   touchFish(id: string) {
     const fish = this.fish.get(id);
-    if (!fish) return;
+    // The screen that moves it hears of the touch and answers for all.
+    if (!fish || this.led.has(id)) return;
 
     fish.targetFoodId = undefined;
     this.foodSeekProgress.delete(id);
@@ -594,6 +796,8 @@ export class Aquarium {
 
   /** Whether it has blown itself up. */
   isPuffed(id: string): boolean {
+    const led = this.led.get(id);
+    if (led) return led.puffed;
     return this.elapsedTime < (this.puffedUntil.get(id) ?? 0);
   }
 
@@ -811,7 +1015,7 @@ export class Aquarium {
 
     this.returnToWandering(fish);
     // One that eats or greets somebody is left alone.
-    if (friend.behavior === 'wandering') this.startle(friend);
+    if (friend.behavior === 'wandering' && !this.led.has(friend.id)) this.startle(friend);
   }
 
   getFish(): Fish[] {
@@ -852,7 +1056,7 @@ export class Aquarium {
 
       position: safePosition,
 
-      sinkSpeed: food.sinkSpeed ?? 0.35,
+      sinkSpeed: food.sinkSpeed ?? DEFAULT_SINK_SPEED,
     });
   }
 
@@ -870,7 +1074,7 @@ export class Aquarium {
     this.assignFoodTargets();
 
     for (const fish of this.fish.values()) {
-      this.updateFish(fish, safeDeltaTime);
+      if (!this.moveAsTold(fish, safeDeltaTime)) this.updateFish(fish, safeDeltaTime);
     }
   }
 
@@ -921,6 +1125,7 @@ export class Aquarium {
       (a, b) => this.getCharacterTraits(b.id).appetite - this.getCharacterTraits(a.id).appetite,
     );
     for (const fish of byAppetite) {
+      if (this.led.has(fish.id)) continue;
       if (this.elapsedTime < (this.eatingUntil.get(fish.id) ?? 0)) {
         continue;
       }

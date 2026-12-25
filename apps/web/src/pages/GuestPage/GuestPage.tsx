@@ -25,7 +25,7 @@ const WELCOME_MS = 7000;
 /** What a guest gets after scanning the code on the TV. No account, no settings. */
 export function GuestPage() {
   const { code = '' } = useParams<{ code: string }>();
-  const { aquarium, closed, failed, retry, feedSequence, viewRef, sendTouch } =
+  const { aquarium, closed, failed, retry, feedSequence, viewRef, sendTouch, movement } =
     useGuestAquarium(code);
 
   // In the address, so that Back on a phone leaves the drawing, not the aquarium.
@@ -141,6 +141,7 @@ export function GuestPage() {
     <main className="guest-page">
       <ThreeAquariumView
         ref={viewRef}
+        movement={movement}
         createdFish={aquarium.fish}
         aquariumId={aquarium.id}
         appearance={aquarium.appearance}

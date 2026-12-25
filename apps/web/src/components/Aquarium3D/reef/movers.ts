@@ -57,7 +57,15 @@ export type Mover = {
   /** Called when the object is put somewhere, also when nothing changed. */
   place(next: MoverPlace): void;
   update(context: MoverContext): void;
+  /** What it does now, for other screens, and doing what another screen described. */
+  describe(): number[];
+  follow(told: readonly number[]): void;
 };
+
+/** Messages from another screen are a little late. Smaller differences are only that. */
+const LID_TOLERANCE_SECONDS = 0.4;
+/** A crab waits for the other screen to say where it goes next. */
+const CRAB_WAIT_SECONDS = 1;
 
 function createLidMover(uniforms: LidUniforms, seed: number): Mover {
   const random = createRandom(seed);
@@ -87,6 +95,13 @@ function createLidMover(uniforms: LidUniforms, seed: number): Mover {
           random.between(0.05, 0.08) + random() ** 3 * 0.12,
         );
       }
+    },
+    describe: () => [time],
+    follow([told]) {
+      if (told === undefined) return;
+      const apart = Math.abs(told - time);
+      // The end of one round is next to the start of the other.
+      if (Math.min(apart, LID.round - apart) > LID_TOLERANCE_SECONDS) time = told % LID.round;
     },
   };
 }
@@ -144,6 +159,15 @@ function createCrabMover(uniforms: WalkUniforms, group: THREE.Object3D, seed: nu
       uniforms.uGait.value = (uniforms.uGait.value + moved / home.scale) % 1000;
       const isWalking = THREE.MathUtils.smoothstep(Math.abs(speed), 0.0004, CRAB_SPEED * 0.4);
       uniforms.uWalk.value += (isWalking - uniforms.uWalk.value) * (1 - Math.exp(-8 * deltaTime));
+    },
+    describe: () => [shift, goal, pause],
+    follow([toldShift, toldGoal, toldPause]) {
+      if (toldPause === undefined) return;
+      goal = THREE.MathUtils.clamp(toldGoal, -CRAB_RANGE, CRAB_RANGE);
+      pause = toldPause > 0 ? toldPause + CRAB_WAIT_SECONDS : 0;
+      const missing = THREE.MathUtils.clamp(toldShift, -CRAB_RANGE, CRAB_RANGE) - shift;
+      // It walks at the same speed as there, so it only has to make up for the delay.
+      shift += Math.abs(missing) > CRAB_RANGE / 3 ? missing : missing * 0.2;
     },
   };
 }
