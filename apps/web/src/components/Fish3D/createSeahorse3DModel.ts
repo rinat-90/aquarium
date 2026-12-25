@@ -11,34 +11,37 @@ import {
 } from './realistic/fishMaterials';
 import { clamp01, drawFin, noise, smooth, toTexture } from './realistic/fishTextures';
 import { createGlance } from './realistic/glance';
+import { createRingedBody } from './realistic/ringedBody';
 
-/** The middle of the body from the snout to the tip of the tail: x, y, and half its depth. */
-const SPINE: [x: number, y: number, radius: number][] = [
-  [0.94, 0.95, 0.07],
-  [0.78, 1.0, 0.06],
-  [0.58, 1.07, 0.075],
-  [0.34, 1.2, 0.2],
-  [0.06, 1.24, 0.235],
-  [-0.17, 1.02, 0.195],
-  [-0.2, 0.7, 0.2],
-  [-0.1, 0.36, 0.27],
-  [0.02, 0.02, 0.36],
-  [0.02, -0.32, 0.35],
-  [-0.1, -0.64, 0.23],
-  [-0.24, -0.94, 0.16],
-  [-0.28, -1.24, 0.125],
-  [-0.14, -1.52, 0.1],
-  [0.12, -1.6, 0.08],
-  [0.3, -1.44, 0.065],
-  [0.24, -1.24, 0.052],
-  [0.08, -1.24, 0.042],
-  [0.06, -1.36, 0.03],
-  [0.14, -1.38, 0.02],
-];
-/** Distance between two of the bony rings, as a share of the body's length. */
-const RINGS = 44;
-/** The body has rings from here on; the head is smooth. */
+/** How far down the body the head ends, where the rings begin. */
 const NECK = 0.25;
+const { ringAt, build: buildRings } = createRingedBody({
+  spine: [
+    [0.94, 0.95, 0.07],
+    [0.78, 1.0, 0.06],
+    [0.58, 1.07, 0.075],
+    [0.34, 1.2, 0.2],
+    [0.06, 1.24, 0.235],
+    [-0.17, 1.02, 0.195],
+    [-0.2, 0.7, 0.2],
+    [-0.1, 0.36, 0.27],
+    [0.02, 0.02, 0.36],
+    [0.02, -0.32, 0.35],
+    [-0.1, -0.64, 0.23],
+    [-0.24, -0.94, 0.16],
+    [-0.28, -1.24, 0.125],
+    [-0.14, -1.52, 0.1],
+    [0.12, -1.6, 0.08],
+    [0.3, -1.44, 0.065],
+    [0.24, -1.24, 0.052],
+    [0.08, -1.24, 0.042],
+    [0.06, -1.36, 0.03],
+    [0.14, -1.38, 0.02],
+  ],
+  rings: 44,
+  neck: NECK,
+  throat: 0.2,
+});
 
 const FINS: FinShape[] = [
   // Back
@@ -104,97 +107,7 @@ vec3 bendNormal(vec3 n, vec3 p) {
 `,
 };
 
-const path = new THREE.CatmullRomCurve3(
-  SPINE.map(([x, y]) => new THREE.Vector3(x, y, 0)),
-  false,
-  'centripetal',
-);
-path.arcLengthDivisions = 400;
-
-/** How far a bony ring stands out at this place, from 0 to 1. */
-const ringAt = (share: number) =>
-  smooth(NECK, NECK + 0.05, share) * (0.5 + 0.5 * Math.cos(share * RINGS * Math.PI * 2)) ** 2;
-
-type Slice = { center: THREE.Vector3; along: THREE.Vector3; radius: number; share: number };
-
-/** The body cut across at this place, from the snout (0) to the tail (1). */
-export function seahorseSlice(share: number): Slice {
-  const t = path.getUtoTmapping(share, 0);
-  const place = t * (SPINE.length - 1);
-  const index = Math.min(SPINE.length - 2, Math.floor(place));
-  const step = place - index;
-  const radius = THREE.MathUtils.lerp(
-    SPINE[index][2],
-    SPINE[index + 1][2],
-    (smooth(0, 1, step) + step) / 2,
-  );
-  const ends = Math.sqrt(clamp01(share / 0.006)) * Math.sqrt(clamp01((1 - share) / 0.01));
-  return { center: path.getPoint(t), along: path.getTangent(t), radius: radius * ends, share };
-}
-
-/** A point of the skin. Angle 0 is the back. */
-export function seahorseSurface(slice: Slice, angle: number, target: THREE.Vector3) {
-  const { center, along, radius, share } = slice;
-  // The rings are not round: they have edges, with a knob on each.
-  const around = Math.abs(Math.atan2(Math.sin(angle), Math.cos(angle)));
-  const knob = [0.62, 1.55, 2.5].reduce(
-    (most, corner) => Math.max(most, Math.exp(-(((around - corner) / 0.24) ** 2))),
-    0,
-  );
-  const body = smooth(NECK, NECK + 0.05, share);
-  const out = radius * (1 + ringAt(share) * (0.05 + 0.15 * knob) + 0.05 * knob * body);
-  // The throat is drawn in, where the head bends down from the neck.
-  const throat = Math.exp(-(((share - 0.2) / 0.045) ** 2));
-  const up = Math.cos(angle) * out * (Math.cos(angle) < 0 ? 1 - 0.45 * throat : 1);
-  return target.set(center.x + along.y * up, center.y - along.x * up, Math.sin(angle) * out * 0.8);
-}
-
-function buildSeahorse() {
-  const rows = RINGS * 4;
-  const around = 30;
-  const points: number[] = [];
-  const normals: number[] = [];
-  const uvs: number[] = [];
-  const skin: number[] = [];
-  const indices: number[] = [];
-  const point = new THREE.Vector3();
-  const ahead = new THREE.Vector3();
-  const behind = new THREE.Vector3();
-  const above = new THREE.Vector3();
-  const below = new THREE.Vector3();
-  for (let i = 0; i <= rows; i += 1) {
-    const share = i / rows;
-    const near = THREE.MathUtils.clamp(share, 0.003, 0.996);
-    const here = seahorseSlice(share);
-    const beside = seahorseSlice(near);
-    const next = seahorseSlice(near + 0.0025);
-    const last = seahorseSlice(near - 0.0025);
-    for (let j = 0; j <= around; j += 1) {
-      const angle = (j / around) * Math.PI * 2;
-      seahorseSurface(here, angle, point);
-      points.push(point.x, point.y, point.z);
-      seahorseSurface(next, angle, ahead).sub(seahorseSurface(last, angle, behind));
-      seahorseSurface(beside, angle + 0.05, above).sub(
-        seahorseSurface(beside, angle - 0.05, below),
-      );
-      ahead.cross(above).normalize();
-      normals.push(ahead.x, ahead.y, ahead.z);
-      uvs.push(1 - share, j / around);
-      skin.push(1 - share, Math.min(j, around - j) / (around / 2));
-      if (i === rows || j === around) continue;
-      const a = i * (around + 1) + j;
-      const b = a + around + 1;
-      indices.push(a, b, a + 1, b, b + 1, a + 1);
-    }
-  }
-  const body = new THREE.BufferGeometry();
-  body.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
-  body.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
-  body.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-  body.setAttribute('aSkin', new THREE.Float32BufferAttribute(skin, 2));
-  body.setIndex(indices);
-  return mergeParts([body, ...buildCrown()]);
-}
+const buildSeahorse = () => mergeParts([buildRings(), ...buildCrown()]);
 
 /** The little crown on the head. Every seahorse has one of its own shape. */
 function buildCrown() {

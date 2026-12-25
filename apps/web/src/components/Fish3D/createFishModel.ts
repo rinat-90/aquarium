@@ -9,7 +9,10 @@ import { createGoldfish3DModel } from './createGoldfish3DModel';
 import { createGuppy3DModel } from './createGuppy3DModel';
 import { createJellyfish3DModel } from './createJellyfish3DModel';
 import { createNeonTetras3DModel } from './createNeonTetras3DModel';
+import { createLionfish3DModel } from './createLionfish3DModel';
 import { createOctopus3DModel } from './createOctopus3DModel';
+import { createPufferfish3DModel } from './createPufferfish3DModel';
+import { createSeaDragon3DModel } from './createSeaDragon3DModel';
 import { createSeahorse3DModel } from './createSeahorse3DModel';
 import { createShark3DModel } from './createShark3DModel';
 import { createStingray3DModel } from './createStingray3DModel';
@@ -32,6 +35,9 @@ const REALISTIC_FISH: Record<Exclude<FishSpeciesId, 'finny'>, () => Fish3DModel>
   turtle: createTurtle3DModel,
   jellyfish: createJellyfish3DModel,
   seahorse: createSeahorse3DModel,
+  'sea-dragon': createSeaDragon3DModel,
+  lionfish: createLionfish3DModel,
+  pufferfish: createPufferfish3DModel,
 };
 
 export type CreatedFishModel = {

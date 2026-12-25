@@ -217,6 +217,26 @@ export const AQUARIUM_THEMES: readonly AquariumTheme[] = [
     alwaysAvailable: true,
     appearance: { background: 'cave', substrate: 'sand', lighting: 'sunny', bubbles: 'some' },
   },
+  {
+    id: 'sunken-castle',
+    name: 'Sunken Castle',
+    description: 'A castle where a sea dragon lives',
+    emoji: '🏰',
+    gradient: 'linear-gradient(145deg,#9fc7b4,#2f8579 50%,#0b3a40)',
+    preview: '/themes/sunken-castle.webp',
+    alwaysAvailable: true,
+    appearance: {
+      background: 'kelp-forest',
+      substrate: 'sand',
+      lighting: 'sunny',
+      bubbles: 'some',
+    },
+    // The water hums in the empty halls, and in the evening their windows light up.
+    ambience: {
+      sound: { humHz: 250, hum: 0.8, bubbles: 6, bubbleHz: 820 },
+      evening: { glow: 3.6 },
+    },
+  },
 ];
 
 // Preserve hand-placed decorations when applying a theme. Theme selection

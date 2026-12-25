@@ -17,6 +17,9 @@ export const speciesSchema = z.enum([
   'turtle',
   'jellyfish',
   'seahorse',
+  'sea-dragon',
+  'lionfish',
+  'pufferfish',
   'finny',
   'drawn',
 ]);

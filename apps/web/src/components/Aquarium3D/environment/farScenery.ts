@@ -139,6 +139,16 @@ export const THEME_FAR_SCENERY: Record<string, FarPlacement[]> = {
     ['step-temple', 0.62, 'far', 5, 0.3, '#a8a08c'],
     ['ruin-arch', -0.68, 'far', 3.7, 0.3, '#b5ab90'],
   ],
+  'sunken-castle': [
+    ['castle-tower', -0.42, 'near', 1.9, 0.4, '#8f8a80'],
+    ['rocks', -0.56, 'near', 2.3, 0.3, '#7b7a70'],
+    ['kelp', -0.68, 'near', 2.4, 0.2, '#6d8c3a'],
+    ['kelp', 0.6, 'near', 2.2, 0.7, '#7a8234'],
+    ['rocks', 0.5, 'near', 2.2, 1.5, '#7b7a70'],
+    ['castle', -0.13, 'far', 3, 2.95, '#8d897f'],
+    ['rocks', 0.74, 'far', 5, 0.3, '#7b7a70'],
+    ['rocks', -0.8, 'far', 5, 2, '#7b7a70'],
+  ],
   'glowing-reef': [
     ['starlight-fingers', -0.55, 'near', 2.3, 0.1, '#4c7dff'],
     ['starlight-coral', -0.32, 'near', 1.8, 0.4, '#27c9e0'],

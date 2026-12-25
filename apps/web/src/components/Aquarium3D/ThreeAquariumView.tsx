@@ -1289,6 +1289,7 @@ export function ThreeAquariumView({
           // makes its orientation incorrect, often hiding Finny's tail.
           rendered.kind === '3d' ? velocity.x : aquarium.getNibbleProgress(fish.id),
           isSettled,
+          aquarium.isPuffed(fish.id),
         );
       }
 

@@ -12,6 +12,8 @@ export type SwimPose = {
   /** Where a school swims, 0 to the right and PI to the left, and how far its noses point up. */
   heading?: number;
   pitch?: number;
+  /** How far a pufferfish has blown itself up, from 0 to 1. */
+  puff?: number;
 };
 
 export type Fish3DModel = {

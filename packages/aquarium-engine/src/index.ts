@@ -24,7 +24,10 @@ export type FishSpecies =
   | 'octopus'
   | 'turtle'
   | 'jellyfish'
-  | 'seahorse';
+  | 'seahorse'
+  | 'sea-dragon'
+  | 'lionfish'
+  | 'pufferfish';
 
 /** The engine's own word for a kind; it moves the kinds it does not know alike. */
 export function toEngineSpecies(kind: string): FishSpecies {
@@ -71,6 +74,8 @@ type SpeciesTraits = {
   isBig?: boolean;
   /** Goes its own way when a big animal comes by. */
   keepsCourse?: boolean;
+  /** Blows itself up when it is touched or when a big animal comes close. */
+  puffs?: boolean;
   /** How much of a fish's speed it reaches when touched. */
   dash: number;
 };
@@ -206,6 +211,41 @@ const SPECIES_TRAITS: Record<FishSpecies, SpeciesTraits> = {
     pause: { first: 4, between: 5, length: [3, 3] },
     dash: 0.5,
   },
+  // Drifts like a piece of weed.
+  'sea-dragon': {
+    cruiseSpeed: [0.38, 0.12],
+    turnResponsiveness: [0.36, 0.12],
+    verticalRange: [0.6, 0.35],
+    depthRange: [0.45, 0.3],
+    foodExcitement: [0.8, 0.2],
+    pause: { first: 7, between: 8, length: [3, 3] },
+    low: 0.12,
+    keepsCourse: true,
+    dash: 0.5,
+  },
+  // Hangs in the water with its fans open. It has no need to make way for anybody.
+  lionfish: {
+    cruiseSpeed: [0.46, 0.14],
+    turnResponsiveness: [0.45, 0.15],
+    verticalRange: [0.65, 0.35],
+    depthRange: [0.5, 0.3],
+    foodExcitement: [1.05, 0.25],
+    pause: { first: 6, between: 7, length: [2.5, 3] },
+    low: 0.1,
+    keepsCourse: true,
+    dash: 0.7,
+  },
+  // Potters about and looks at everything.
+  pufferfish: {
+    cruiseSpeed: [0.62, 0.18],
+    turnResponsiveness: [0.75, 0.25],
+    verticalRange: [0.75, 0.4],
+    depthRange: [0.7, 0.35],
+    foodExcitement: [1.35, 0.3],
+    pause: { first: 5, between: 6, length: [1.5, 2.5] },
+    puffs: true,
+    dash: 0.55,
+  },
 };
 
 /** What a character changes in the traits of its kind. */
@@ -267,6 +307,9 @@ const TOO_CALM_TO_PLAY = 0.5;
 /** An octopus slips away when a shark comes this close, but not every time. */
 const SHARK_NEAR = 3.2;
 const HIDE_AGAIN_SECONDS = 40;
+/** How long a pufferfish stays round, and how long before a shark can frighten it again. */
+const PUFFED_SECONDS = 6;
+const PUFF_AGAIN_SECONDS = 30;
 /** A stay ends when a leg takes longer than this, for example in a crowd. */
 const LONGEST_LEG_SECONDS = 16;
 /** How fast an animal comes up from the floor. */
@@ -357,6 +400,9 @@ export class Aquarium {
   private nextStayAt = new Map<string, number>();
 
   private lastStays = new Map<string, { place: Vector3; at: number }>();
+
+  /** When each frightened pufferfish lets the water out again. */
+  private puffedUntil = new Map<string, number>();
 
   private options: AquariumOptions;
 
@@ -497,6 +543,7 @@ export class Aquarium {
     this.stays.delete(id);
     this.nextStayAt.delete(id);
     this.lastStays.delete(id);
+    this.puffedUntil.delete(id);
   }
 
   /** A fish that has grown keeps swimming where it is. */
@@ -520,6 +567,7 @@ export class Aquarium {
 
     this.comingBack.delete(id);
     this.stays.delete(id);
+    if (this.getTraits(id).puffs) this.puffedUntil.set(id, this.elapsedTime + PUFFED_SECONDS);
 
     const character = this.getCharacter(id);
     if (character === 'shy' || character === 'playful') {
@@ -542,6 +590,24 @@ export class Aquarium {
     fish.behavior = 'greeting';
     fish.target = this.createGreetingTarget(fish);
     this.reactingUntil.set(fish.id, this.elapsedTime + LONGEST_GREETING_SECONDS);
+  }
+
+  /** Whether it has blown itself up. */
+  isPuffed(id: string): boolean {
+    return this.elapsedTime < (this.puffedUntil.get(id) ?? 0);
+  }
+
+  /** A pufferfish makes itself round when a shark comes close, but not every time. */
+  private watchForBigOnes(fish: Fish) {
+    if (!this.getTraits(fish.id).puffs) return;
+    const last = this.puffedUntil.get(fish.id) ?? -Infinity;
+    if (this.elapsedTime < last + PUFF_AGAIN_SECONDS) return;
+    for (const other of this.fish.values()) {
+      if (!this.getTraits(other.id).isBig) continue;
+      if (this.distance(fish.position, other.position) > SHARK_NEAR * other.size) continue;
+      this.puffedUntil.set(fish.id, this.elapsedTime + PUFFED_SECONDS);
+      return;
+    }
   }
 
   /** Now and then an octopus hides and a stingray lies down. */
@@ -1052,6 +1118,7 @@ export class Aquarium {
 
     this.haveIdeas(fish);
     this.thinkOfStaying(fish);
+    this.watchForBigOnes(fish);
 
     if (fish.behavior === 'chasing') this.chase(fish);
 
@@ -1175,6 +1242,9 @@ export class Aquarium {
       // Settle softly where it stays, and pass by the points on the way.
       if (seconds > 0) targetSpeed *= Math.min(1, distanceToTarget / 0.7);
     }
+
+    // A ball is a poor swimmer.
+    if (this.isPuffed(fish.id)) targetSpeed *= 0.4;
 
     const desiredVelocity: Vector3 = {
       x: desiredDirection.x * targetSpeed,
