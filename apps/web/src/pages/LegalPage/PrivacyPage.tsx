@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import { ContactLink, LegalPage } from './LegalPage';
+import { ContactLink, LegalPage, PacksNotOnSale } from './LegalPage';
 
 // A draft until a lawyer has read it. Every statement describes what the code does,
 // so change this page together with what is stored, sent or shown to others.
@@ -72,14 +72,33 @@ export function PrivacyPage() {
         Videos are made on your own device and are not sent to us.
       </p>
 
+      <h2>Buying a pack</h2>
+      <PacksNotOnSale />
+      <p>
+        A pack is paid for on a page of Stripe, a payment company. Your card number goes to Stripe
+        and never reaches us. We tell Stripe which pack you chose, its price and the number of your
+        Drawarium account, but not your name, your email address or anything about your fish.
+      </p>
+      <p>
+        Stripe asks for what it needs to take the payment, work out the tax and send the receipt,
+        such as your name, email address, billing address and card. It handles these under{' '}
+        <a href="https://stripe.com/privacy">its own privacy policy</a>. In our account at Stripe we
+        can see the payment with those details, but only the last digits of the card.
+      </p>
+      <p>
+        In Drawarium we keep which pack you bought, when, what you paid, the number of the payment
+        and whether it was refunded.
+      </p>
+
       <h2>What we can see</h2>
       <p>
         The person who runs Drawarium can see a list of the accounts: the name and email address,
         how you sign in, when the account was created and last used, and how many aquariums and fish
-        it has. They can also see the fish that you share with a link. They open your other fish and
-        drawings only when there is a reason, such as when you ask for help or someone reports a
-        problem. If something breaks our <Link to="/terms">Terms</Link>, they can remove a fish,
-        stop a shared link, or block or delete the account.
+        it has. If you buy a pack, they can see that payment and refund it. They can also see the
+        fish that you share with a link. They open your other fish and drawings only when there is a
+        reason, such as when you ask for help or someone reports a problem. If something breaks our{' '}
+        <Link to="/terms">Terms</Link>, they can remove a fish, stop a shared link, or block or
+        delete the account.
       </p>
 
       <h2>Feedback</h2>
@@ -130,10 +149,14 @@ export function PrivacyPage() {
           <strong>Resend</strong> delivers our emails, such as the one that confirms your address.
           It receives your name and email address, and what you write on the feedback page.
         </li>
+        <li>
+          <strong>Stripe</strong> takes the payment when you buy a pack, as described above.
+        </li>
       </ul>
       <p>
-        Both are US companies. If you choose to sign in with Google, Google learns that you use
-        Drawarium. We share data with no one else, unless the law requires us to.
+        All three are US companies, and Stripe also has companies in other countries. If you choose
+        to sign in with Google, Google learns that you use Drawarium. We share data with no one
+        else, unless the law requires us to.
       </p>
 
       <h2>Deleting your data</h2>
@@ -144,8 +167,9 @@ export function PrivacyPage() {
       <p>
         To delete your whole account, open your profile and choose “Delete account”. Your aquariums,
         fish, drawings, shared links, sign-ins and TVs are deleted at once and cannot be brought
-        back. Backups keep deleted data for up to four more weeks. For a copy of your data, write to{' '}
-        <ContactLink /> from the address you signed up with.
+        back. Your packs and our record of what you paid are deleted too, but Stripe keeps its own
+        record of a payment. Backups keep deleted data for up to four more weeks. For a copy of your
+        data, write to <ContactLink /> from the address you signed up with.
       </p>
 
       <h2>Changes and questions</h2>

@@ -8,6 +8,16 @@ export function ContactLink() {
   return <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>;
 }
 
+/** Remove this from the Terms and Privacy pages on the day families can buy packs. */
+export function PacksNotOnSale() {
+  return (
+    <p>
+      <strong>Packs are not on sale yet.</strong> Everything in Drawarium is free today, and nothing
+      here asks you to pay. This part describes how buying a pack will work.
+    </p>
+  );
+}
+
 type Props = { title: string; updated?: string; children: ReactNode };
 
 /** A plain page to read, open to everyone. */
