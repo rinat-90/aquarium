@@ -1,0 +1,61 @@
+/* No `inset`: TV browsers can be several years old. */
+.tv-cover {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  /* Below the buttons over the water. */
+  z-index: 90;
+  overflow: hidden;
+  background: linear-gradient(#8fcfcd, #4f9d9f 45%, #2b6a70 80%, #235a60);
+  pointer-events: none;
+  transition: opacity 1.2s ease-in-out;
+}
+.tv-cover--leaving {
+  opacity: 0;
+}
+.tv-cover__bubble {
+  position: absolute;
+  bottom: -40px;
+  border: 2px solid rgba(255, 255, 255, 0.45);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  animation: tv-cover-rise linear infinite;
+  will-change: transform;
+}
+@keyframes tv-cover-rise {
+  from {
+    transform: translate(0, 0);
+  }
+  25% {
+    transform: translate(10px, -28vh);
+  }
+  50% {
+    transform: translate(-6px, -56vh);
+  }
+  75% {
+    transform: translate(8px, -84vh);
+  }
+  to {
+    transform: translate(0, -112vh);
+  }
+}
+.tv-cover__text {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  left: 0;
+  margin: 0;
+  transform: translateY(-50%);
+  color: #fff;
+  font-size: clamp(24px, 2.6vw, 48px);
+  font-weight: 600;
+  text-align: center;
+  text-shadow: 0 1px 12px rgba(8, 48, 54, 0.55);
+}
+@media (prefers-reduced-motion: reduce) {
+  .tv-cover__bubble {
+    display: none;
+  }
+}

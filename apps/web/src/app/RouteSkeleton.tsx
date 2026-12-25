@@ -18,6 +18,7 @@ import {
   TvManagerSkeleton,
   TvPairSkeleton,
 } from '../components/skeletons/PageSkeletons';
+import { TvCover } from '../components/skeletons/TvCover';
 import { AppLayout } from '../layout/AppLayout';
 import { wasSignedIn } from '../lib/signed-in-hint';
 
@@ -52,7 +53,8 @@ function fullScreenSkeleton(path: string): ReactNode {
   if (path.startsWith('/tv/pair/')) return <TvPairSkeleton />;
   if (path.startsWith('/join/')) return <SceneSkeleton over="guest" />;
   if (path.startsWith('/f/')) return <SceneSkeleton />;
-  if (path === '/native-preview' || path === '/tv' || path.startsWith('/tv/')) {
+  if (path === '/tv') return <TvCover />;
+  if (path === '/native-preview' || path.startsWith('/tv/')) {
     return <SceneSkeleton />;
   }
   if (path.startsWith('/aquariums/')) return <AquariumSkeleton />;

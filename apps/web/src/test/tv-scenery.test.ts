@@ -31,6 +31,15 @@ describe('scenery on a TV', () => {
     expect(layer.getMadeLater()).toBe(3);
   });
 
+  it('can be made without drawing a frame', () => {
+    const layer = createReefLayer(new THREE.Scene(), 'test', 0.6);
+    layer.setInstances(instances);
+    while (layer.isBuilding()) layer.makeNext();
+    expect([...layer.items.keys()]).toEqual(['a', 'b', 'c']);
+    layer.makeNext();
+    expect(layer.getMadeLater()).toBe(3);
+  });
+
   it('does not make what was taken away while it waited', () => {
     const layer = createReefLayer(new THREE.Scene(), 'test', 0.6);
     layer.setInstances(instances);

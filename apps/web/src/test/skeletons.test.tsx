@@ -41,7 +41,7 @@ describe('skeletons', () => {
   ])('stands in for %s and says what is loading', (path, label) => {
     const container = open(path);
     expect(screen.getAllByRole('status')[0]).toHaveTextContent(label);
-    expect(container.querySelector('.ui-skeleton')).not.toBeNull();
+    expect(container.querySelector('.ui-skeleton, .tv-cover')).not.toBeNull();
   });
 
   it('shows nothing to a visitor whose landing page is on its way', () => {

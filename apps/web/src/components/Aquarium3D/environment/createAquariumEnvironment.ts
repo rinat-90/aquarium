@@ -69,6 +69,8 @@ export type AquariumEnvironmentController = {
   getLayoutVersion(): number;
   /** On a TV the scenery comes in one by one. */
   isBuilding(): boolean;
+  /** Makes the next piece of scenery without waiting for a frame. */
+  makeNext(): void;
   /** Where animals of this size can hide or lie down, as things stand now. */
   getRestingPlaces(size: number): RestingPlaces;
 
@@ -79,7 +81,7 @@ export type AquariumEnvironmentController = {
 
 const MAX_DECORATIONS = 30;
 /** From a sofa nobody sees the smallest triangles, and a TV takes seconds to make them. */
-const TV_SCENERY_DETAIL = 0.6;
+const TV_SCENERY_DETAIL = 0.45;
 
 const EVENING_FALLS_SECONDS = 5;
 /** What is left of the moving net of sunlight in the evening. */
@@ -371,6 +373,7 @@ export function createAquariumEnvironment(options: {
     getLayoutVersion: () =>
       layoutVersion + decorations.getMadeLater() + themeScenery.getMadeLater(),
     isBuilding: () => decorations.isBuilding() || themeScenery.isBuilding(),
+    makeNext: () => (themeScenery.isBuilding() ? themeScenery : decorations).makeNext(),
     getRestingPlaces(size) {
       const items = [...themeScenery.items.values(), ...decorations.items.values()];
       // A crab does not stay in its place.

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { underwaterUniforms } from '../Aquarium3D/environment/underwaterLight';
 import type { Fish3DModel } from './fish3DModel';
 import { createBodyPaint } from './realistic/bodyPaint';
+import { shapeSteps } from './realistic/fishDetail';
 import { mergeParts } from './realistic/fishGeometry';
 import { addPart, type Motion, type SwimUniforms } from './realistic/fishMaterials';
 import { noise } from './realistic/fishTextures';
@@ -51,8 +52,8 @@ vec3 bendNormal(vec3 n, vec3 p) {
 };
 
 function buildBell() {
-  const around = 96;
-  const rings = 26;
+  const around = shapeSteps(96, LOBES * 4);
+  const rings = shapeSteps(26, 14);
   const points: number[] = [];
   const uvs: number[] = [];
   const jelly: number[] = [];
