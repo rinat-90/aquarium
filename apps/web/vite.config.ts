@@ -83,9 +83,9 @@ export default defineConfig({
   plugins: [react(), finishedBuild()],
 
   build: {
-    // A TV keeps the browser it was sold with. This is the one in LG TVs from
-    // 2021, and it also rewrites the CSS. Newer functions are in src/old-browsers.ts.
-    target: 'chrome79',
+    // A TV keeps the browser it was sold with. This is the one in Samsung TVs
+    // from 2021, and it also rewrites the CSS. Newer functions are in src/old-browsers.ts.
+    target: 'chrome76',
   },
 
   server: {
