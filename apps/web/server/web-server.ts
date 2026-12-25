@@ -16,7 +16,7 @@ export type WebServerOptions = {
   moved?: MovedSite;
 };
 
-export type MovedSite = {
+type MovedSite = {
   /** Host name only, such as old.example.com. */
   fromHost: string;
   /** Without a slash at the end, such as https://example.com. */
@@ -31,7 +31,7 @@ export function isApiRequest(url: string, accept = ''): boolean {
 }
 
 /** Whether this asks for something that only the admin site passes on. */
-export function isAdminRequest(url: string): boolean {
+function isAdminRequest(url: string): boolean {
   let path = url.split('?')[0];
   try {
     path = decodeURIComponent(path);
@@ -52,7 +52,7 @@ const ADMIN_HEADERS = {
 };
 
 /** Where a page opened at the old address is now, or null to answer as usual. */
-export function newAddressOf(req: IncomingMessage, moved: MovedSite): string | null {
+function newAddressOf(req: IncomingMessage, moved: MovedSite): string | null {
   const url = req.url ?? '/';
   if (req.headers.host?.toLowerCase() !== moved.fromHost) return null;
   if ((req.method !== 'GET' && req.method !== 'HEAD') || !url.startsWith('/')) return null;
@@ -69,7 +69,7 @@ export function newAddressOf(req: IncomingMessage, moved: MovedSite): string | n
 }
 
 /** How long browsers may reuse a file from the build without asking again. */
-export function cacheControlFor(path: string): string {
+function cacheControlFor(path: string): string {
   // Built files carry a content hash in their name, so they never change.
   if (path.startsWith('/assets/')) return 'public, max-age=31536000, immutable';
   // Other pictures keep their name when they change.

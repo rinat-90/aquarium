@@ -5,11 +5,10 @@ import { validatorCompiler, serializerCompiler } from 'fastify-type-provider-zod
 
 const mocks = vi.hoisted(() => ({
   findMany: vi.fn(),
-  findUnique: vi.fn(),
 }));
 
 vi.mock('@aquarium/database', () => ({
-  prisma: { contentItem: { findMany: mocks.findMany, findUnique: mocks.findUnique } },
+  prisma: { contentItem: { findMany: mocks.findMany } },
 }));
 
 // Test the route's validation and publication logic independently of the engine's
@@ -61,7 +60,6 @@ async function request(url: string) {
 beforeEach(() => {
   vi.resetAllMocks();
   mocks.findMany.mockResolvedValue([]);
-  mocks.findUnique.mockResolvedValue(null);
 });
 
 describe('GET /content', () => {
@@ -155,67 +153,5 @@ describe('GET /content', () => {
     const response = await request('/content');
     expect(response.json().items).toHaveLength(1);
     expect(response.json().items[0].id).toBe('valid');
-  });
-});
-
-describe('GET /content/:type/:slug', () => {
-  it('looks up content by compound type and slug', async () => {
-    mocks.findUnique.mockResolvedValue(contentItem());
-    const response = await request('/content/THEME/coral-reef');
-    expect(response.statusCode).toBe(200);
-    expect(response.json()).toMatchObject({ id: 'content-1', version: 2 });
-    expect(mocks.findUnique).toHaveBeenCalledWith({
-      where: { type_slug: { type: 'THEME', slug: 'coral-reef' } },
-      include: { versions: true },
-    });
-  });
-
-  it('returns 404 for missing content', async () => {
-    const response = await request('/content/THEME/unknown');
-    expect(response.statusCode).toBe(404);
-    expect(response.json()).toEqual({ error: 'Content not found' });
-  });
-
-  it.each(['DRAFT', 'ARCHIVED'])('returns 404 for %s content', async (status) => {
-    mocks.findUnique.mockResolvedValue(contentItem({ status }));
-    expect((await request('/content/THEME/coral-reef')).statusCode).toBe(404);
-  });
-
-  it('returns 404 if no published version exists', async () => {
-    mocks.findUnique.mockResolvedValue(contentItem({ publishedVersionId: null }));
-    expect((await request('/content/THEME/coral-reef')).statusCode).toBe(404);
-  });
-
-  it('returns 404 if the published definition is invalid', async () => {
-    mocks.findUnique.mockResolvedValue(
-      contentItem({
-        versions: [
-          {
-            id: 'version-2',
-            version: 2,
-            schemaVersion: 1,
-            definition: { type: 'THEME', data: {} },
-          },
-        ],
-      }),
-    );
-    expect((await request('/content/THEME/coral-reef')).statusCode).toBe(404);
-  });
-
-  it('returns 404 if the published definition has a different type', async () => {
-    mocks.findUnique.mockResolvedValue(
-      contentItem({
-        versions: [
-          { id: 'version-2', version: 2, schemaVersion: 1, definition: definition('DECORATION') },
-        ],
-      }),
-    );
-    expect((await request('/content/THEME/coral-reef')).statusCode).toBe(404);
-  });
-
-  it('rejects an invalid content type before querying the database', async () => {
-    const response = await request('/content/INVALID/coral-reef');
-    expect(response.statusCode).toBe(400);
-    expect(mocks.findUnique).not.toHaveBeenCalled();
   });
 });

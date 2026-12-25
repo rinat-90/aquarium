@@ -144,13 +144,6 @@ describe('API ownership with real PostgreSQL', () => {
     );
   });
 
-  it('cannot delete another user’s aquarium or its fish', async () => {
-    const response = await app.inject({ method: 'DELETE', url: `/aquariums/${bobTank.id}` });
-    expect(response.statusCode).toBe(404);
-    expect(await prisma.aquarium.count({ where: { id: bobTank.id } })).toBe(1);
-    expect(await prisma.fish.count({ where: { id: bobFish.id } })).toBe(1);
-  });
-
   it('cannot permanently delete another user’s aquarium or its fish', async () => {
     const response = await app.inject({
       method: 'DELETE',

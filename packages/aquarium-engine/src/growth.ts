@@ -2,7 +2,7 @@
  * Fish grow on the days somebody feeds them. A fish that is not fed waits as it
  * is: it is never hungry, never shrinks and never dies.
  */
-export const GROWTH_STAGES = [
+const GROWTH_STAGES = [
   { id: 'baby', name: 'Baby', meals: 0 },
   { id: 'young', name: 'Young', meals: 3 },
   { id: 'grown', name: 'Grown up', meals: 8 },
@@ -15,7 +15,7 @@ const GROWN_MEALS = 8;
 const BABY_SCALE = 0.68;
 
 /** Feeding again sooner is still fun, but does not make a fish grow. */
-export const HOURS_BETWEEN_MEALS = 16;
+const HOURS_BETWEEN_MEALS = 16;
 const MEAL_GAP_MS = HOURS_BETWEEN_MEALS * 60 * 60 * 1000;
 
 /** What a fish has eaten so far. Fish that only appear in a show have none of this. */

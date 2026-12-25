@@ -15,7 +15,6 @@ const mocks = vi.hoisted(() => ({
   aquariumDeleteMany: vi.fn(),
   aquariumUpdate: vi.fn(),
   fishDeleteMany: vi.fn(),
-  fishFindMany: vi.fn(),
   aquariumCount: vi.fn(),
   tvCount: vi.fn(),
   unlink: vi.fn(),
@@ -77,7 +76,6 @@ beforeEach(() => {
       fish: {
         updateMany: mocks.fishUpdateMany,
         deleteMany: mocks.fishDeleteMany,
-        findMany: mocks.fishFindMany,
       },
       tvDisplaySession: { count: mocks.tvCount },
     }),
@@ -85,7 +83,6 @@ beforeEach(() => {
   mocks.raw.mockResolvedValue([{ id: user.id }]);
   mocks.fishDeleteMany.mockResolvedValue({ count: 2 });
   mocks.fishUpdateMany.mockResolvedValue({ count: 2 });
-  mocks.fishFindMany.mockResolvedValue([]);
   mocks.tvCount.mockResolvedValue(0);
   mocks.aquariumCount.mockResolvedValue(1);
   mocks.unlink.mockResolvedValue(undefined);
@@ -219,81 +216,6 @@ describe('aquarium HTTP routes', () => {
       await app.close();
     }
   });
-
-  it('prevents deleting the last aquarium', async () => {
-    mocks.findMany.mockResolvedValue([aquarium]);
-    const app = makeApp();
-    try {
-      const response = await app.inject({ method: 'DELETE', url: '/aquariums/tank-1' });
-      expect(response.statusCode).toBe(409);
-      expect(response.json()).toEqual({ error: 'You cannot delete your last aquarium.' });
-      expect(mocks.aquariumDeleteMany).not.toHaveBeenCalled();
-    } finally {
-      await app.close();
-    }
-  });
-
-  it('requires a destination when deleting an aquarium containing fish', async () => {
-    mocks.findMany.mockResolvedValue([aquarium, second]);
-    mocks.fishFindMany.mockResolvedValue([{ size: 1 }, { size: 1 }]);
-    const app = makeApp();
-    try {
-      const response = await app.inject({ method: 'DELETE', url: '/aquariums/tank-1' });
-      expect(response.statusCode).toBe(400);
-      expect(response.json()).toEqual({ error: 'Choose an aquarium to move your fish to.' });
-      expect(mocks.fishUpdateMany).not.toHaveBeenCalled();
-      expect(mocks.aquariumDeleteMany).not.toHaveBeenCalled();
-    } finally {
-      await app.close();
-    }
-  });
-
-  it('transfers fish and assigns a new default before deleting an aquarium', async () => {
-    mocks.findMany.mockResolvedValue([aquarium, second]);
-    mocks.fishFindMany.mockResolvedValue([{ size: 1 }, { size: 1 }]);
-    const app = makeApp();
-    try {
-      const response = await app.inject({
-        method: 'DELETE',
-        url: '/aquariums/tank-1',
-        payload: { destinationAquariumId: second.id },
-      });
-      expect(response.statusCode).toBe(204);
-      expect(mocks.fishUpdateMany).toHaveBeenCalledWith({
-        where: { ownerId: user.id, aquariumId: aquarium.id },
-        data: { aquariumId: second.id },
-      });
-      expect(mocks.aquariumDeleteMany).toHaveBeenCalledWith({
-        where: { id: aquarium.id, ownerId: user.id },
-      });
-      expect(mocks.updateMany).toHaveBeenCalledWith({
-        where: { id: second.id, ownerId: user.id },
-        data: { isDefault: true },
-      });
-      expect(mocks.notify).toHaveBeenCalledWith(second.id);
-      expect(mocks.notify).toHaveBeenCalledWith(aquarium.id);
-    } finally {
-      await app.close();
-    }
-  });
-
-  it('rejects a destination aquarium outside the owner’s aquarium list', async () => {
-    mocks.findMany.mockResolvedValue([aquarium, second]);
-    mocks.fishFindMany.mockResolvedValue([{ size: 1 }]);
-    const app = makeApp();
-    try {
-      const response = await app.inject({
-        method: 'DELETE',
-        url: '/aquariums/tank-1',
-        payload: { destinationAquariumId: 'other-user-tank' },
-      });
-      expect(response.statusCode).toBe(400);
-      expect(response.json()).toEqual({ error: 'Invalid destination aquarium.' });
-      expect(mocks.fishUpdateMany).not.toHaveBeenCalled();
-    } finally {
-      await app.close();
-    }
-  });
 });
 
 describe('additional aquarium authorization and deletion paths', () => {
@@ -314,7 +236,6 @@ describe('additional aquarium authorization and deletion paths', () => {
     ['GET', '/aquariums/tank-1'],
     ['POST', '/aquariums'],
     ['PATCH', '/aquariums/tank-1'],
-    ['DELETE', '/aquariums/tank-1'],
     ['PATCH', '/aquariums/tank-1/default'],
     ['DELETE', '/aquariums/tank-1/fish'],
   ] as const)('requires authentication for %s %s', async (method, url) => {
@@ -326,44 +247,6 @@ describe('additional aquarium authorization and deletion paths', () => {
     const response = await request(method, url, payload);
     expect(response.statusCode).toBe(401);
     expect(mocks.transaction).not.toHaveBeenCalled();
-  });
-
-  it('rejects malformed aquarium deletion requests before opening a transaction', async () => {
-    const response = await request('DELETE', '/aquariums/tank-1', { destinationAquariumId: '' });
-    expect(response.statusCode).toBe(400);
-    expect(response.json().error).toBe('Invalid deletion request');
-    expect(mocks.transaction).not.toHaveBeenCalled();
-  });
-
-  it('returns 404 when deleting an aquarium that is not owned', async () => {
-    mocks.findMany.mockResolvedValue([second]);
-    const response = await request('DELETE', '/aquariums/tank-1');
-    expect(response.statusCode).toBe(404);
-    expect(mocks.aquariumDeleteMany).not.toHaveBeenCalled();
-    expect(mocks.notify).not.toHaveBeenCalled();
-  });
-
-  it('deletes an empty non-default aquarium without a destination', async () => {
-    mocks.findMany.mockResolvedValue([aquarium, second]);
-    const response = await request('DELETE', '/aquariums/tank-2');
-    expect(response.statusCode).toBe(204);
-    expect(mocks.aquariumDeleteMany).toHaveBeenCalledWith({
-      where: { id: second.id, ownerId: user.id },
-    });
-    expect(mocks.fishUpdateMany).not.toHaveBeenCalled();
-    expect(mocks.updateMany).not.toHaveBeenCalled();
-    expect(mocks.notify).toHaveBeenCalledExactlyOnceWith(second.id);
-  });
-
-  it('chooses the oldest remaining aquarium as default when deleting an empty default', async () => {
-    mocks.findMany.mockResolvedValue([aquarium, second]);
-    const response = await request('DELETE', '/aquariums/tank-1');
-    expect(response.statusCode).toBe(204);
-    expect(mocks.updateMany).toHaveBeenCalledWith({
-      where: { id: second.id, ownerId: user.id },
-      data: { isDefault: true },
-    });
-    expect(mocks.notify).toHaveBeenCalledExactlyOnceWith(aquarium.id);
   });
 });
 
@@ -459,10 +342,10 @@ describe('DELETE aquarium fish', () => {
 });
 
 describe('permanent aquarium deletion', () => {
-  async function request() {
+  async function request(id = 'tank-1') {
     const app = makeApp();
     try {
-      return await app.inject({ method: 'DELETE', url: '/aquariums/tank-1/permanent' });
+      return await app.inject({ method: 'DELETE', url: `/aquariums/${id}/permanent` });
     } finally {
       await app.close();
     }
@@ -492,6 +375,17 @@ describe('permanent aquarium deletion', () => {
     });
     expect(mocks.unlink).not.toHaveBeenCalled();
     expect(mocks.notify).toHaveBeenCalledExactlyOnceWith('tank-1');
+  });
+
+  it('leaves the default alone when another aquarium is deleted', async () => {
+    mocks.findMany.mockResolvedValue([aquarium, second]);
+
+    expect((await request('tank-2')).statusCode).toBe(204);
+
+    expect(mocks.aquariumDeleteMany).toHaveBeenCalledWith({
+      where: { id: second.id, ownerId: user.id },
+    });
+    expect(mocks.updateMany).not.toHaveBeenCalled();
   });
 
   it.each([

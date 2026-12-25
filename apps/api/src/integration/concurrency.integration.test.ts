@@ -91,8 +91,8 @@ describe('concurrent aquarium operations with PostgreSQL', () => {
 
   it('allows only one concurrent deletion of the same empty aquarium', async () => {
     const responses = await Promise.all([
-      app.inject({ method: 'DELETE', url: `/aquariums/${second.id}` }),
-      app.inject({ method: 'DELETE', url: `/aquariums/${second.id}` }),
+      app.inject({ method: 'DELETE', url: `/aquariums/${second.id}/permanent` }),
+      app.inject({ method: 'DELETE', url: `/aquariums/${second.id}/permanent` }),
     ]);
 
     expect(responses.map((response) => response.statusCode).sort()).toEqual([204, 404]);
@@ -100,39 +100,10 @@ describe('concurrent aquarium operations with PostgreSQL', () => {
     expect(await defaults()).toEqual([{ id: first.id }]);
   });
 
-  it('transfers every fish when deleting an aquarium', async () => {
-    const fish = await Promise.all(
-      Array.from({ length: 8 }, (_, index) =>
-        prisma.fish.create({
-          data: {
-            name: `Fish ${index}`,
-            ownerId: owner.id,
-            aquariumId: second.id,
-          },
-        }),
-      ),
-    );
-
-    const response = await app.inject({
-      method: 'DELETE',
-      url: `/aquariums/${second.id}`,
-      payload: { destinationAquariumId: third.id },
-    });
-
-    expect(response.statusCode).toBe(204);
-    expect(await prisma.aquarium.count({ where: { id: second.id } })).toBe(0);
-    const moved = await prisma.fish.findMany({
-      where: { id: { in: fish.map((item) => item.id) } },
-    });
-    expect(moved).toHaveLength(fish.length);
-    expect(moved.every((item) => item.aquariumId === third.id)).toBe(true);
-    expect(await defaults()).toEqual([{ id: first.id }]);
-  });
-
   it('preserves a valid default when switching defaults while deleting the old default', async () => {
     const responses = await Promise.all([
       app.inject({ method: 'PATCH', url: `/aquariums/${second.id}/default` }),
-      app.inject({ method: 'DELETE', url: `/aquariums/${first.id}` }),
+      app.inject({ method: 'DELETE', url: `/aquariums/${first.id}/permanent` }),
     ]);
 
     expect(responses.map((response) => response.statusCode)).toEqual([200, 204]);

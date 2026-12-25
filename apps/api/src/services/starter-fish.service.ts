@@ -2,7 +2,7 @@ import { prisma } from '@aquarium/database';
 import { hasRoom, lockOwner } from './capacity.service.js';
 
 /** Company for the first fish of a new account. Small, so that fish stays the star. */
-export const STARTER_FISH = [
+const STARTER_FISH = [
   { name: 'Pip', species: 'clownfish', bodyColor: '#ff6a13', finColor: '#ff7d1f', size: 0.8 },
   { name: 'Dot', species: 'blue-tang', bodyColor: '#1f5cff', finColor: '#ffd21f', size: 0.8 },
 ];

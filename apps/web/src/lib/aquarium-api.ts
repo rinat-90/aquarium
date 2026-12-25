@@ -102,21 +102,6 @@ export const aquariumApi = {
       body: JSON.stringify(changes),
     }),
 
-  // Safely delete an aquarium.
-  // If it contains fish, provide a destination aquarium.
-  remove: (id: string, destinationAquariumId?: string) => {
-    return apiFetch<void>(`/aquariums/${encodeURIComponent(id)}`, {
-      method: 'DELETE',
-      ...(destinationAquariumId
-        ? {
-            body: JSON.stringify({
-              destinationAquariumId,
-            }),
-          }
-        : {}),
-    });
-  },
-
   setGuests: (id: string, open: boolean) =>
     apiFetch<{ guestCode: string | null }>(`/aquariums/${encodeURIComponent(id)}/guests`, {
       method: 'PUT',

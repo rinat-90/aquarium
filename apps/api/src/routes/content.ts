@@ -5,7 +5,6 @@ import { prisma } from '@aquarium/database';
 import { contentTypeSchema, contentDefinitionSchema } from '@aquarium/aquarium-engine/content';
 
 const listQuery = z.object({ type: contentTypeSchema.optional() });
-const detailParams = z.object({ type: contentTypeSchema, slug: z.string().min(1) });
 
 function toPublicItem(item: {
   id: string;
@@ -44,25 +43,5 @@ export async function contentRoutes(app: FastifyInstance) {
       orderBy: [{ type: 'asc' }, { name: 'asc' }],
     });
     return { items: items.map(toPublicItem).filter((item) => item !== null) };
-  });
-
-  api.get('/content/:type/:slug', { schema: { params: detailParams } }, async (request, reply) => {
-    const item = await prisma.contentItem.findUnique({
-      where: {
-        type_slug: {
-          type: request.params.type,
-          slug: request.params.slug,
-        },
-      },
-      include: {
-        versions: true,
-      },
-    });
-    if (!item || item.status !== 'PUBLISHED') {
-      return reply.code(404).send({ error: 'Content not found' });
-    }
-    const result = toPublicItem(item);
-    if (!result) return reply.code(404).send({ error: 'Content not found' });
-    return result;
   });
 }

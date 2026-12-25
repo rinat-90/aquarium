@@ -411,9 +411,7 @@ export function RemoteScreen({
     });
     feedSocket.current = socket;
     socket.on('connect', () => {
-      socket
-        .timeout(5000)
-        .emit('aquarium:join', aquarium.id, (err: Error | null, result?: { ok: boolean }) => {});
+      socket.timeout(5000).emit('aquarium:join', aquarium.id, () => {});
     });
     return () => {
       feedSocket.current = null;
@@ -986,7 +984,6 @@ const s = StyleSheet.create({
   myFishImage: { width: '100%', height: '100%' },
   myFishName: { color: '#f1f8ff', fontSize: 18, fontWeight: '800' },
   myFishArrow: { color: '#91bcd6', fontSize: 28 },
-  myFishDetails: { width: '100%', paddingTop: 10, borderTopWidth: 1, borderColor: '#285a77' },
   myFishFooter: { padding: 20, borderTopWidth: 1, borderColor: '#18394e', gap: 15 },
   myFishView: {
     flexDirection: 'row',
@@ -1063,16 +1060,6 @@ const s = StyleSheet.create({
     marginBottom: 4,
     textAlign: 'center',
   },
-  fishPanel: { backgroundColor: C.panel, borderRadius: 15, padding: 12, marginBottom: 16 },
-  fishLine: {
-    flexDirection: 'row',
-    gap: 12,
-    alignItems: 'center',
-    paddingVertical: 8,
-    borderBottomWidth: 1,
-    borderColor: C.border,
-  },
-  fishName: { color: C.white, fontWeight: '700' },
   selectBox: {
     backgroundColor: C.panel,
     borderWidth: 1,
@@ -1114,15 +1101,6 @@ const s = StyleSheet.create({
     marginTop: 12,
   },
   actionText: { color: C.white, fontWeight: '800' },
-  tvHeading: { flexDirection: 'row', gap: 14, alignItems: 'center', marginVertical: 24 },
-  tvPanel: {
-    backgroundColor: C.panel,
-    borderWidth: 1,
-    borderColor: C.border,
-    borderRadius: 20,
-    padding: 22,
-  },
-  instruction: { color: C.white, fontSize: 16, lineHeight: 28, marginTop: 10 },
   profileCard: {
     flexDirection: 'row',
     alignItems: 'center',

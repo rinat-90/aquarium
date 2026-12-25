@@ -155,45 +155,6 @@ export async function sendVerificationEmail(email: string, name: string, verific
   });
 }
 
-export async function sendEmailChangeConfirmation(
-  currentEmail: string,
-  name: string,
-  newEmail: string,
-  confirmationUrl: string,
-) {
-  const safeName = escapeHtml(name);
-  const safeEmail = escapeHtml(newEmail);
-  const safeUrl = escapeHtml(confirmationUrl);
-  await sendEmail({
-    to: currentEmail,
-    subject: 'Confirm your Drawarium email change',
-    text: [
-      `Hi ${name},`,
-      '',
-      `We received a request to change your Drawarium email to ${newEmail}.`,
-      'Approve this change using the link below:',
-      confirmationUrl,
-      '',
-      'After approval, check your new email address for a verification link.',
-      'If you did not request this, do not approve the change.',
-      '',
-      'Drawarium',
-    ].join('\n'),
-    html: `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /></head>
-      <body style="margin:0;padding:40px 16px;background:#eaf5fa;font-family:Arial,Helvetica,sans-serif;color:#123c57">
-        <table role="presentation" width="100%" style="max-width:520px;margin:0 auto;border-spacing:0">
-          <tr><td align="center" style="padding:0 0 24px"><div style="font-size:40px">🐠</div><div style="font-size:26px;font-weight:700;color:#07567b">Drawarium</div></td></tr>
-          <tr><td style="background:#fff;border-radius:20px;padding:36px 32px"><h1 style="font-size:24px;margin:0 0 18px">Confirm your email change</h1>
-            <p style="line-height:1.6">Hi ${safeName},</p><p style="line-height:1.7;color:#476779">Someone requested to change your account email to <strong>${safeEmail}</strong>.</p>
-            <p style="line-height:1.7;color:#476779">Approve this request to continue. You'll then receive a verification link at the new address.</p>
-            <p style="margin:28px 0"><a href="${safeUrl}" style="display:inline-block;background:#0786ba;color:#fff;border-radius:12px;padding:15px 28px;text-decoration:none;font-weight:700">Approve Email Change →</a></p>
-            <p style="font-size:13px;color:#6c8998;line-height:1.6">Didn't request this? Ignore this email and keep your current address.</p>
-          </td></tr><tr><td align="center" style="padding:24px;font-size:12px;color:#7194a5">Made for little artists and big imaginations.</td></tr>
-        </table>
-      </body></html>`,
-  });
-}
-
 /** Somebody signs up again with an address that has an account. The page can't say so to strangers. */
 export async function sendAccountExistsEmail(email: string, name: string, loginUrl: string) {
   const safeName = escapeHtml(name);

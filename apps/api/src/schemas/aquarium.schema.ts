@@ -5,7 +5,7 @@ export const aquariumIdParamsSchema = z.strictObject({
   id: z.string().min(1, 'Aquarium ID is required'),
 });
 
-export const aquariumNameSchema = z
+const aquariumNameSchema = z
   .string()
   .trim()
   .min(1, 'Aquarium name is required')
@@ -15,7 +15,7 @@ export const createAquariumSchema = z.strictObject({
   name: aquariumNameSchema.optional(),
 });
 
-export const aquariumDecorationInstanceSchema = z.strictObject({
+const aquariumDecorationInstanceSchema = z.strictObject({
   id: z.string().min(1).max(100),
   assetId: reefAssetSchema,
   x: z.number().finite().min(0).max(1),

@@ -16,7 +16,7 @@ const SUNK = 0.13;
 const WIDE_ASPECT = 16 / 9;
 const MIN_SQUEEZE = 0.6;
 
-export function getFarPlacements(appearance: AquariumCustomization): FarPlacement[] {
+function getFarPlacements(appearance: AquariumCustomization): FarPlacement[] {
   return THEME_FAR_SCENERY[appearance.themeId ?? ''] ?? FAR_SCENERY[appearance.background];
 }
 

@@ -443,10 +443,6 @@ export function initializeSocket(httpServer: HttpServer, webOrigin: string | str
         void socket.leave(aquariumRoom(aquariumId));
       }
     });
-    socket.on('tv:leave', () => {
-      const aquariumId = socket.data.displayAquariumId as string | null;
-      if (aquariumId) void socket.leave(aquariumRoom(aquariumId));
-    });
   });
   return io;
 }

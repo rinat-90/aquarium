@@ -324,13 +324,7 @@ importers:
       dotenv:
         specifier: ^18.0.6
         version: 18.0.6
-      pg:
-        specifier: ^8.0.0
-        version: 8.23.1
     devDependencies:
-      '@types/pg':
-        specifier: ^8.0.0
-        version: 8.23.1
       prisma:
         specifier: ^7.10.1
         version: 7.10.1(@types/node@24.19.1)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(magicast@0.5.5)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(typescript@5.9.3)
