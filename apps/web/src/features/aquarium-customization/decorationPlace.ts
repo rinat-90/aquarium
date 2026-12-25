@@ -10,8 +10,8 @@ type Placed = DecorationPlace & { assetId: AquariumDecorationAssetId; scale: num
 export const MIDDLE_DEPTH = 0.5;
 
 /** How far from the middle the farthest and the nearest objects stand. */
-export const FARTHEST_Z = 2.4;
-export const NEAREST_Z = 1.8;
+const FARTHEST_Z = 2.4;
+const NEAREST_Z = 1.8;
 
 /** No decoration comes closer to the glass than this, so it does not hide the fish. */
 const FRONT_LIMIT_Z = 3.4;

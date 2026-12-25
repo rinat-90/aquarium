@@ -76,7 +76,7 @@ export function planShot(
 const ease = (t: number) => t * t * (3 - 2 * t);
 
 /** The place of the fish at this moment. `home` is where it swims in the tank. */
-export function introductionPosition(shot: IntroductionShot, time: number, home: Point): Point {
+function introductionPosition(shot: IntroductionShot, time: number, home: Point): Point {
   const { start, bend, front } = shot;
   if (time < ARRIVE) {
     // Falls in fast, then the water slows it down.

@@ -11,7 +11,7 @@ const BELL_TOP = 1.5;
 const LOBES = 16;
 
 /** The bell from its top (0) to its rim (1), as the distance from the middle and the height. */
-export function bellProfile(share: number): [radius: number, y: number] {
+function bellProfile(share: number): [radius: number, y: number] {
   const angle = share * Math.PI * 0.56;
   return [
     BELL_RADIUS * Math.sin(angle) ** 0.92,

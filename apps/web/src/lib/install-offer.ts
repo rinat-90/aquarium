@@ -32,7 +32,7 @@ function isAppleTouchDevice(): boolean {
   return /Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
 }
 
-export function installWay(): InstallWay {
+function installWay(): InstallWay {
   if (isInstalled()) return null;
   if (androidPrompt) return 'one-tap';
   return isAppleTouchDevice() ? 'by-hand' : null;

@@ -6,7 +6,7 @@ import type { LidUniforms, ReefMotion, WalkUniforms } from './reefMaterial';
 /** Seconds of one round. A chest is open when the aquarium opens, as in the still pictures. */
 const LID = { closing: 10, closed: 14, bubbling: 19.5, opening: 21, opened: 22.6, round: 27 };
 /** How far the lid leans back when it is open, in radians. */
-export const LID_OPEN_ANGLE = 1.15;
+const LID_OPEN_ANGLE = 1.15;
 
 /** From 0, closed, to 1, open. */
 export function lidOpenness(seconds: number): number {

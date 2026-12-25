@@ -122,7 +122,7 @@ function buildTail() {
 type Spot = { x: number; z: number; size: number };
 
 /** Bright round spots, scattered but never touching, and smaller towards the rim. */
-export function placeSpots(): Spot[] {
+function placeSpots(): Spot[] {
   const spots: Spot[] = [];
   for (let i = 0; i < 900; i += 1) {
     const x = (noise(i, 31) * 2 - 1) * HALF_LENGTH;

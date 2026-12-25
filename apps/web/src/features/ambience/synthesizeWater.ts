@@ -8,7 +8,7 @@ import type { WaterSound } from './themeAmbience';
 
 /** Enough for water, and half the work of the usual 48000. */
 export const SAMPLE_RATE = 24_000;
-export const LOOP_SECONDS = 20;
+const LOOP_SECONDS = 20;
 const SEAM_SECONDS = 1;
 /** Samples to calculate before the page may draw again. */
 const PAUSE_AFTER = 60_000;

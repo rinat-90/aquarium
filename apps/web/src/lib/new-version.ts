@@ -3,7 +3,7 @@ const RELOADED_AT = 'drawarium-reloaded-at';
 const RETRY_AFTER_MS = 60_000;
 
 /** The code of a page could not be loaded. Every browser words it differently. */
-export function isMissingPageCode(error: unknown): boolean {
+function isMissingPageCode(error: unknown): boolean {
   return (
     error instanceof Error &&
     /dynamically imported module|Importing a module script failed|Unable to preload CSS/i.test(

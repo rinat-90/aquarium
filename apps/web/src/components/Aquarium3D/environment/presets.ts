@@ -108,5 +108,3 @@ export const BUBBLE_PRESETS: Record<AquariumBubbles, number> = {
   some: 35,
   lots: 65,
 };
-
-export const DEEP_OCEAN = ENVIRONMENT_PRESETS.ocean;

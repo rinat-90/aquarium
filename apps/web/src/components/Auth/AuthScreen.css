@@ -166,9 +166,3 @@
     margin-bottom: 22px;
   }
 }
-
-.auth-hint {
-  margin: -10px 0 0;
-  color: var(--muted);
-  font-size: 14px;
-}

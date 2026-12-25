@@ -8,7 +8,7 @@ import { between, ease, makeCanvas, toTexture, woodTexture } from './textures';
 /** One unit is 10 centimeters. */
 const MM = 0.01;
 const PHONE = { width: 0.76, height: 1.62, depth: 0.075 };
-export const SCREEN = { width: 0.71, height: 1.57 };
+const SCREEN = { width: 0.71, height: 1.57 };
 
 const CRAYON_REST: Record<CrayonColor, { x: number; z: number; turn: number }> = {
   navy: { x: 1.98, z: 0.5, turn: 0.5 },

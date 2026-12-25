@@ -1,4 +1,3 @@
-import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Aquarium } from './api';
 const PALETTE: Record<string, { sky: string; floor: string; floorHeight: number; plant: string }> =

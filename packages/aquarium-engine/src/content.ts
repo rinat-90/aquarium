@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
 export const contentTypeSchema = z.enum(['THEME', 'FISH_SPECIES', 'DECORATION']);
-export const contentStatusSchema = z.enum(['DRAFT', 'PUBLISHED', 'ARCHIVED']);
 
 const appearanceSchema = z.strictObject({
   background: z.enum([
@@ -89,7 +88,7 @@ export const themeIdSchema = z.enum([
   'sunken-castle',
 ]);
 
-export const themeSceneryInstanceSchema = z.strictObject({
+const themeSceneryInstanceSchema = z.strictObject({
   id: z.string().min(1),
   assetId: reefAssetSchema,
   x: z.number().min(0).max(1),
@@ -121,14 +120,14 @@ export const themeDefinitionSchema = z.discriminatedUnion('schemaVersion', [
   }),
 ]);
 
-export const fishSpeciesDefinitionSchema = z.strictObject({
+const fishSpeciesDefinitionSchema = z.strictObject({
   schemaVersion: z.literal(1),
   id: z.string().min(1),
   name: z.string().min(1),
   rendererId: z.string().min(1),
 });
 
-export const decorationDefinitionSchema = z.strictObject({
+const decorationDefinitionSchema = z.strictObject({
   schemaVersion: z.literal(1),
   id: z.string().min(1),
   name: z.string().min(1),
@@ -140,6 +139,3 @@ export const contentDefinitionSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('FISH_SPECIES'), data: fishSpeciesDefinitionSchema }),
   z.strictObject({ type: z.literal('DECORATION'), data: decorationDefinitionSchema }),
 ]);
-
-export type ThemeDefinition = z.infer<typeof themeDefinitionSchema>;
-export type ContentDefinition = z.infer<typeof contentDefinitionSchema>;

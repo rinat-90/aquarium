@@ -57,7 +57,7 @@ export async function restoreCookie() {
   sessionCookie = await SecureStore.getItemAsync(COOKIE_KEY);
 }
 
-export async function clearCookie() {
+async function clearCookie() {
   sessionCookie = null;
   await SecureStore.deleteItemAsync(COOKIE_KEY);
 }

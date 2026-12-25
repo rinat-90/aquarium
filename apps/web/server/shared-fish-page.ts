@@ -15,7 +15,7 @@ export const escapeHtml = (text: string) =>
   text.replace(/[&<>"']/g, (character) => `&#${character.charCodeAt(0)};`);
 
 /** What messengers read. They do not run the app, so it has to be in the page itself. */
-export function fishPreview(name: string, drawn: boolean, pageUrl: string, pictureUrl: string) {
+function fishPreview(name: string, drawn: boolean, pageUrl: string, pictureUrl: string) {
   const title = escapeHtml(`Meet ${name}`);
   const description = drawn
     ? 'Somebody drew this fish, and now it swims. Draw your own.'

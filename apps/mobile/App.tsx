@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -476,25 +476,6 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  lightRay: {
-    position: 'absolute',
-    left: '20%',
-    top: -20,
-    width: 65,
-    height: 230,
-    backgroundColor: '#ffffff14',
-    transform: [{ rotate: '24deg' }],
-  },
-  previewFish: { fontSize: 23, textAlign: 'center', zIndex: 1 },
-  scenery: { position: 'absolute', bottom: 14, fontSize: 24 },
-  sand: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    height: 13,
-    backgroundColor: '#e4c59a99',
   },
   cardBottom: {
     flexDirection: 'row',

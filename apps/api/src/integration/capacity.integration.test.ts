@@ -97,18 +97,6 @@ describe('aquarium space', () => {
     });
     expect(rename.statusCode).toBe(200);
   });
-
-  it('keeps an aquarium whose fish do not fit in the other one', async () => {
-    await addFish(full, 20);
-    await addFish(other, 20);
-    const response = await app.inject({
-      method: 'DELETE',
-      url: `/aquariums/${full}`,
-      payload: { destinationAquariumId: other },
-    });
-    expect(response.statusCode).toBe(409);
-    expect(await fishIn(full)).toBe(20);
-  });
 });
 
 describe('expired TV rows', () => {

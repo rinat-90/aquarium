@@ -12,8 +12,6 @@
     "db:migrate": "prisma migrate dev",
     "db:studio": "prisma studio",
     "db:test": "tsx src/test-connection.ts",
-    "db:seed": "tsx src/seed.ts",
-    "db:seed-content": "tsx src/seed-content.ts",
     "db:deploy": "prisma migrate deploy",
     "build": "pnpm run db:generate",
     "content:publish": "tsx src/publish-content.ts"
@@ -22,11 +20,9 @@
     "@aquarium/aquarium-engine": "workspace:^",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
-    "dotenv": "^18.0.6",
-    "pg": "^8.0.0"
+    "dotenv": "^18.0.6"
   },
   "devDependencies": {
-    "@types/pg": "^8.0.0",
     "prisma": "^7.10.1",
     "tsx": "^4.23.15",
     "typescript": "^5.0.0"

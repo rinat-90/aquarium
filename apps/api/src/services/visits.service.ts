@@ -1,7 +1,7 @@
 import { prisma } from '@aquarium/database';
 
 /** Where a visit began. The website decides which address is which. */
-export const VISIT_SOURCES = ['home', 'shared', 'coloring', 'printed', 'guest', 'other'] as const;
+const VISIT_SOURCES = ['home', 'shared', 'coloring', 'printed', 'guest', 'other'] as const;
 /** How far it got. */
 const VISIT_STEPS = ['visit', 'fish', 'account'] as const;
 

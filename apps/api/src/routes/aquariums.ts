@@ -1,8 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 
-import { z } from 'zod';
-
 import { prisma } from '@aquarium/database';
 import { getAuthenticatedUser } from '../lib/get-authenticated-user.js';
 import { disconnectGuests, notifyAquariumChanged } from '../realtime/socket.js';
@@ -11,19 +9,13 @@ import { ensureDefaultAquarium } from '../services/aquarium.service.js';
 import { moveToAlbum } from '../services/album.service.js';
 import { newGuestCode } from '../services/guest.service.js';
 import { appearancePackProblem } from '../services/pack.service.js';
-import { hasRoom, MAX_AQUARIUMS_PER_USER } from '../services/capacity.service.js';
+import { MAX_AQUARIUMS_PER_USER } from '../services/capacity.service.js';
 import {
   aquariumIdParamsSchema,
   createAquariumSchema,
   guestAccessSchema,
   updateAquariumSchema,
 } from '../schemas/aquarium.schema.js';
-
-// DELETE requests can have an optional JSON body.
-// Validate it manually to support both empty and non-empty aquariums.
-const deleteAquariumBodySchema = z.object({
-  destinationAquariumId: z.string().min(1).optional(),
-});
 
 export async function aquariumRoutes(app: FastifyInstance) {
   const api = app.withTypeProvider<ZodTypeProvider>();
@@ -261,163 +253,6 @@ export async function aquariumRoutes(app: FastifyInstance) {
       if (changed.count > 0) notifyAquariumChanged(mine.id);
 
       return aquarium;
-    },
-  );
-
-  // Delete an aquarium, transferring its fish safely.
-  api.delete(
-    '/aquariums/:id',
-    {
-      schema: {
-        params: aquariumIdParamsSchema,
-      },
-    },
-    async (request, reply) => {
-      const user = await getAuthenticatedUser(request);
-
-      if (!user) {
-        return reply.code(401).send({
-          error: 'Unauthorized',
-        });
-      }
-
-      const parsedBody = deleteAquariumBodySchema.safeParse(request.body ?? {});
-
-      if (!parsedBody.success) {
-        return reply.code(400).send({
-          error: 'Invalid deletion request',
-          details: z.flattenError(parsedBody.error),
-        });
-      }
-
-      const aquariumId = request.params.id;
-      const destinationId = parsedBody.data.destinationAquariumId;
-
-      const result = await prisma.$transaction(async (tx) => {
-        // Serialize aquarium changes for this owner.
-        await tx.$queryRaw`
-            SELECT id
-            FROM "User"
-            WHERE id = ${user.id}
-                FOR UPDATE
-        `;
-
-        const aquariums = await tx.aquarium.findMany({
-          where: {
-            ownerId: user.id,
-          },
-          orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-        });
-
-        const source = aquariums.find((item) => item.id === aquariumId);
-
-        if (!source) {
-          return {
-            status: 404 as const,
-            error: 'Aquarium not found',
-          };
-        }
-
-        const remaining = aquariums.filter((item) => item.id !== aquariumId);
-
-        if (remaining.length === 0) {
-          return {
-            status: 409 as const,
-            error: 'You cannot delete your last aquarium.',
-          };
-        }
-
-        const movingFish = await tx.fish.findMany({
-          where: {
-            ownerId: user.id,
-            aquariumId,
-          },
-          select: { size: true },
-        });
-        const fishCount = movingFish.length;
-
-        if (fishCount > 0 && !destinationId) {
-          return {
-            status: 400 as const,
-            error: 'Choose an aquarium to move your fish to.',
-          };
-        }
-
-        if (destinationId && !remaining.some((item) => item.id === destinationId)) {
-          return {
-            status: 400 as const,
-            error: 'Invalid destination aquarium.',
-          };
-        }
-
-        // Move all fish before deleting the aquarium.
-        if (fishCount > 0 && destinationId) {
-          const sizes = movingFish.map((fish) => fish.size);
-          if (!(await hasRoom(tx, destinationId, sizes))) {
-            return {
-              status: 409 as const,
-              error: 'The other aquarium does not have enough space for these fish.',
-            };
-          }
-
-          await tx.fish.updateMany({
-            where: {
-              ownerId: user.id,
-              aquariumId,
-            },
-            data: {
-              aquariumId: destinationId,
-            },
-          });
-        }
-
-        // Delete only an aquarium owned by this user.
-        await tx.aquarium.deleteMany({
-          where: {
-            id: aquariumId,
-            ownerId: user.id,
-          },
-        });
-
-        // Assign a new default if necessary.
-        if (source.isDefault) {
-          const nextDefaultId = destinationId ?? remaining[0]!.id;
-
-          await tx.aquarium.updateMany({
-            where: {
-              id: nextDefaultId,
-              ownerId: user.id,
-            },
-            data: {
-              isDefault: true,
-            },
-          });
-        }
-
-        return {
-          status: 204 as const,
-          destinationAquariumId: destinationId,
-        };
-      });
-
-      if (result.status !== 204) {
-        return reply.code(result.status).send({
-          error: result.error,
-        });
-      }
-
-      // The transaction has committed at this point.
-      // Refresh the destination display after fish transfer.
-      if (result.destinationAquariumId) {
-        notifyAquariumChanged(result.destinationAquariumId);
-      }
-
-      disconnectGuests(aquariumId);
-
-      // Notify any remaining clients viewing the deleted aquarium.
-      notifyAquariumChanged(aquariumId);
-
-      return reply.code(204).send();
     },
   );
 
