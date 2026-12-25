@@ -8,8 +8,8 @@ const FINGER_ROOM = 0.08;
 const SMALL_FIRST = 0.3;
 
 /** The decorations people place by hand: they can be selected and dragged. */
-export function createAquariumDecorations(scene: THREE.Scene) {
-  const layer = createReefLayer(scene, 'aquarium-decorations');
+export function createAquariumDecorations(scene: THREE.Scene, fixedDetail?: number) {
+  const layer = createReefLayer(scene, 'aquarium-decorations', fixedDetail);
   let selectedId: string | null = null;
   let draggingId: string | null = null;
 
@@ -72,6 +72,8 @@ export function createAquariumDecorations(scene: THREE.Scene) {
     },
 
     items: layer.items,
+    isBuilding: layer.isBuilding,
+    getMadeLater: layer.getMadeLater,
 
     getPosition: (id: string) => layer.items.get(id)?.group.position.clone(),
 

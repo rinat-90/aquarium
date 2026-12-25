@@ -6,6 +6,11 @@ import { getSeabedHeight } from './environment/seabedGeometry';
 
 const MAX_SHADOWS = 40;
 
+/** Share of the screen, from the bottom, that the highest dune stays below. */
+const FLOOR_HEIGHT = 0.2;
+/** Leaves room above white for the brightest grains in a kept picture. */
+const KEPT_BRIGHTNESS = 0.75;
+
 /** Written for the screen as they are. The far side of the tank uses them too. */
 export const SUBSTRATE_COLORS: Record<AquariumSubstrate, THREE.Color> = {
   sand: new THREE.Color(0.86, 0.7, 0.47),
@@ -24,13 +29,65 @@ export type SandShadow = {
   strength: number;
 };
 
+/** Draws the floor once, and again only when it changes or the screen gets another size. */
+function createKeptFloor(
+  renderer: THREE.WebGLRenderer,
+  geometry: THREE.BufferGeometry,
+  floor: THREE.ShaderMaterial,
+) {
+  const target = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false });
+  const material = new THREE.ShaderMaterial({
+    uniforms: { ...floor.uniforms, uKept: { value: null } },
+    defines: { KEEP: '' },
+    vertexShader: floor.vertexShader,
+    fragmentShader: floor.fragmentShader,
+    depthTest: false,
+    depthWrite: false,
+    toneMapped: false,
+  });
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.frustumCulled = false;
+  const scene = new THREE.Scene();
+  scene.add(mesh);
+  const camera = new THREE.Camera();
+  const size = new THREE.Vector2();
+  let changed = true;
+
+  return {
+    texture: target.texture,
+    change() {
+      changed = true;
+    },
+    update() {
+      renderer.getDrawingBufferSize(size);
+      const width = Math.max(1, size.x);
+      const height = Math.max(1, Math.round(size.y * FLOOR_HEIGHT));
+      if (!changed && target.width === width && target.height === height) return;
+      changed = false;
+      target.setSize(width, height);
+      renderer.setRenderTarget(target);
+      renderer.render(scene, camera);
+      renderer.setRenderTarget(null);
+    },
+    destroy() {
+      target.dispose();
+      material.dispose();
+    },
+  };
+}
+
 /**
  * The seabed, drawn in screen space behind the fish.
  *
  * Texture coordinates are projected so grain, ripples and stones shrink towards
  * the crest. The outline must match getSeabedHeight(), which places decorations.
  */
-export function createSandCaustics(scene: THREE.Scene, camera: THREE.PerspectiveCamera) {
+export function createSandCaustics(
+  scene: THREE.Scene,
+  camera: THREE.PerspectiveCamera,
+  /** Set on a TV, to draw the grain and the stones once and only the light in every frame. */
+  tvRenderer?: THREE.WebGLRenderer,
+) {
   const substrateIds: Record<AquariumSubstrate, number> = {
     sand: 0,
     'white-sand': 1,
@@ -47,17 +104,23 @@ export function createSandCaustics(scene: THREE.Scene, camera: THREE.Perspective
     uBrightness: { value: 1 },
     uCaustics: { value: 0.5 },
     uFine: { value: 1 },
+    uKept: { value: null as THREE.Texture | null },
   };
 
   const material = new THREE.ShaderMaterial({
     uniforms,
+    defines: tvRenderer ? { SHOW_KEPT: '' } : {},
 
     vertexShader: `
       varying vec2 vUv;
 
       void main() {
-        vUv = uv;
-        gl_Position = vec4(position.xy, 0.5, 1.0);
+        vUv = vec2(uv.x, uv.y * ${FLOOR_HEIGHT.toFixed(2)});
+        #ifdef KEEP
+          gl_Position = vec4(position.xy, 0.5, 1.0);
+        #else
+          gl_Position = vec4(position.x, vUv.y * 2.0 - 1.0, 0.5, 1.0);
+        #endif
       }
     `,
 
@@ -74,6 +137,9 @@ export function createSandCaustics(scene: THREE.Scene, camera: THREE.Perspective
       uniform float uBrightness;
       uniform float uCaustics;
       uniform float uFine;
+      #ifdef SHOW_KEPT
+        uniform sampler2D uKept;
+      #endif
 
       ${CAUSTICS_GLSL}
 
@@ -136,7 +202,9 @@ export function createSandCaustics(scene: THREE.Scene, camera: THREE.Perspective
         float crest = duneHeight(vUv.x);
         float edge = max(fwidth(vUv.y) * 1.5, 0.0015);
         float mask = 1.0 - smoothstep(crest - edge, crest + edge, vUv.y);
-        if (mask <= 0.0) discard;
+        #ifndef KEEP
+          if (mask <= 0.0) discard;
+        #endif
 
         // 0 at the far crest, 1 at the front glass.
         float near = clamp((crest - vUv.y) / crest, 0.0, 1.0);
@@ -146,6 +214,10 @@ export function createSandCaustics(scene: THREE.Scene, camera: THREE.Perspective
 
         vec3 base = uBase;
         vec3 color = base;
+
+        #ifdef SHOW_KEPT
+        color = texture2D(uKept, vec2(vUv.x, vUv.y / ${FLOOR_HEIGHT.toFixed(2)})).rgb / ${KEPT_BRIGHTNESS.toFixed(2)};
+        #else
 
         // Soft hollows and rises.
         float rolling = noise2(ground * vec2(0.14, 0.9) + 3.0);
@@ -169,6 +241,13 @@ export function createSandCaustics(scene: THREE.Scene, camera: THREE.Perspective
           color = addStones(ground * 2.6, color, 0.05, 0.8 * detail);
           color = addStones(ground * 1.5 + 5.1, color, 0.035, 0.9 * detail);
         }
+
+        #endif
+
+        #ifdef KEEP
+          gl_FragColor = vec4(color * ${KEPT_BRIGHTNESS.toFixed(2)}, 1.0);
+          return;
+        #endif
 
         // Sunlight net moving over the floor.
         float net = causticNet(ground * vec2(0.42, 1.1), uTime * 0.8);
@@ -204,6 +283,10 @@ export function createSandCaustics(scene: THREE.Scene, camera: THREE.Perspective
   mesh.frustumCulled = false;
 
   scene.add(mesh);
+
+  // The floor without its moving light, as sharp as the screen.
+  const kept = tvRenderer && createKeptFloor(tvRenderer, geometry, material);
+  if (kept) uniforms.uKept.value = kept.texture;
 
   /*
    * Fish shadows: one instanced draw call of soft ellipses lying on the sand.
@@ -258,11 +341,13 @@ export function createSandCaustics(scene: THREE.Scene, camera: THREE.Perspective
     setSubstrate(substrate: AquariumSubstrate) {
       uniforms.uSubstrate.value = substrateIds[substrate];
       uniforms.uBase.value.copy(SUBSTRATE_COLORS[substrate]);
+      kept?.change();
     },
 
     setQuality(quality: GraphicsQuality) {
       // Fine grain is invisible at the low resolution, so do not pay for it.
       uniforms.uFine.value = quality === 'high' ? 1 : 0;
+      kept?.change();
     },
 
     setLight(options: { haze: THREE.Color; brightness: number; caustics: number }) {
@@ -283,15 +368,18 @@ export function createSandCaustics(scene: THREE.Scene, camera: THREE.Perspective
 
     update(elapsed: number) {
       uniforms.uTime.value = elapsed;
+      kept?.update();
     },
 
     resize(activeCamera: THREE.PerspectiveCamera) {
       uniforms.uAspect.value = activeCamera.aspect;
+      kept?.change();
     },
 
     destroy() {
       scene.remove(mesh);
       scene.remove(shadowMesh);
+      kept?.destroy();
       geometry.dispose();
       material.dispose();
       shadowGeometry.dispose();

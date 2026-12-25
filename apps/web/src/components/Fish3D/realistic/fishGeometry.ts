@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { shapeSteps } from './fishDetail';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 /** Place from tail (-1) to nose (1), then the height above and below the middle, and half the width. */
@@ -76,10 +77,14 @@ export function sectionAt(sections: Section[], place: number): Section {
 export function buildBody({ sections, halfLength, paintLayout, detail = 1 }: BodyShape) {
   let geometry: THREE.BufferGeometry;
   if (paintLayout === 'sphere') {
-    geometry = new THREE.SphereGeometry(1, Math.round(72 * detail), Math.round(36 * detail));
+    geometry = new THREE.SphereGeometry(
+      1,
+      shapeSteps(72 * detail, 16),
+      shapeSteps(36 * detail, 12),
+    );
   } else {
-    const rings = Math.round(56 * detail);
-    const around = Math.round(40 * detail);
+    const rings = shapeSteps(56 * detail, 16);
+    const around = shapeSteps(40 * detail, 12);
     const points: number[] = [];
     const uvs: number[] = [];
     const indices: number[] = [];
@@ -160,8 +165,8 @@ function buildFin(shape: FinShape, detail: number, side: number, splay = 0) {
     blackSides = 0,
     reach = 1,
   } = shape;
-  const columns = Math.round(26 * detail);
-  const rows = Math.round(10 * detail);
+  const columns = shapeSteps(26 * detail, 8);
+  const rows = shapeSteps(10 * detail, 5);
   const root = curve(shape.root);
   const edge = curve(shape.edge);
   const points: number[] = [];
@@ -238,8 +243,8 @@ export function buildEyePair(x: number, y: number, depth: number, radius: number
     [1, -1].map((side) => {
       const geometry = new THREE.SphereGeometry(
         1,
-        Math.round(28 * detail),
-        Math.round(18 * detail),
+        shapeSteps(28 * detail, 10),
+        shapeSteps(18 * detail, 8),
       );
       const local = geometry.getAttribute('position').clone();
       for (let i = 0; i < local.count; i += 1) local.setZ(i, local.getZ(i) * side);

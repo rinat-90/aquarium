@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   createGraphicsQualityController,
   DEFAULT_GRAPHICS_LEVEL,
+  DEFAULT_TV_GRAPHICS_LEVEL,
   GRAPHICS_LEVELS,
+  TV_GRAPHICS_LEVELS,
 } from '../components/Aquarium3D/createGraphicsQualityController';
 
 const lowest = GRAPHICS_LEVELS.length - 1;
@@ -95,5 +97,62 @@ describe('graphics quality controller', () => {
   it('accepts a damaged saved level', () => {
     expect(createGraphicsQualityController(99).getLevel()).toBe(lowest);
     expect(createGraphicsQualityController(-3).getLevel()).toBe(0);
+  });
+});
+
+describe('graphics quality on a TV', () => {
+  const lowestOnTv = TV_GRAPHICS_LEVELS.length - 1;
+  const createForTv = (level = DEFAULT_TV_GRAPHICS_LEVEL) =>
+    createGraphicsQualityController(level, undefined, TV_GRAPHICS_LEVELS);
+
+  /** The view holds a level with its own frame rate back to that rate. */
+  function runTv(
+    controller: ReturnType<typeof createGraphicsQualityController>,
+    canDraw: (level: number) => number,
+    seconds: number,
+    screenFps = 60,
+  ) {
+    let elapsed = 0;
+    while (elapsed < seconds) {
+      const level = controller.getLevel();
+      const limit = TV_GRAPHICS_LEVELS[level].fps ?? screenFps;
+      const drawn = Math.min(canDraw(level), limit, screenFps);
+      const interval = 1 / (controller.isMeasuringScreen() ? screenFps : drawn);
+      controller.update(interval);
+      elapsed += interval;
+    }
+    return controller.getLevel();
+  }
+
+  it('starts with every pixel of a Full HD screen', () => {
+    expect(TV_GRAPHICS_LEVELS[createForTv().getLevel()].maxPixelRatio).toBe(1);
+  });
+
+  it('never gets as blurry as a small screen may', () => {
+    expect(runTv(createForTv(), () => 8, 120)).toBe(lowestOnTv);
+    expect(TV_GRAPHICS_LEVELS[lowestOnTv].maxPixelRatio).toBeGreaterThanOrEqual(0.7);
+  });
+
+  it('stays sharp at an even 30 frames when it cannot draw 60', () => {
+    expect(runTv(createForTv(), () => 34, 300)).toBe(DEFAULT_TV_GRAPHICS_LEVEL);
+  });
+
+  it('draws every frame on a fast TV', () => {
+    expect(TV_GRAPHICS_LEVELS[runTv(createForTv(), () => 200, 120)].fps).toBeUndefined();
+  });
+
+  it('is not misled by a 50 Hz screen, where 30 frames become 25', () => {
+    expect(runTv(createForTv(), (level) => (level >= 2 ? 25 : 50), 120, 50)).toBeLessThan(
+      DEFAULT_TV_GRAPHICS_LEVEL + 1,
+    );
+  });
+
+  it('does not count frames that loading slowed down', () => {
+    const controller = createForTv();
+    for (let frame = 0; frame < 100; frame += 1) {
+      controller.skip();
+      controller.update(0.5);
+    }
+    expect(controller.getLevel()).toBe(DEFAULT_TV_GRAPHICS_LEVEL);
   });
 });

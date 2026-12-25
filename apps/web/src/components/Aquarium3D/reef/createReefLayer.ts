@@ -47,13 +47,21 @@ function createShadowMaterial() {
 }
 
 /** Draws a set of reef objects and rebuilds only the ones that changed. */
-export function createReefLayer(scene: THREE.Scene, name: string) {
+export function createReefLayer(
+  scene: THREE.Scene,
+  name: string,
+  /** Keeps this detail in every quality, so a slow device never has to build everything again. */
+  fixedDetail?: number,
+) {
   const root = new THREE.Group();
   root.name = name;
   scene.add(root);
 
   const items = new Map<string, Item>();
-  let detail = 1;
+  /** Still to be made, one in each frame. Making all at once would freeze a TV for seconds. */
+  const waiting = new Map<string, ReefInstance>();
+  let madeLater = 0;
+  let detail = fixedDetail ?? 1;
   const shadowGeometry = new THREE.PlaneGeometry(1, 1);
   const shadowMaterial = createShadowMaterial();
 
@@ -87,6 +95,15 @@ export function createReefLayer(scene: THREE.Scene, name: string) {
     return item;
   }
 
+  // Position, scale and rotation are cheap to update.
+  function place({ group, body, mover }: Item, instance: ReefInstance) {
+    const { x, y, z = 0, scale, rotation = 0 } = instance;
+    group.position.set(x, y, z);
+    group.scale.setScalar(scale);
+    body.rotation.y = rotation;
+    mover?.place({ ...instance, z, rotation });
+  }
+
   return {
     items: items as ReadonlyMap<string, Item>,
 
@@ -96,33 +113,44 @@ export function createReefLayer(scene: THREE.Scene, name: string) {
       for (const id of Array.from(items.keys())) if (!ids.has(id)) remove(id);
 
       const built: string[] = [];
+      waiting.clear();
       for (const instance of instances) {
         let item = items.get(instance.id);
         if (item && (item.type !== instance.type || item.color !== instance.color)) {
           remove(instance.id);
           item = undefined;
         }
+        if (!item && fixedDetail !== undefined) {
+          waiting.set(instance.id, instance);
+          continue;
+        }
         if (!item) {
           item = add(instance);
           built.push(instance.id);
         }
-        // Position, scale and rotation are cheap to update.
-        item.group.position.set(instance.x, instance.y, instance.z ?? 0);
-        item.group.scale.setScalar(instance.scale);
-        item.body.rotation.y = instance.rotation ?? 0;
-        item.mover?.place({ ...instance, z: instance.z ?? 0, rotation: instance.rotation ?? 0 });
+        place(item, instance);
       }
       return built;
     },
 
     /** Moves the chests and the crabs, except one that somebody is holding. */
     update(context: MoverContext, heldId: string | null = null) {
+      const [next] = waiting.values();
+      if (next) {
+        waiting.delete(next.id);
+        place(add(next), next);
+        madeLater += 1;
+      }
       for (const [id, { mover }] of items) if (id !== heldId) mover?.update(context);
     },
 
+    isBuilding: () => waiting.size > 0,
+    /** How many objects came after setInstances(), for whoever looks at where things stand. */
+    getMadeLater: () => madeLater,
+
     /** Slow devices draw the same objects with fewer triangles. */
     setQuality(quality: GraphicsQuality) {
-      const next = quality === 'high' ? 1 : 0.6;
+      const next = fixedDetail ?? (quality === 'high' ? 1 : 0.6);
       if (next === detail) return;
       detail = next;
       for (const [id, { body, type, color }] of items) {

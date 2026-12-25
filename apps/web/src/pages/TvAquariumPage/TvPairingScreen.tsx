@@ -23,8 +23,10 @@ type PairingChallenge = {
 
 export function TvPairingScreen({
   onPaired,
+  onCodeShown,
 }: {
   onPaired: (credentials: TvDisplayCredentials) => void;
+  onCodeShown?: () => void;
 }) {
   const [challenge, setChallenge] = useState<PairingChallenge | null>(null);
 
@@ -37,6 +39,11 @@ export function TvPairingScreen({
   useEffect(() => {
     onPairedRef.current = onPaired;
   }, [onPaired]);
+
+  const hasCode = challenge !== null;
+  useEffect(() => {
+    if (hasCode) onCodeShown?.();
+  }, [hasCode, onCodeShown]);
 
   useEffect(() => {
     let cancelled = false;

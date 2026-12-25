@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { drawSmall } from './environment/smallPicture';
 import type { AquariumLighting } from '../../features/aquarium-customization/types';
 
 export type WaterEffects = {
@@ -221,6 +222,8 @@ const raysShader = `
 export function createWaterEffects(
   scene: THREE.Scene,
   quality: WaterQuality = 'high',
+  /** Set on a TV, to draw the light shafts with less work. */
+  tvRenderer?: THREE.WebGLRenderer,
 ): WaterEffects {
   // Both layers share the clock and the shape of the screen.
   const uTime = { value: 0 };
@@ -256,6 +259,7 @@ export function createWaterEffects(
   // Light shafts go over the aquarium, and the surface goes over the shafts.
   const rays = createLayer(raysShader, RAYS_HEIGHT, 9999);
   const surface = createLayer(surfaceShader, SURFACE_HEIGHT, 10000);
+  const smallRays = tvRenderer && drawSmall(tvRenderer, rays.mesh);
 
   const setQuality = (nextQuality: WaterQuality) => {
     const detailed = nextQuality === 'high';
@@ -312,9 +316,11 @@ export function createWaterEffects(
 
     update(_deltaTime, elapsed) {
       uTime.value = elapsed;
+      smallRays?.update();
     },
 
     destroy() {
+      smallRays?.destroy();
       for (const { mesh, material } of [surface, rays]) {
         scene.remove(mesh);
         mesh.geometry.dispose();

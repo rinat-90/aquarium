@@ -1,9 +1,8 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 
+const loadAquariumView = () => import('../../components/Aquarium3D/ThreeAquariumView');
 const ThreeAquariumView = lazy(() =>
-  import('../../components/Aquarium3D/ThreeAquariumView').then((module) => ({
-    default: module.ThreeAquariumView,
-  })),
+  loadAquariumView().then((module) => ({ default: module.ThreeAquariumView })),
 );
 import { useWaterSound } from '../../features/ambience/useWaterSound';
 import { FishCaption } from './FishCaption';
@@ -142,6 +141,12 @@ async function mapDisplayFish(item: ApiFish, token: string): Promise<CreatedFish
     artist: item.artist,
   };
 }
+
+/** Somebody still has to scan the code, which leaves time to fetch the aquarium. */
+const loadAquariumEarly = () => {
+  // If this fails, the aquarium loads after pairing, which reports what is wrong.
+  loadAquariumView().catch(() => {});
+};
 
 export function TvAquariumPage() {
   const [credentials, setCredentials] = useState<TvDisplayCredentials | null>(restore);
@@ -500,7 +505,7 @@ export function TvAquariumPage() {
   }, [credentials?.token, credentials?.expiresAt]);
 
   if (!credentials) {
-    return <TvPairingScreen onPaired={onPaired} />;
+    return <TvPairingScreen onPaired={onPaired} onCodeShown={loadAquariumEarly} />;
   }
 
   return (
@@ -524,6 +529,7 @@ export function TvAquariumPage() {
             onSound={sound.play}
             feedSequence={feedSequence}
             interactive={false}
+            tv
             showDebugStats={false}
           />
         </Suspense>

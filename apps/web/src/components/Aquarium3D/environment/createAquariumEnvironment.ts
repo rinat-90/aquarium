@@ -67,6 +67,8 @@ export type AquariumEnvironmentController = {
 
   /** Changes when something on the sand was added, moved or taken away. */
   getLayoutVersion(): number;
+  /** On a TV the scenery comes in one by one. */
+  isBuilding(): boolean;
   /** Where animals of this size can hide or lie down, as things stand now. */
   getRestingPlaces(size: number): RestingPlaces;
 
@@ -76,6 +78,8 @@ export type AquariumEnvironmentController = {
 };
 
 const MAX_DECORATIONS = 30;
+/** From a sofa nobody sees the smallest triangles, and a TV takes seconds to make them. */
+const TV_SCENERY_DETAIL = 0.6;
 
 const EVENING_FALLS_SECONDS = 5;
 /** What is left of the moving net of sunlight in the evening. */
@@ -100,14 +104,21 @@ export function createAquariumEnvironment(options: {
   underwaterEffects: UnderwaterEffects;
   waterEffects: WaterEffects;
   sandCaustics: SandCaustics;
+  /** Set on a TV, to draw the water and the scenery with less work. */
+  tvRenderer?: THREE.WebGLRenderer;
 }): AquariumEnvironmentController {
-  const { scene, lighting, underwaterEffects, waterEffects, sandCaustics } = options;
+  const { scene, lighting, underwaterEffects, waterEffects, sandCaustics, tvRenderer } = options;
 
-  const background = createBackground(scene, ENVIRONMENT_PRESETS[options.appearance.background]);
+  const background = createBackground(
+    scene,
+    ENVIRONMENT_PRESETS[options.appearance.background],
+    tvRenderer,
+  );
+  const fixedDetail = tvRenderer && TV_SCENERY_DETAIL;
 
-  const decorations = createAquariumDecorations(scene);
+  const decorations = createAquariumDecorations(scene, fixedDetail);
   // Non-interactive theme scenery: intentionally separate from kids' decorations.
-  const themeScenery = createReefLayer(scene, 'aquarium-theme-scenery');
+  const themeScenery = createReefLayer(scene, 'aquarium-theme-scenery', fixedDetail);
   let previousThemeSignature = '';
   let layoutVersion = 0;
 
@@ -357,7 +368,9 @@ export function createAquariumEnvironment(options: {
     getDecorationAtPoint,
     getDecorationPlace,
     moveDecoration,
-    getLayoutVersion: () => layoutVersion,
+    getLayoutVersion: () =>
+      layoutVersion + decorations.getMadeLater() + themeScenery.getMadeLater(),
+    isBuilding: () => decorations.isBuilding() || themeScenery.isBuilding(),
     getRestingPlaces(size) {
       const items = [...themeScenery.items.values(), ...decorations.items.values()];
       // A crab does not stay in its place.

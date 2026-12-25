@@ -9,6 +9,7 @@ import {
   type SwimUniforms,
 } from './realistic/fishMaterials';
 import { clamp01, noise, smooth, toTexture } from './realistic/fishTextures';
+import { pictureSize } from './realistic/fishDetail';
 import { createGlance } from './realistic/glance';
 import { buildSurface } from './realistic/surface';
 
@@ -156,8 +157,8 @@ function buildArm(index: number) {
 
 /** Soft clouds of light and dark with small raised dots, as on a real one. */
 function drawBody() {
-  const width = 384;
-  const height = 384;
+  const width = pictureSize(384);
+  const height = pictureSize(384);
   const data = new Uint8Array(width * height * 4);
   for (let py = 0; py < height; py += 1) {
     const y = (py + 0.5) / height;
@@ -194,8 +195,8 @@ function drawBody() {
 
 /** Around an arm and from its root to its tip: two rows of pale suckers underneath. */
 function drawArm() {
-  const width = 128;
-  const height = 768;
+  const width = pictureSize(128);
+  const height = pictureSize(768);
   const pairs = 26;
   const data = new Uint8Array(width * height * 4);
   for (let py = 0; py < height; py += 1) {
