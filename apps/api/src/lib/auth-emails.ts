@@ -1,8 +1,8 @@
 import { reportServerError } from './error-alerts.js';
 import { sendEmail as deliver } from './mailer.js';
 
-/** Better Auth hides a failed email from the page, so it is reported here. */
-async function sendEmail(options: Parameters<typeof deliver>[0]) {
+/** Nobody sees on the page that an email failed, so it is reported here. */
+export async function sendEmail(options: Parameters<typeof deliver>[0]) {
   try {
     await deliver(options);
   } catch (error) {
@@ -11,7 +11,7 @@ async function sendEmail(options: Parameters<typeof deliver>[0]) {
   }
 }
 
-function escapeHtml(value: string) {
+export function escapeHtml(value: string) {
   return value.replace(/[&<>"']/g, (char) => {
     const entities: Record<string, string> = {
       '&': '&amp;',

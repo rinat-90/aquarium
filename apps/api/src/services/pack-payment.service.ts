@@ -1,6 +1,7 @@
 import Stripe from 'stripe';
 import { prisma } from '@aquarium/database';
 import type { Pack } from '@aquarium/aquarium-engine/packs';
+import { sendPackEmail } from '../lib/pack-email.js';
 import { lockOwner, type Transaction } from './capacity.service.js';
 import { findPack } from './pack-catalog.service.js';
 import { addPack, removePackIn } from './pack.service.js';
@@ -121,7 +122,11 @@ export async function finishCheckout(
 
     // The account or the pack is gone, or two payment pages were open and both got paid.
     const pack = await findPack(packId, tx);
-    if (!pack || (await tx.user.count({ where: { id: userId } })) === 0) return 'nobody';
+    const buyer = await tx.user.findUnique({
+      where: { id: userId },
+      select: { email: true, name: true },
+    });
+    if (!pack || !buyer) return 'nobody';
     const paid = { userId, packId };
     if (await tx.packPurchase.findFirst({ where: { ...paid, refundedAt: null } })) return 'twice';
 
@@ -135,12 +140,18 @@ export async function finishCheckout(
       },
     });
     await addPack(userId, packId, tx);
-    return 'got';
+    return { buyer, pack };
   });
 
   if (result === 'nobody' || result === 'twice') {
     await refund(stripe, sessionId, payment.id);
     return result === 'twice' ? 'got' : 'refunded';
+  }
+  if (typeof result === 'object') {
+    // Only the call that saved the payment gets here, so there is one email for it.
+    // Nobody waits for it, and a failed one is reported and does not undo the purchase.
+    void sendPackEmail(result.buyer, result.pack).catch(() => undefined);
+    return 'got';
   }
   return result;
 }
