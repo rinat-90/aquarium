@@ -32,3 +32,10 @@
   --font: 'Onest Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --shadow-float: 0 18px 50px rgba(0, 10, 16, 0.45);
 }
+
+/* Browsers from before 2020 place the letters of a variable font on top of each other. */
+@supports not (width: max(1px, 2px)) {
+  :root {
+    --font: system-ui, 'Segoe UI', Arial, sans-serif;
+  }
+}

@@ -27,11 +27,13 @@
   text-wrap: balance;
 }
 .fish-caption strong {
+  font-size: 5vw;
   font-size: max(28px, 5vw);
   font-weight: 650;
   line-height: 1.1;
 }
 .fish-caption span {
+  font-size: 2.3vw;
   font-size: max(17px, 2.3vw);
   font-weight: 500;
   line-height: 1.25;

@@ -94,6 +94,11 @@ type ThreeAquariumViewProps = {
 
   /** Set on a TV: a large screen with a weak processor, seen from a sofa. */
   tv?: boolean;
+  /**
+   * On a TV: the whole aquarium is made and drawn. Until then the canvas is
+   * empty, so cover it.
+   */
+  onReady?: () => void;
 
   /** Set for a small live picture of the aquarium, which must cost little. */
   preview?: AquariumPreview;
@@ -127,6 +132,13 @@ const PREVIEW_MAX_PIXELS = 1_000_000;
 
 /** Making fish and scenery slows the first frames down, which says nothing about the device. */
 const SETTLE_SECONDS = 1.5;
+
+/** A TV shows an aquarium that is still incomplete after this long. */
+const TV_OPENING_LIMIT_MS = 20_000;
+/** While a TV makes the aquarium, bubbles over it still need the page now and then. */
+const TV_OPENING_WORK_MS = 25;
+/** The first frames send everything to the graphics chip, which takes long. */
+const TV_HIDDEN_FRAMES = 4;
 
 // Fish are small on a phone and move, so a finger may miss by this much.
 const FINGER_RADIUS_PX = 44;
@@ -216,6 +228,7 @@ export function ThreeAquariumView({
   showDebugStats = import.meta.env.DEV,
   embedded = false,
   tv = false,
+  onReady,
   preview,
   recording,
   decorationEditing = false,
@@ -304,6 +317,8 @@ export function ThreeAquariumView({
   const isPreview = preview !== undefined;
   const previewRef = useRef(preview);
   previewRef.current = preview;
+  const onReadyRef = useRef(onReady);
+  onReadyRef.current = onReady;
   const isRecording = recording !== undefined;
   const recordingRef = useRef(recording);
   recordingRef.current = recording;
@@ -729,7 +744,8 @@ export function ThreeAquariumView({
     sandCaustics.resize(camera);
 
     renderer.domElement.style.position = 'absolute';
-    renderer.domElement.style.inset = '0';
+    renderer.domElement.style.top = '0';
+    renderer.domElement.style.left = '0';
     renderer.domElement.style.zIndex = '1';
     renderer.domElement.style.touchAction = 'none';
 
@@ -1126,12 +1142,38 @@ export function ThreeAquariumView({
     let lastFrameAt = -Infinity;
     let busyAt = 0;
 
+    /** Set while a TV still makes the aquarium. */
+    let opening = tv ? { startedAt: performance.now(), shaders: 'none', framesLeft: 0 } : null;
+
+    /** Makes what is missing, without drawing it. Returns true when all of it can be drawn. */
+    const makeOpening = (state: NonNullable<typeof opening>) => {
+      const startedAt = performance.now();
+      if (startedAt - state.startedAt < TV_OPENING_LIMIT_MS) {
+        while (environment.isBuilding() && performance.now() - startedAt < TV_OPENING_WORK_MS) {
+          environment.makeNext();
+        }
+        waitingForFrameRef.current.shift()?.();
+        if (environment.isBuilding() || loadingFishRef.current.size > 0) return false;
+      }
+      if (state.shaders === 'none') {
+        state.shaders = 'waiting';
+        const done = () => {
+          state.shaders = 'ready';
+          state.framesLeft = TV_HIDDEN_FRAMES;
+        };
+        renderer.compileAsync(scene, camera).then(done, done);
+      }
+      return state.shaders === 'ready';
+    };
+
     const animate = (now = performance.now()) => {
       if (cancelled) {
         return;
       }
 
       animationFrame = requestAnimationFrame(animate);
+
+      if (opening && !makeOpening(opening)) return;
 
       // While the speed of the screen is measured, every frame counts.
       const fps = isPreview
@@ -1150,7 +1192,7 @@ export function ThreeAquariumView({
 
       const elapsed = clock.elapsedTime;
 
-      if (loadingFishRef.current.size > 0 || environment.isBuilding()) busyAt = elapsed;
+      if (opening || loadingFishRef.current.size > 0 || environment.isBuilding()) busyAt = elapsed;
       if (elapsed - busyAt < SETTLE_SECONDS) graphicsQuality.skip();
 
       // Use the real frame interval for performance measurements.
@@ -1388,6 +1430,11 @@ export function ThreeAquariumView({
       recordingRef.current?.onFrame(renderer.domElement);
       waitingForFrameRef.current.shift()?.();
 
+      if (opening && --opening.framesLeft <= 0) {
+        opening = null;
+        onReadyRef.current?.();
+      }
+
       if (
         !previewReady &&
         (threeFishRef.current.size >= createdFishRef.current.length ||
@@ -1552,7 +1599,8 @@ export function ThreeAquariumView({
       ref={containerRef}
       style={{
         position: embedded ? 'relative' : 'fixed',
-        inset: embedded ? undefined : 0,
+        // No `inset`: TV browsers can be several years old.
+        ...(!embedded && { top: 0, right: 0, bottom: 0, left: 0 }),
         width: embedded ? '100%' : '100vw',
         height: embedded ? '100%' : '100dvh',
         overflow: 'hidden',

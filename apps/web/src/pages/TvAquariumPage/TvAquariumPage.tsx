@@ -9,7 +9,7 @@ import { FishCaption } from './FishCaption';
 import { useGrowthNews } from './useGrowthNews';
 import { GuestInvitation } from './GuestInvitation';
 import { TurnOnSound } from './TurnOnSound';
-import { SceneSkeleton } from '../../components/skeletons/PageSkeletons';
+import { TvCover } from '../../components/skeletons/TvCover';
 import './TvControls.css';
 import { TvPairingScreen, type TvDisplayCredentials } from './TvPairingScreen';
 import { tvPairingApi, TvApiError } from '../../lib/tv-pairing-api';
@@ -142,7 +142,7 @@ async function mapDisplayFish(item: ApiFish, token: string): Promise<CreatedFish
   };
 }
 
-/** Somebody still has to scan the code, which leaves time to fetch the aquarium. */
+/** Its code can load while somebody scans the code, or while its fish load. */
 const loadAquariumEarly = () => {
   // If this fails, the aquarium loads after pairing, which reports what is wrong.
   loadAquariumView().catch(() => {});
@@ -161,6 +161,9 @@ export function TvAquariumPage() {
   );
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  /** The aquarium is made, so it can be seen. */
+  const [ready, setReady] = useState(false);
+  if (loading && ready) setReady(false);
   const [paused, setPaused] = useState(false);
   useKeepScreenOn(!paused);
   const [guestCode, setGuestCode] = useState<string | null>(null);
@@ -195,6 +198,11 @@ export function TvAquariumPage() {
     setLoading(true);
     setCredentials(next);
   }, []);
+
+  const isPaired = credentials !== null;
+  useEffect(() => {
+    if (isPaired) loadAquariumEarly();
+  }, [isPaired]);
 
   useEffect(() => {
     if (!credentials) {
@@ -512,13 +520,18 @@ export function TvAquariumPage() {
     <main
       style={{
         position: 'fixed',
-        inset: 0,
+        // No `inset`: TV browsers can be several years old.
+        top: 0,
+        right: 0,
+        bottom: 0,
+        left: 0,
         overflow: 'hidden',
         backgroundColor: '#0c222c',
       }}
     >
-      {!paused && (
-        <Suspense fallback={<SceneSkeleton />}>
+      {/* Made only when its fish and theme are known, or a TV would make two aquariums. */}
+      {!paused && !loading && (
+        <Suspense fallback={null}>
           <ThreeAquariumView
             ref={viewRef}
             createdFish={fish}
@@ -530,6 +543,7 @@ export function TvAquariumPage() {
             feedSequence={feedSequence}
             interactive={false}
             tv
+            onReady={() => setReady(true)}
             showDebugStats={false}
           />
         </Suspense>
@@ -544,7 +558,10 @@ export function TvAquariumPage() {
           role="status"
           style={{
             position: 'absolute',
-            inset: 0,
+            top: 0,
+            right: 0,
+            bottom: 0,
+            left: 0,
             display: 'flex',
             flexDirection: 'column',
             justifyContent: 'center',
@@ -568,7 +585,7 @@ export function TvAquariumPage() {
         </button>
       </div>
 
-      {!paused && loading && !error && <SceneSkeleton />}
+      {!paused && <TvCover visible={loading || !ready} text="Filling your aquarium…" />}
 
       {!paused && error && (
         <div

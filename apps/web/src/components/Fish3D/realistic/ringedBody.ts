@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { shapeSteps } from './fishDetail';
 import { clamp01, smooth } from './fishTextures';
 
 /** A long body made of bony rings, like those of seahorses and sea dragons. */
@@ -64,8 +65,9 @@ export function createRingedBody({ spine, rings, neck, throat }: RingedShape) {
 
   /** The skin from the snout to the tail. The paint and the skin picture run the other way. */
   const build = () => {
-    const rows = rings * 4;
-    const around = 30;
+    // A ring needs two rows at least: one that stands out and one that does not.
+    const rows = shapeSteps(rings * 4, rings * 2);
+    const around = shapeSteps(30, 16);
     const points: number[] = [];
     const normals: number[] = [];
     const uvs: number[] = [];

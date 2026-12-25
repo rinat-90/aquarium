@@ -73,6 +73,7 @@ export function createAquariumDecorations(scene: THREE.Scene, fixedDetail?: numb
 
     items: layer.items,
     isBuilding: layer.isBuilding,
+    makeNext: layer.makeNext,
     getMadeLater: layer.getMadeLater,
 
     getPosition: (id: string) => layer.items.get(id)?.group.position.clone(),

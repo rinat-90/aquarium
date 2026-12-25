@@ -104,6 +104,15 @@ export function createReefLayer(
     mover?.place({ ...instance, z, rotation });
   }
 
+  /** Makes one object that is still waiting. */
+  function makeNext() {
+    const [next] = waiting.values();
+    if (!next) return;
+    waiting.delete(next.id);
+    place(add(next), next);
+    madeLater += 1;
+  }
+
   return {
     items: items as ReadonlyMap<string, Item>,
 
@@ -133,14 +142,11 @@ export function createReefLayer(
       return built;
     },
 
+    makeNext,
+
     /** Moves the chests and the crabs, except one that somebody is holding. */
     update(context: MoverContext, heldId: string | null = null) {
-      const [next] = waiting.values();
-      if (next) {
-        waiting.delete(next.id);
-        place(add(next), next);
-        madeLater += 1;
-      }
+      makeNext();
       for (const [id, { mover }] of items) if (id !== heldId) mover?.update(context);
     },
 

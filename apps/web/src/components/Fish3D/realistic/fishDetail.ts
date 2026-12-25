@@ -3,7 +3,7 @@
  * sharp phone screen can show. In a tank on a TV a fish is a few hundred points long.
  */
 const FULL = { shape: 1, picture: 1 };
-const TV = { shape: 0.65, picture: 0.5 };
+const TV = { shape: 0.5, picture: 0.5 };
 
 let detail = FULL;
 
