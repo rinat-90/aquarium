@@ -25,6 +25,7 @@ import './AquariumPage.css';
 import { AquariumSettingsPanel } from '../../components/FishPanel/AquariumSettingsPanel';
 import { useAquariumTouch } from '../../hooks/useAquariumTouch';
 import { useLiveAquariumFish } from '../../hooks/useLiveAquariumFish';
+import { useMovementLink } from '../../hooks/useMovementLink';
 import { tvPairingApi } from '../../lib/tv-pairing-api';
 import { saveAquariumAppearance } from '../../lib/save-aquarium-appearance';
 import { FALLBACK_THEMES, fetchPublishedThemes } from '../../lib/content-themes';
@@ -69,6 +70,7 @@ export function AquariumPage() {
   const { fish, setFish, loading: fishLoading, error: fishError } = useLiveAquariumFish(aquariumId);
   const loading = aquariumLoading || fishLoading;
   const { viewRef, sendTouch } = useAquariumTouch(aquariumId);
+  const movement = useMovementLink(socket, aquariumId);
   const [selectedFishId, setSelectedFishId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [fishCollectionOpen, setFishCollectionOpen] = useState(false);
@@ -627,6 +629,7 @@ export function AquariumPage() {
           <div className="aquarium-page__decorating">
             <ThreeAquariumView
               embedded
+              movement={movement}
               createdFish={fish}
               appearance={appearance}
               feedSequence={feedSequence}
@@ -647,6 +650,7 @@ export function AquariumPage() {
             onTv={broadcastStatus === 'live'}
             viewRef={viewRef}
             onTouch={sendTouch}
+            movement={movement}
             evening={evening}
             onWaterSound={waterSound.play}
             sound={ownSound}
@@ -723,6 +727,7 @@ export function AquariumPage() {
           <ThreeAquariumView
             ref={viewRef}
             onTouch={sendTouch}
+            movement={movement}
             createdFish={fish}
             appearance={appearance}
             // Colors are chosen by daylight.

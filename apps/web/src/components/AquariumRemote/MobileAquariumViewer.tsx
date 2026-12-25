@@ -2,6 +2,7 @@ import { useEffect, useState, type Ref } from 'react';
 
 import { ThreeAquariumView } from '../Aquarium3D/ThreeAquariumView';
 import type { WaterEffect } from '../../features/ambience/synthesizeWater';
+import type { MovementLink } from '../../lib/shared-movement';
 import type { AquariumTouch, AquariumViewHandle } from '../../types/aquarium-touch';
 import type { CreatedFish } from '../../types/fish';
 import type { AquariumCustomization } from '../../features/aquarium-customization/types';
@@ -20,6 +21,7 @@ type Props = {
   onTv: boolean;
   viewRef: Ref<AquariumViewHandle>;
   onTouch: (touch: AquariumTouch) => void;
+  movement?: MovementLink;
   evening?: boolean;
   onWaterSound: (effect: WaterEffect) => void;
   /** Whether this phone plays the water. */
@@ -36,6 +38,7 @@ export function MobileAquariumViewer({
   onTv,
   viewRef,
   onTouch,
+  movement,
   evening,
   onWaterSound,
   sound,
@@ -92,6 +95,7 @@ export function MobileAquariumViewer({
           evening={evening}
           onSound={onWaterSound}
           ref={viewRef}
+          movement={movement}
           onTouch={(touch) => {
             setTouched(true);
             onTouch(touch);

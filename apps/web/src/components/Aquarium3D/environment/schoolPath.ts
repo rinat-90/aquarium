@@ -22,6 +22,8 @@ const MAX_CLIMB = 0.2;
  * than this, or the fish at the edge would come in among those of the aquarium.
  */
 export const TURNING_ROOM = 1.2;
+/** A school this far from its place on another screen starts there anew. */
+const FAR_OFF = 3;
 const TRAIL_SECONDS_PER_STEP = 0.15;
 const TRAIL_STEPS = 72;
 
@@ -69,6 +71,9 @@ export function createSchoolPath(
   }));
   let sinceStep = 0;
 
+  /** What is left to make up for to be where another screen shows the school. */
+  const missing: SchoolPoint = { x: 0, y: 0, z: 0 };
+
   const move = (seconds: number) => {
     const dx = goal.x - lead.x;
     const dz = goal.z - lead.z;
@@ -95,11 +100,61 @@ export function createSchoolPath(
     const taken = Math.max(0, lead.z - water.maxZ) / TURNING_ROOM;
     lead.z += ahead > 0 ? ahead * Math.max(0, 1 - taken) : ahead;
     lead.y += climb * SPEED * seconds;
+
+    // Slowly, so that nobody sees the school being moved.
+    const share = 1 - Math.exp(-2 * seconds);
+    for (const axis of ['x', 'y', 'z'] as const) {
+      const step = missing[axis] * share;
+      lead[axis] += step;
+      missing[axis] -= step;
+    }
   };
 
   return {
     setWater(next: SchoolWater) {
       water = next;
+    },
+
+    /** Where the school is and where it goes, for other screens. Widths are shares. */
+    describe(): number[] {
+      const { halfWidth } = water;
+      return [
+        lead.x / halfWidth,
+        lead.y,
+        lead.z,
+        heading,
+        turning,
+        climb,
+        goal.x / halfWidth,
+        goal.y,
+        goal.z,
+        toward,
+      ];
+    },
+
+    /** Swims like the school that another screen described. */
+    follow(told: readonly number[]) {
+      if (told.length !== 10) return;
+      const x = told[0] * water.halfWidth;
+      const [, y, z] = told;
+      [, , , heading, turning, climb] = told;
+      goal.x = told[6] * water.halfWidth;
+      [, , , , , , , goal.y, goal.z, toward] = told;
+
+      missing.x = x - lead.x;
+      missing.y = y - lead.y;
+      missing.z = z - lead.z;
+      if (Math.hypot(missing.x, missing.y, missing.z) < FAR_OFF) return;
+
+      missing.x = missing.y = missing.z = 0;
+      Object.assign(lead, { x, y, z });
+      trail.forEach((point, step) => {
+        const behind = step * SPEED * TRAIL_SECONDS_PER_STEP;
+        point.x = x - Math.cos(heading) * behind;
+        point.y = y;
+        // It came along its own water, not out of the tank or the far haze.
+        point.z = Math.max(water.minZ, Math.min(water.maxZ, z - Math.sin(heading) * behind));
+      });
     },
 
     update(seconds: number) {

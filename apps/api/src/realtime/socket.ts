@@ -9,6 +9,8 @@ import { aquariumAppearanceSchema } from '../schemas/aquarium.schema.js';
 import { countMeal } from '../services/growth.service.js';
 import { findGuestAquarium } from '../services/guest.service.js';
 import { aquariumTouchSchema } from '../schemas/touch.schema.js';
+import { aquariumMovementSchema, aquariumWatchSchema } from '../schemas/movement.schema.js';
+import { createSharedMovement } from './shared-movement.js';
 import { reportServerError } from '../lib/error-alerts.js';
 
 const FEED_COOLDOWN_MS = 3_000;
@@ -39,6 +41,7 @@ function growFish(aquariumId: string) {
 
 let io: Server | undefined;
 const aquariumRoom = (id: string) => `aquarium:${id}`;
+const sharedMovement = createSharedMovement(aquariumRoom);
 const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
 type JoinResult = { ok: boolean };
 /** The web app stops trying to connect when it reads this. */
@@ -206,6 +209,7 @@ export function initializeSocket(httpServer: HttpServer, webOrigin: string | str
     }
     socket.on('disconnect', () => {
       if (expiryTimer) clearTimeout(expiryTimer);
+      sharedMovement.leave(socket);
     });
 
     socket.on(
@@ -438,8 +442,25 @@ export function initializeSocket(httpServer: HttpServer, webOrigin: string | str
       socket.to(room).emit('aquarium:touch', parsed.data);
       if (parsed.data.touch.kind === 'water') growFish(parsed.data.aquariumId);
     });
+    // All screens that show an aquarium show the same movement. Joining the room
+    // was the check of access, as for touches.
+    socket.on('aquarium:watch', (payload: unknown, acknowledge?: unknown) => {
+      const parsed = aquariumWatchSchema.safeParse(payload);
+      const ok =
+        parsed.success && sharedMovement.watch(socket, parsed.data.aquariumId, parsed.data.aspect);
+      if (typeof acknowledge === 'function') acknowledge({ ok });
+    });
+    socket.on('aquarium:unwatch', (aquariumId: unknown) => {
+      if (typeof aquariumId === 'string') sharedMovement.unwatch(socket, aquariumId);
+    });
+    socket.on('aquarium:movement', (payload: unknown) => {
+      const parsed = aquariumMovementSchema.safeParse(payload);
+      if (!parsed.success) return;
+      sharedMovement.pass(socket, parsed.data.aquariumId, parsed.data.movement);
+    });
     socket.on('aquarium:leave', (aquariumId: unknown) => {
       if (typeof aquariumId === 'string' && socket.data.userId) {
+        sharedMovement.unwatch(socket, aquariumId);
         void socket.leave(aquariumRoom(aquariumId));
       }
     });

@@ -150,6 +150,18 @@ export function createReefLayer(
       for (const [id, { mover }] of items) if (id !== heldId) mover?.update(context);
     },
 
+    /** What the chests and the crabs do now, by id. */
+    describeMovers() {
+      const movers: Record<string, number[]> = {};
+      for (const [id, { mover }] of items) if (mover) movers[id] = mover.describe();
+      return movers;
+    },
+    followMovers(told: Record<string, number[]>, heldId: string | null = null) {
+      for (const [id, { mover }] of items) {
+        if (mover && id !== heldId && Object.hasOwn(told, id)) mover.follow(told[id]);
+      }
+    },
+
     isBuilding: () => waiting.size > 0,
     /** How many objects came after setInstances(), for whoever looks at where things stand. */
     getMadeLater: () => madeLater,

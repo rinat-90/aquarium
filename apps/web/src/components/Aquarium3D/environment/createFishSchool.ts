@@ -258,6 +258,11 @@ export function createFishSchool(scene: THREE.Scene, camera: THREE.PerspectiveCa
       for (const { path, minZ, maxZ } of schools) path.setWater(getSchoolWater(camera, minZ, maxZ));
     },
 
+    describe: () => schools.map(({ path }) => path.describe()),
+    follow(told: readonly number[][]) {
+      schools.forEach(({ path }, index) => told[index] && path.follow(told[index]));
+    },
+
     /** calm runs from 0 by day to 1 in the evening, when they swim slower. */
     update(deltaTime: number, calm: number) {
       const time = deltaTime * (1 - 0.4 * calm);

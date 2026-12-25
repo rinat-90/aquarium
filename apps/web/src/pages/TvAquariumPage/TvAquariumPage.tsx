@@ -13,6 +13,8 @@ import { TvCover } from '../../components/skeletons/TvCover';
 import './TvControls.css';
 import { TvPairingScreen, type TvDisplayCredentials } from './TvPairingScreen';
 import { tvPairingApi, TvApiError } from '../../lib/tv-pairing-api';
+import type { Socket } from 'socket.io-client';
+import { useMovementLink } from '../../hooks/useMovementLink';
 import { useKeepScreenOn } from '../../hooks/useKeepScreenOn';
 import { createTvSocket } from '../../lib/tv-socket';
 import { loadFishTexture } from '../../lib/fishTextures';
@@ -179,6 +181,8 @@ export function TvAquariumPage() {
 
   const [feedSequence, setFeedSequence] = useState(0);
   const viewRef = useRef<AquariumViewHandle>(null);
+  const [liveSocket, setLiveSocket] = useState<Socket | null>(null);
+  const movement = useMovementLink(liveSocket, loadedAquariumId);
 
   const enterFullscreen = async () => {
     try {
@@ -220,6 +224,7 @@ export function TvAquariumPage() {
     let currentAquariumId = credentials.aquariumId;
 
     const socket = createTvSocket(token);
+    setLiveSocket(socket);
 
     const reset = (reason: string) => {
       if (!active) return;
@@ -534,6 +539,7 @@ export function TvAquariumPage() {
         <Suspense fallback={null}>
           <ThreeAquariumView
             ref={viewRef}
+            movement={movement}
             createdFish={fish}
             aquariumId={loadedAquariumId}
             onIntroduction={setIntroduced}

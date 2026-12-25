@@ -29,6 +29,7 @@ import { createSandCaustics, type SandShadow } from './createSandCaustics';
 import { addUnderwaterLightToObject } from './environment/underwaterLight';
 
 import { reportError } from '../../lib/report-error';
+import type { MovementLink } from '../../lib/shared-movement';
 import { toFishSpecies } from '../../config/fishSpecies';
 import type { CreatedFish } from '../../types/fish.ts';
 import type { WaterEffect } from '../../features/ambience/synthesizeWater';
@@ -71,6 +72,9 @@ type ThreeAquariumViewProps = {
   ref?: Ref<AquariumViewHandle>;
   /** A touch on this screen, already shown here. */
   onTouch?: (touch: AquariumTouch) => void;
+
+  /** Moves everything the way the other screens with this aquarium do. */
+  movement?: MovementLink;
 
   /** Selects a touched fish. Without it, the fish reacts to the touch instead. */
   onFishSelect?: (fish: CreatedFish) => void;
@@ -139,6 +143,11 @@ const TV_OPENING_LIMIT_MS = 20_000;
 const TV_OPENING_WORK_MS = 25;
 /** The first frames send everything to the graphics chip, which takes long. */
 const TV_HIDDEN_FRAMES = 4;
+
+/** A screen that opens or wakes up puts everything in its place, and later only nudges it. */
+const CATCH_UP_SECONDS = 1.5;
+/** Messages come a little late. A smaller difference between the clocks is only that. */
+const CLOCK_TOLERANCE_SECONDS = 0.5;
 
 // Fish are small on a phone and move, so a finger may miss by this much.
 const FINGER_RADIUS_PX = 44;
@@ -219,6 +228,7 @@ export function ThreeAquariumView({
   feedSequence = 0,
   ref,
   onTouch,
+  movement,
   onFishSelect,
   aquariumId,
   onIntroduction,
@@ -314,6 +324,9 @@ export function ThreeAquariumView({
   onFishSelectRef.current = onFishSelect;
   const onTouchRef = useRef(onTouch);
   onTouchRef.current = onTouch;
+  const movementRef = useRef(movement);
+  movementRef.current = movement;
+  useEffect(() => () => movement?.stop(), [movement]);
   const isPreview = preview !== undefined;
   const previewRef = useRef(preview);
   previewRef.current = preview;
@@ -931,17 +944,13 @@ export function ThreeAquariumView({
     const handleDecorationPointerCancel = (event: PointerEvent) =>
       finishDecorationDrag(event, false);
 
-    // Both toolbar feeding and click-to-feed use the same engine and meshes.
+    let nextFood = 0;
+    // Both toolbar feeding and click-to-feed use the same engine.
     const spawnFood = (x: number, y: number, z: number) => {
-      const id = THREE.MathUtils.generateUUID();
-
+      // The screen that moves the fish drops the food for all of them.
+      if (aquarium.isFollowing()) return;
+      const id = `${Math.random().toString(36).slice(2, 8)}${nextFood++}`;
       aquarium.addFood({ id, position: { x, y, z } });
-
-      const pellet = new THREE.Mesh(foodGeometry, foodMaterial);
-      pellet.position.set(x, y, z);
-      scene.add(pellet);
-
-      foodMeshesRef.current.set(id, pellet);
     };
 
     feedFromToolbarRef.current = () => {
@@ -1138,6 +1147,29 @@ export function ThreeAquariumView({
     /** The new fish whose dive was heard. */
     let heardFishId: string | null = null;
 
+    /** The clock of everything that sways and shimmers, the same on all screens. */
+    let sceneTime = 0;
+    let catchUpUntil = CATCH_UP_SECONDS;
+    /** A screen that draws few frames falls behind the real time, and says so. */
+    let pace = 1;
+
+    /** Takes over what another screen shows, if one leads. */
+    const followOthers = (elapsed: number, frameSeconds: number) => {
+      if (frameSeconds > 1) catchUpUntil = elapsed + CATCH_UP_SECONDS;
+      const link = movementRef.current;
+      link?.watch(camera.aspect);
+      if (!link?.follows()) {
+        if (aquarium.isFollowing()) aquarium.stopFollowing();
+        return;
+      }
+      const news = link.takeNews();
+      if (!news) return;
+      aquarium.followMovement(news.aquarium, elapsed < catchUpUntil);
+      environment.followMovement(news.scenery);
+      const late = news.time - sceneTime;
+      sceneTime += Math.abs(late) > CLOCK_TOLERANCE_SECONDS ? late : late * 0.1;
+    };
+
     let previewReady = false;
     let lastFrameAt = -Infinity;
     let busyAt = 0;
@@ -1237,7 +1269,10 @@ export function ThreeAquariumView({
 
       if (graphicsQuality.isMeasuringScreen()) return;
 
-      environment.update(deltaTime, elapsed);
+      sceneTime += rawDeltaTime;
+      if (rawDeltaTime > 0) pace += (deltaTime / rawDeltaTime - pace) * 0.1;
+      followOthers(elapsed, rawDeltaTime);
+      environment.update(deltaTime, sceneTime);
       const calm = environment.getEvening();
       aquarium.setCalm(calm);
 
@@ -1250,6 +1285,11 @@ export function ThreeAquariumView({
       }
       restingPlaces.update(deltaTime, environment.getLayoutVersion(), floorAnimalSize);
       aquarium.update(deltaTime);
+      movementRef.current?.tell(() => ({
+        time: sceneTime,
+        aquarium: aquarium.describeMovement(pace),
+        scenery: environment.describeMovement(),
+      }));
       introductions.update(deltaTime);
 
       /*
@@ -1260,10 +1300,13 @@ export function ThreeAquariumView({
       for (const food of aquarium.getFood()) {
         existingFoodIds.add(food.id);
 
-        const pellet = foodMeshesRef.current.get(food.id);
+        let pellet = foodMeshesRef.current.get(food.id);
 
+        // It can also have been dropped on another screen.
         if (!pellet) {
-          continue;
+          pellet = new THREE.Mesh(foodGeometry, foodMaterial);
+          scene.add(pellet);
+          foodMeshesRef.current.set(food.id, pellet);
         }
 
         pellet.position.set(food.position.x, food.position.y, food.position.z);
