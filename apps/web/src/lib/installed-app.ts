@@ -1,11 +1,12 @@
 import { listenForInstallPrompt } from './install-offer';
 import { hasNewRelease } from './new-version';
+import { isTvBrowser } from './tv-browser';
 
 const CHECK_EVERY_MS = 60 * 60 * 1000;
 
 /** TVs and the pages inside the iPhone app have nobody to press Update and are never installed. */
 export function isInstallable(userAgent: string, pathname: string): boolean {
-  if (/web0s|webos|netcast|smart-?tv|tizen|hbbtv/i.test(userAgent)) return false;
+  if (isTvBrowser(userAgent)) return false;
   return !/^\/(tv\/?$|native)/.test(pathname);
 }
 

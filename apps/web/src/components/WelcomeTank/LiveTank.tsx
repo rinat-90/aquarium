@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ThreeAquariumView } from '../Aquarium3D/ThreeAquariumView';
+import { isTvBrowser } from '../../lib/tv-browser';
 import type { CreatedFish } from '../../types/fish';
 import { WELCOME_APPEARANCE } from './welcomeFish';
 
@@ -23,6 +24,7 @@ export function LiveTank({ fish, onLastFrame, onGiveUp }: Props) {
         createdFish={fish}
         appearance={WELCOME_APPEARANCE}
         embedded
+        tv={isTvBrowser()}
         onTouch={() => setTouched(true)}
         showDebugStats={false}
         preview={{

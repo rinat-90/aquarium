@@ -3,7 +3,7 @@ import { ModelSprite } from '../AquariumWindow/FishSprite';
 import { toFishSpecies } from '../../config/fishSpecies';
 import type { CreatedFish } from '../../types/fish';
 import { LiveBoundary } from '../../pages/AquariumsPage/LiveBoundary';
-import { canShowLiveCards, giveUpLiveCards } from '../../pages/AquariumsPage/liveSupport';
+import { canShowLiveTank, giveUpLiveCards } from '../../pages/AquariumsPage/liveSupport';
 import { WELCOME_THEME } from './welcomeFish';
 import './WelcomeTank.css';
 
@@ -46,7 +46,7 @@ export function WelcomeTank({ fish, places }: Props) {
   const tankRef = useRef<HTMLDivElement>(null);
   const lastFrameRef = useRef<HTMLCanvasElement>(null);
   const [onScreen, setOnScreen] = useState(false);
-  const [gaveUp, setGaveUp] = useState(() => !canShowLiveCards());
+  const [gaveUp, setGaveUp] = useState(() => !canShowLiveTank());
   const live = onScreen && !gaveUp;
 
   useEffect(() => {

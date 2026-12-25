@@ -43,6 +43,7 @@ import { isNewSinceLastVisit, restoredFishPosition, type SwimmingPosition } from
 import {
   createGraphicsQualityController,
   DEFAULT_GRAPHICS_LEVEL,
+  DEFAULT_TV_GRAPHICS_LEVEL,
   GRAPHICS_LEVELS,
   TV_GRAPHICS_LEVELS,
   PREVIEW_FPS,
@@ -675,8 +676,9 @@ export function ThreeAquariumView({
     const levels = tv ? TV_GRAPHICS_LEVELS : GRAPHICS_LEVELS;
     const graphicsQuality = isPreview
       ? createGraphicsQualityController(
-          Math.max(DEFAULT_GRAPHICS_LEVEL, readGraphicsLevel()),
+          Math.max(tv ? DEFAULT_TV_GRAPHICS_LEVEL : DEFAULT_GRAPHICS_LEVEL, readGraphicsLevel(tv)),
           PREVIEW_SPEED,
+          levels,
         )
       : createGraphicsQualityController(readGraphicsLevel(tv), undefined, levels);
     setTvFishDetail(tv);
@@ -684,7 +686,7 @@ export function ThreeAquariumView({
       if (isRecording) return 1;
       const screenRatio = window.devicePixelRatio || 1;
       const { maxPixelRatio } = levels[level];
-      if (!isPreview) return Math.min(screenRatio, maxPixelRatio);
+      if (!isPreview || tv) return Math.min(screenRatio, maxPixelRatio);
 
       // A small card may be sharp: it has few pixels anyway.
       const area = Math.max(1, container.clientWidth * container.clientHeight);
@@ -1257,8 +1259,9 @@ export function ThreeAquariumView({
 
       if (level !== currentLevel) {
         currentLevel = level;
-        // A still picture looks better than a preview in the lowest quality.
-        if (isPreview && levels[level].quality === 'low') {
+        // A still picture looks better than a preview in the lowest quality. The levels
+        // of a TV never get that bad, and there the preview fills the screen.
+        if (isPreview && !tv && levels[level].quality === 'low') {
           giveUpPreview();
           return;
         }
@@ -1480,6 +1483,7 @@ export function ThreeAquariumView({
 
       if (
         !previewReady &&
+        !opening &&
         (threeFishRef.current.size >= createdFishRef.current.length ||
           elapsed > PREVIEW_FISH_WAIT_SECONDS)
       ) {
