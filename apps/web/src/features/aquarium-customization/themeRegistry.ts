@@ -237,6 +237,53 @@ export const AQUARIUM_THEMES: readonly AquariumTheme[] = [
       evening: { glow: 3.6 },
     },
   },
+  {
+    id: 'whale-bay',
+    name: 'Whale Bay',
+    description: 'A whale and her calf in the distance',
+    emoji: '🐋',
+    gradient: 'linear-gradient(145deg,#5fb2dc,#17609b 55%,#06264a)',
+    preview: '/themes/whale-bay.webp',
+    alwaysAvailable: true,
+    appearance: { background: 'ocean', substrate: 'sand', lighting: 'sunny', bubbles: 'some' },
+    // Wide open water.
+    ambience: { sound: { humHz: 230, hum: 0.85, bubbles: 6, bubbleHz: 780 } },
+  },
+  {
+    id: 'dolphin-lagoon',
+    name: 'Dolphin Lagoon',
+    description: 'Dolphins and manta rays swim by',
+    emoji: '🐬',
+    gradient: 'linear-gradient(145deg,#7fe3dc,#1f9fb5 55%,#0a5573)',
+    preview: '/themes/dolphin-lagoon.webp',
+    alwaysAvailable: true,
+    appearance: {
+      background: 'coral',
+      substrate: 'white-sand',
+      lighting: 'sunny',
+      bubbles: 'some',
+    },
+  },
+  {
+    id: 'twilight-deep',
+    name: 'Twilight Deep',
+    description: 'A giant whale among glowing jellyfish',
+    emoji: '🪼',
+    gradient: 'linear-gradient(145deg,#7fa8ff,#2b3f8c 50%,#050d26)',
+    preview: '/themes/twilight-deep.webp',
+    alwaysAvailable: true,
+    appearance: {
+      background: 'deep-sea',
+      substrate: 'dark-gravel',
+      lighting: 'soft',
+      bubbles: 'some',
+    },
+    // Dark by day already, so the evening takes away less.
+    ambience: {
+      sound: { humHz: 180, hum: 0.95, bubbles: 3, bubbleHz: 600 },
+      evening: { high: '#b9b2c4', low: '#77749a' },
+    },
+  },
 ];
 
 // Preserve hand-placed decorations when applying a theme. Theme selection

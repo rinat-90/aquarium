@@ -86,6 +86,9 @@ export const themeIdSchema = z.enum([
   'glowing-reef',
   'reef-cave',
   'sunken-castle',
+  'whale-bay',
+  'dolphin-lagoon',
+  'twilight-deep',
 ]);
 
 const themeSceneryInstanceSchema = z.strictObject({

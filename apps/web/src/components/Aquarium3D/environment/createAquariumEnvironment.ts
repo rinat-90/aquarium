@@ -11,6 +11,7 @@ import { SUBSTRATE_COLORS, type createSandCaustics } from '../createSandCaustics
 import { getEveningLight } from '../../../features/ambience/themeAmbience';
 import { createBackground } from './createBackground';
 import { createCave } from './createCave';
+import { createDistantLife } from './createDistantLife';
 import { createFarScenery } from './createFarScenery';
 import { createFishSchool } from './createFishSchool';
 import { createEveningShade } from './createEveningShade';
@@ -124,9 +125,11 @@ export function createAquariumEnvironment(options: {
   let previousThemeSignature = '';
   let layoutVersion = 0;
 
-  // Behind the tank: a reef that fades into the water, and schools of small fish.
+  // Behind the tank: a reef that fades into the water, schools of small fish, and
+  // in some themes whales and other large animals.
   const farScenery = createFarScenery(scene);
   const fishSchool = createFishSchool(scene, options.camera);
+  const distantLife = createDistantLife(scene);
   const cave = createCave(scene);
 
   background.resize(options.camera);
@@ -304,13 +307,14 @@ export function createAquariumEnvironment(options: {
       HAZE_RANGE.near,
       HAZE_RANGE.far,
     );
-    fishSchool.setWater({
-      background: appearance.background,
+    const water = {
       depths: background.getWaterColor(new THREE.Color(), 0),
       surface: background.getWaterColor(new THREE.Color(), 1),
       hazeRange: HAZE_RANGE,
       brightness: mood === 'sunny' ? 1 : mood === 'night' ? 0.72 : 0.94,
-    });
+    };
+    fishSchool.setWater({ background: appearance.background, ...water });
+    distantLife.show(appearance, activeCamera, water);
     background.setGround(
       SUBSTRATE_COLORS[appearance.substrate],
       mood === 'sunny' ? 1 : mood === 'night' ? 0.4 : 0.9,
@@ -397,6 +401,7 @@ export function createAquariumEnvironment(options: {
       sandCaustics.update(elapsed);
 
       fishSchool.update(deltaTime, getEvening());
+      distantLife.update(elapsed);
 
       moverContext.deltaTime = deltaTime;
       moverContext.calm = getEvening();
@@ -429,6 +434,7 @@ export function createAquariumEnvironment(options: {
       farScenery.show(currentAppearance, camera);
       cave.show(Boolean(ENVIRONMENT_PRESETS[currentAppearance.background].inCave), camera);
       fishSchool.resize(camera);
+      distantLife.resize(camera);
 
       // Recalculate positions when the viewport changes.
       syncDecorations(true);
@@ -440,6 +446,7 @@ export function createAquariumEnvironment(options: {
       themeScenery.destroy();
       farScenery.destroy();
       fishSchool.destroy();
+      distantLife.destroy();
       cave.destroy();
 
       background.destroy();

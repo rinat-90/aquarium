@@ -147,6 +147,34 @@ const themes = [
       bubbles: 'some',
     },
   },
+  {
+    id: 'whale-bay',
+    name: 'Whale Bay',
+    emoji: '🐋',
+    appearance: { background: 'ocean', substrate: 'sand', lighting: 'sunny', bubbles: 'some' },
+  },
+  {
+    id: 'dolphin-lagoon',
+    name: 'Dolphin Lagoon',
+    emoji: '🐬',
+    appearance: {
+      background: 'coral',
+      substrate: 'white-sand',
+      lighting: 'sunny',
+      bubbles: 'some',
+    },
+  },
+  {
+    id: 'twilight-deep',
+    name: 'Twilight Deep',
+    emoji: '🪼',
+    appearance: {
+      background: 'deep-sea',
+      substrate: 'dark-gravel',
+      lighting: 'soft',
+      bubbles: 'some',
+    },
+  },
 ] as const;
 
 function canonical(value: unknown): string {
