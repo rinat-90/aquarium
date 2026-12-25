@@ -4,6 +4,8 @@ export type GraphicsLevel = {
   quality: GraphicsQuality;
   /** Upper limit for the canvas pixel ratio. */
   maxPixelRatio: number;
+  /** Draws this many frames a second. Without it, as many as the screen shows. */
+  fps?: number;
 };
 
 /** From sharpest to cheapest. Start sharp and step down only when needed. */
@@ -17,22 +19,41 @@ export const GRAPHICS_LEVELS: readonly GraphicsLevel[] = [
 
 export const DEFAULT_GRAPHICS_LEVEL = 1;
 
+/**
+ * A TV has a large screen and a weak processor. Seen from a sofa, an even 30
+ * frames a second looks better than an uneven 40, and a blurry picture shows at
+ * once. So a TV gives up frames first, and never gets as blurry as a phone may.
+ */
+export const TV_GRAPHICS_LEVELS: readonly GraphicsLevel[] = [
+  { quality: 'high', maxPixelRatio: 1.5 },
+  { quality: 'high', maxPixelRatio: 1 },
+  { quality: 'high', maxPixelRatio: 1, fps: 30 },
+  { quality: 'high', maxPixelRatio: 0.85, fps: 30 },
+  { quality: 'low', maxPixelRatio: 0.85, fps: 30 },
+  { quality: 'low', maxPixelRatio: 0.7, fps: 30 },
+];
+
+export const DEFAULT_TV_GRAPHICS_LEVEL = 2;
+
 // Remember what this screen can handle, so a slow TV starts at the right level.
 // The first key also kept levels of fast screens that a power saver had slowed down.
 const GRAPHICS_LEVEL_KEY = 'drawarium-graphics-level-2';
+const TV_GRAPHICS_LEVEL_KEY = 'drawarium-tv-graphics-level';
 
-export function readGraphicsLevel(): number {
+export function readGraphicsLevel(tv = false): number {
+  const usual = tv ? DEFAULT_TV_GRAPHICS_LEVEL : DEFAULT_GRAPHICS_LEVEL;
   try {
-    const saved = Number(localStorage.getItem(GRAPHICS_LEVEL_KEY) ?? DEFAULT_GRAPHICS_LEVEL);
-    return Number.isFinite(saved) ? saved : DEFAULT_GRAPHICS_LEVEL;
+    const key = tv ? TV_GRAPHICS_LEVEL_KEY : GRAPHICS_LEVEL_KEY;
+    const saved = Number(localStorage.getItem(key) ?? usual);
+    return Number.isFinite(saved) ? saved : usual;
   } catch {
-    return DEFAULT_GRAPHICS_LEVEL;
+    return usual;
   }
 }
 
-export function writeGraphicsLevel(level: number) {
+export function writeGraphicsLevel(level: number, tv = false) {
   try {
-    localStorage.setItem(GRAPHICS_LEVEL_KEY, String(level));
+    localStorage.setItem(tv ? TV_GRAPHICS_LEVEL_KEY : GRAPHICS_LEVEL_KEY, String(level));
   } catch {
     // Private browsing can block storage. The level is only a hint.
   }
@@ -47,6 +68,10 @@ const FULL_SPEED = { slowFps: SLOW_FPS, fastFps: FAST_FPS };
 /** A preview draws 30 frames a second, and never gets sharper than it started. */
 export const PREVIEW_FPS = 30;
 export const PREVIEW_SPEED = { slowFps: 22, fastFps: Infinity };
+
+/** A level with its own frame rate is too slow, or may be raised, below and above these shares. */
+const SLOW_SHARE_OF_LIMIT = 0.75;
+const FAST_SHARE_OF_LIMIT = 0.93;
 
 const SLOW_SAMPLES_TO_DROP = 2;
 const FAST_SAMPLES_TO_RAISE = 6;
@@ -65,6 +90,8 @@ export type GraphicsQualityController = {
   /** Returns the current level index after counting this frame. */
   update: (deltaTime: number) => number;
   getLevel: () => number;
+  /** Forgets the frames counted so far, because other work slowed them down. */
+  skip: () => void;
   /** While true, draw nothing: the speed of the screen itself is being measured. */
   isMeasuringScreen: () => boolean;
 };
@@ -72,13 +99,14 @@ export type GraphicsQualityController = {
 export function createGraphicsQualityController(
   initialLevel: number = DEFAULT_GRAPHICS_LEVEL,
   { slowFps, fastFps } = FULL_SPEED,
+  levels: readonly GraphicsLevel[] = GRAPHICS_LEVELS,
 ): GraphicsQualityController {
-  const lastLevel = GRAPHICS_LEVELS.length - 1;
+  const lastLevel = levels.length - 1;
   let level = Math.min(lastLevel, Math.max(0, Math.round(initialLevel)));
 
   // One slow start is forgiven. A level that is too slow twice is not tried
   // again, so quality does not keep flickering between two levels.
-  const failures = GRAPHICS_LEVELS.map(() => 0);
+  const failures = levels.map(() => 0);
   let elapsed = 0;
   let frames = 0;
   let slowSamples = 0;
@@ -93,6 +121,9 @@ export function createGraphicsQualityController(
     elapsed = 0;
     frames = 0;
   };
+
+  /** Frames a second that this level can reach on this screen. */
+  const goal = () => Math.min(screenFps, levels[level].fps ?? Infinity);
 
   const lower = () => {
     if (level === lastLevel) return;
@@ -111,7 +142,7 @@ export function createGraphicsQualityController(
 
     screenFps = measuredFps;
     // Less detail cannot help a device that already keeps up with its screen.
-    if (slowSampleFps < screenFps * SLOW_SCREEN_SHARE) lower();
+    if (slowSampleFps < goal() * SLOW_SCREEN_SHARE) lower();
   };
 
   const update = (deltaTime: number): number => {
@@ -139,8 +170,11 @@ export function createGraphicsQualityController(
     // The power saver is off again.
     if (fps > screenFps * 1.2) screenFps = Infinity;
 
-    slowSamples = fps < Math.min(slowFps, screenFps * SLOW_SCREEN_SHARE) ? slowSamples + 1 : 0;
-    fastSamples = fps > Math.min(fastFps, screenFps * FAST_SCREEN_SHARE) ? fastSamples + 1 : 0;
+    const limit = levels[level].fps ?? Infinity;
+    const slow = Math.min(slowFps, screenFps * SLOW_SCREEN_SHARE, limit * SLOW_SHARE_OF_LIMIT);
+    const fast = Math.min(fastFps, screenFps * FAST_SCREEN_SHARE, limit * FAST_SHARE_OF_LIMIT);
+    slowSamples = fps < slow ? slowSamples + 1 : 0;
+    fastSamples = fps > fast ? fastSamples + 1 : 0;
 
     if (slowSamples >= SLOW_SAMPLES_TO_DROP) {
       slowSamples = 0;
@@ -157,5 +191,11 @@ export function createGraphicsQualityController(
     return level;
   };
 
-  return { update, getLevel: () => level, isMeasuringScreen: () => screenIntervals !== null };
+  const skip = () => {
+    resetSample();
+    slowSamples = 0;
+    screenIntervals = null;
+  };
+
+  return { update, skip, getLevel: () => level, isMeasuringScreen: () => screenIntervals !== null };
 }

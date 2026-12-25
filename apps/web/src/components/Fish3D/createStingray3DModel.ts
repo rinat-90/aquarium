@@ -9,6 +9,7 @@ import {
   type SwimUniforms,
 } from './realistic/fishMaterials';
 import { clamp01, noise, smooth, toTexture } from './realistic/fishTextures';
+import { pictureSize } from './realistic/fishDetail';
 import { createGlance } from './realistic/glance';
 import { buildSurface } from './realistic/surface';
 
@@ -142,8 +143,8 @@ function placeSpots(): Spot[] {
 
 /** Around the disc from behind to the snout, and from the back to the belly. */
 function drawDisc() {
-  const width = 640;
-  const height = 512;
+  const width = pictureSize(640);
+  const height = pictureSize(512);
   const data = new Uint8Array(width * height * 4);
   const spots = placeSpots();
   for (let px = 0; px < width; px += 1) {
@@ -185,8 +186,8 @@ function drawDisc() {
 
 /** Stripes in the color of the spots run along both sides of the tail. */
 function drawTail() {
-  const width = 64;
-  const height = 256;
+  const width = pictureSize(64);
+  const height = pictureSize(256);
   const data = new Uint8Array(width * height * 4);
   for (let py = 0; py < height; py += 1) {
     const along = (py + 0.5) / height;

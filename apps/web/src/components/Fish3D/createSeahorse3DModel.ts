@@ -10,6 +10,7 @@ import {
   type SwimUniforms,
 } from './realistic/fishMaterials';
 import { clamp01, drawFin, noise, smooth, toTexture } from './realistic/fishTextures';
+import { pictureSize } from './realistic/fishDetail';
 import { createGlance } from './realistic/glance';
 import { createRingedBody } from './realistic/ringedBody';
 
@@ -135,8 +136,8 @@ function buildCrown() {
 
 /** Bony rings, a pale belly and fine pale dots. It runs from the tail to the snout. */
 function drawSeahorseSkin() {
-  const width = 1024;
-  const height = 256;
+  const width = pictureSize(1024);
+  const height = pictureSize(256);
   const data = new Uint8Array(width * height * 4);
   for (let py = 0; py < height; py += 1) {
     const y = (py + 0.5) / height;

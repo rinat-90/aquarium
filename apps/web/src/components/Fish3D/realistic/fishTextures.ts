@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { pictureSize } from './fishDetail';
 
 export const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
 export const smooth = (from: number, to: number, value: number) => {
@@ -56,7 +57,9 @@ export function drawSkin({
   spots,
   patches = [],
 }: SkinPattern) {
-  const data = new Uint8Array(SKIN_WIDTH * SKIN_HEIGHT * 4);
+  const columns = pictureSize(SKIN_WIDTH);
+  const rows = pictureSize(SKIN_HEIGHT);
+  const data = new Uint8Array(columns * rows * 4);
   const [along, around] = scales ?? [1, 1];
   const scaled = scales ? 1 : 0;
   const dots = Array.from({ length: spots?.[0] ?? 0 }, (_, i) => ({
@@ -65,10 +68,10 @@ export function drawSkin({
     size: 0.006 + noise(i, 3) * 0.013,
   }));
 
-  for (let py = 0; py < SKIN_HEIGHT; py += 1) {
-    const y = (py + 0.5) / SKIN_HEIGHT;
-    for (let px = 0; px < SKIN_WIDTH; px += 1) {
-      const x = (px + 0.5) / SKIN_WIDTH;
+  for (let py = 0; py < rows; py += 1) {
+    const y = (py + 0.5) / rows;
+    for (let px = 0; px < columns; px += 1) {
+      const x = (px + 0.5) / columns;
 
       // Each scale is a disc that covers the next one towards the tail, so only
       // its round rear edge shows. Every other column is shifted by half a scale.
@@ -144,14 +147,14 @@ export function drawSkin({
         pale *= 1 - black;
       }
 
-      const i = (py * SKIN_WIDTH + px) * 4;
+      const i = (py * columns + px) * 4;
       data[i] = Math.round(clamp01(dark) * 255);
       data[i + 1] = Math.round(clamp01(pale) * 255);
       data[i + 2] = Math.round(clamp01(scale) * 255);
       data[i + 3] = Math.round(clamp01(accent) * 255);
     }
   }
-  return toTexture(data, SKIN_WIDTH, SKIN_HEIGHT);
+  return toTexture(data, columns, rows);
 }
 
 const FIN_SIZE = 256;
@@ -162,16 +165,17 @@ const FIN_SIZE = 256;
  * ends early between the rays, so their tips stand free, and `bands` cross them.
  */
 export function drawFin(rays: number, spots: number, clear: number, notch = 0, bands = 0) {
-  const data = new Uint8Array(FIN_SIZE * FIN_SIZE * 4);
+  const size = pictureSize(FIN_SIZE);
+  const data = new Uint8Array(size * size * 4);
   const dots = Array.from({ length: spots }, (_, i) => ({
     x: 0.04 + noise(i, 7) * 0.92,
     y: 0.25 + noise(i, 8) * 0.68,
     size: 0.012 + noise(i, 9) * 0.022,
   }));
-  for (let py = 0; py < FIN_SIZE; py += 1) {
-    const v = (py + 0.5) / FIN_SIZE;
-    for (let px = 0; px < FIN_SIZE; px += 1) {
-      const u = (px + 0.5) / FIN_SIZE;
+  for (let py = 0; py < size; py += 1) {
+    const v = (py + 0.5) / size;
+    for (let px = 0; px < size; px += 1) {
+      const u = (px + 0.5) / size;
       const ray = u * rays;
       const index = Math.floor(ray);
       const fork = notch ? 0 : smooth(0.4, 0.95, v) * 0.22;
@@ -201,12 +205,12 @@ export function drawFin(rays: number, spots: number, clear: number, notch = 0, b
         }
       }
       solid *= 1 - smooth(edge - 0.03, edge + 0.008, v);
-      const i = (py * FIN_SIZE + px) * 4;
+      const i = (py * size + px) * 4;
       data[i] = Math.round(clamp01(dark) * 255);
       data[i + 1] = Math.round(clamp01(solid) * 255);
       data[i + 2] = Math.round(band * 0.92 * 255);
       data[i + 3] = 255;
     }
   }
-  return toTexture(data, FIN_SIZE, FIN_SIZE);
+  return toTexture(data, size, size);
 }

@@ -9,6 +9,7 @@ import {
   type SwimUniforms,
 } from './realistic/fishMaterials';
 import { clamp01, noise, smooth, toTexture } from './realistic/fishTextures';
+import { pictureSize } from './realistic/fishDetail';
 import { createGlance } from './realistic/glance';
 
 /** A green sea turtle: a domed shell of plates, and wings for front legs. Forward is +X. */
@@ -202,8 +203,8 @@ function nearestPlate(plates: Plate[], x: number, across: number) {
 
 /** Five plates along the back, four on each side, and a row around the rim. */
 function drawShell() {
-  const width = 640;
-  const height = 320;
+  const width = pictureSize(640);
+  const height = pictureSize(320);
   const data = new Uint8Array(width * height * 4);
   const plates: Plate[] = [];
   for (let i = 0; i < 5; i += 1) plates.push({ x: -0.82 + i * 0.41, across: 0 });
@@ -256,7 +257,7 @@ function drawShell() {
 
 /** Dark plates with pale skin between them, as on the head and the flippers of a sea turtle. */
 function drawTurtleSkin() {
-  const size = 384;
+  const size = pictureSize(384);
   const cells = 15;
   const data = new Uint8Array(size * size * 4);
   for (let py = 0; py < size; py += 1) {

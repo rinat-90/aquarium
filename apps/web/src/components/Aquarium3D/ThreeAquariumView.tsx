@@ -34,6 +34,7 @@ import type { CreatedFish } from '../../types/fish.ts';
 import type { WaterEffect } from '../../features/ambience/synthesizeWater';
 import type { AquariumTouch, AquariumViewHandle } from '../../types/aquarium-touch';
 
+import { setTvFishDetail } from '../Fish3D/realistic/fishDetail';
 import { createFishGrowth, type FishGrowth } from './fishGrowth';
 import { createFishIntroductions, planShot } from './fishIntroduction';
 import { isNewSinceLastVisit, restoredFishPosition, type SwimmingPosition } from './fishPlacement';
@@ -42,6 +43,7 @@ import {
   createGraphicsQualityController,
   DEFAULT_GRAPHICS_LEVEL,
   GRAPHICS_LEVELS,
+  TV_GRAPHICS_LEVELS,
   PREVIEW_FPS,
   PREVIEW_SPEED,
   readGraphicsLevel,
@@ -90,6 +92,9 @@ type ThreeAquariumViewProps = {
   /** Render inside a parent container instead of covering the viewport. */
   embedded?: boolean;
 
+  /** Set on a TV: a large screen with a weak processor, seen from a sofa. */
+  tv?: boolean;
+
   /** Set for a small live picture of the aquarium, which must cost little. */
   preview?: AquariumPreview;
 
@@ -119,6 +124,9 @@ export type AquariumPreview = {
 // Show a preview without the fish that are still loading after this long.
 const PREVIEW_FISH_WAIT_SECONDS = 2;
 const PREVIEW_MAX_PIXELS = 1_000_000;
+
+/** Making fish and scenery slows the first frames down, which says nothing about the device. */
+const SETTLE_SECONDS = 1.5;
 
 // Fish are small on a phone and move, so a finger may miss by this much.
 const FINGER_RADIUS_PX = 44;
@@ -207,6 +215,7 @@ export function ThreeAquariumView({
   interactive = true,
   showDebugStats = import.meta.env.DEV,
   embedded = false,
+  tv = false,
   preview,
   recording,
   decorationEditing = false,
@@ -262,6 +271,13 @@ export function ThreeAquariumView({
   const threeFishRef = useRef(new Map<string, RenderedFish>());
 
   const loadingFishRef = useRef(new Set<string>());
+
+  // Making a 3D fish takes a moment, so each waits for a frame of its own. The
+  // water is on the screen first, and it keeps moving while the fish come in.
+  const waitingForFrameRef = useRef<(() => void)[]>([]);
+  const nextFrame = () => new Promise<void>((resolve) => waitingForFrameRef.current.push(resolve));
+  /** Prepares a fish for drawing without holding up the picture. */
+  const prepareRef = useRef<((object: THREE.Object3D) => Promise<unknown>) | null>(null);
 
   const createdFishRef = useRef(createdFish);
   // Fish already in the aquarium when this display opens should not replay an entrance.
@@ -418,6 +434,15 @@ export function ThreeAquariumView({
       if (created.type === 'drawn') {
         view = await createThreeFish(created.image, 1.6 * created.size, created.headDirection);
       } else {
+        await nextFrame();
+        if (
+          sceneRef.current !== scene ||
+          !createdFishRef.current.some((item) => item.id === created.id)
+        ) {
+          introductions.remove(created.id);
+          aquarium.removeFish(created.id);
+          return;
+        }
         view = createThreeModelFish(
           created.bodyColor,
           created.finColor,
@@ -426,6 +451,9 @@ export function ThreeAquariumView({
           model,
         );
       }
+
+      addUnderwaterLightToObject(view.group);
+      await prepareRef.current?.(view.group);
 
       // The fish may have been released while its texture was loading.
       if (!createdFishRef.current.some((item) => item.id === created.id)) {
@@ -480,8 +508,6 @@ export function ThreeAquariumView({
 
       const fullScale = view.group.scale.x;
       view.group.scale.setScalar(fullScale * growth.scale());
-
-      addUnderwaterLightToObject(view.group);
 
       view.group.traverse((object) => {
         object.userData.fishId = created.id;
@@ -618,16 +644,18 @@ export function ThreeAquariumView({
      */
     const underwaterEffects = createUnderwaterEffects(scene, tankWidth, tankHeight, tankDepth);
 
+    const levels = tv ? TV_GRAPHICS_LEVELS : GRAPHICS_LEVELS;
     const graphicsQuality = isPreview
       ? createGraphicsQualityController(
           Math.max(DEFAULT_GRAPHICS_LEVEL, readGraphicsLevel()),
           PREVIEW_SPEED,
         )
-      : createGraphicsQualityController(readGraphicsLevel());
+      : createGraphicsQualityController(readGraphicsLevel(tv), undefined, levels);
+    setTvFishDetail(tv);
     const pixelRatioFor = (level: number) => {
       if (isRecording) return 1;
       const screenRatio = window.devicePixelRatio || 1;
-      const { maxPixelRatio } = GRAPHICS_LEVELS[level];
+      const { maxPixelRatio } = levels[level];
       if (!isPreview) return Math.min(screenRatio, maxPixelRatio);
 
       // A small card may be sharp: it has few pixels anyway.
@@ -638,6 +666,18 @@ export function ThreeAquariumView({
     };
 
     /*
+     * Renderer
+     */
+    const renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      alpha: true,
+      powerPreference: isPreview ? 'low-power' : 'default',
+    });
+    // Asking for the errors of every shader makes the browser wait for each one.
+    renderer.debug.checkShaderErrors = import.meta.env.DEV;
+    const tvRenderer = tv ? renderer : undefined;
+
+    /*
      * Dynamic water lighting.
      *
      * This renders animated sunlight shafts and
@@ -646,7 +686,8 @@ export function ThreeAquariumView({
      */
     const waterEffects = createWaterEffects(
       scene,
-      GRAPHICS_LEVELS[graphicsQuality.getLevel()].quality,
+      levels[graphicsQuality.getLevel()].quality,
+      tvRenderer,
     );
 
     /*
@@ -669,16 +710,7 @@ export function ThreeAquariumView({
 
     waterEffects.setCamera(camera);
 
-    const sandCaustics = createSandCaustics(scene, camera);
-
-    /*
-     * Renderer
-     */
-    const renderer = new THREE.WebGLRenderer({
-      antialias: true,
-      alpha: true,
-      powerPreference: isPreview ? 'low-power' : 'default',
-    });
+    const sandCaustics = createSandCaustics(scene, camera, tvRenderer);
 
     renderer.setClearColor(0x000000, 0);
 
@@ -766,13 +798,15 @@ export function ThreeAquariumView({
       underwaterEffects,
       waterEffects,
       sandCaustics,
+      tvRenderer,
     });
     environmentRef.current = environment;
     const restingPlaces = createRestingPlaceFinder(environment.getRestingPlaces, (places) =>
       aquarium.setRestingPlaces(places),
     );
     environment.setEvening(eveningRef.current ?? false, true);
-    environment.setQuality(GRAPHICS_LEVELS[graphicsQuality.getLevel()].quality);
+    environment.setQuality(levels[graphicsQuality.getLevel()].quality);
+    prepareRef.current = (object) => renderer.compileAsync(object, camera, scene);
     environment.setSelectedDecoration(selectedDecorationId);
 
     /*
@@ -1090,6 +1124,7 @@ export function ThreeAquariumView({
 
     let previewReady = false;
     let lastFrameAt = -Infinity;
+    let busyAt = 0;
 
     const animate = (now = performance.now()) => {
       if (cancelled) {
@@ -1098,9 +1133,15 @@ export function ThreeAquariumView({
 
       animationFrame = requestAnimationFrame(animate);
 
-      if (isPreview) {
+      // While the speed of the screen is measured, every frame counts.
+      const fps = isPreview
+        ? PREVIEW_FPS
+        : isRecording || graphicsQuality.isMeasuringScreen()
+          ? undefined
+          : levels[currentLevel].fps;
+      if (fps) {
         // Screens refresh a little early or late, so allow a few milliseconds.
-        if (now - lastFrameAt < 1000 / PREVIEW_FPS - 4) return;
+        if (now - lastFrameAt < 1000 / fps - 4) return;
         lastFrameAt = now;
       }
 
@@ -1108,6 +1149,9 @@ export function ThreeAquariumView({
       const deltaTime = Math.min(rawDeltaTime, 0.05);
 
       const elapsed = clock.elapsedTime;
+
+      if (loadingFishRef.current.size > 0 || environment.isBuilding()) busyAt = elapsed;
+      if (elapsed - busyAt < SETTLE_SECONDS) graphicsQuality.skip();
 
       // Use the real frame interval for performance measurements.
       const level = isRecording ? currentLevel : graphicsQuality.update(rawDeltaTime);
@@ -1123,7 +1167,7 @@ export function ThreeAquariumView({
 
           fpsOverlay.textContent = [
             `FPS: ${fps}`,
-            `Quality: ${GRAPHICS_LEVELS[level].quality.toUpperCase()} (${level})`,
+            `Quality: ${levels[level].quality.toUpperCase()} (${level})`,
             `Pixel ratio: ${renderer.getPixelRatio().toFixed(2)}`,
             `Fish: ${threeFishRef.current.size}`,
             `Draw calls: ${renderInfo.calls}`,
@@ -1140,13 +1184,13 @@ export function ThreeAquariumView({
       if (level !== currentLevel) {
         currentLevel = level;
         // A still picture looks better than a preview in the lowest quality.
-        if (isPreview && GRAPHICS_LEVELS[level].quality === 'low') {
+        if (isPreview && levels[level].quality === 'low') {
           giveUpPreview();
           return;
         }
-        environment.setQuality(GRAPHICS_LEVELS[level].quality);
+        environment.setQuality(levels[level].quality);
         renderer.setPixelRatio(pixelRatioFor(level));
-        if (!isPreview) writeGraphicsLevel(level);
+        if (!isPreview) writeGraphicsLevel(level, tv);
       }
 
       if (graphicsQuality.isMeasuringScreen()) return;
@@ -1342,6 +1386,7 @@ export function ThreeAquariumView({
 
       renderer.render(scene, camera);
       recordingRef.current?.onFrame(renderer.domElement);
+      waitingForFrameRef.current.shift()?.();
 
       if (
         !previewReady &&
@@ -1401,6 +1446,7 @@ export function ThreeAquariumView({
      */
     return () => {
       cancelled = true;
+      prepareRef.current = null;
       feedFromToolbarRef.current = null;
       showTouchRef.current = null;
       drawLastFrameRef.current = null;
@@ -1430,6 +1476,9 @@ export function ThreeAquariumView({
       sceneRef.current = null;
 
       aquariumRef.current = null;
+
+      // They notice that this aquarium is gone.
+      for (const resolve of waitingForFrameRef.current.splice(0)) resolve();
 
       for (const rendered of threeFishRef.current.values()) {
         rendered.view.destroy();
@@ -1471,7 +1520,7 @@ export function ThreeAquariumView({
       fpsOverlay?.remove();
       renderer.domElement.remove();
     };
-  }, [interactive, showDebugStats, isPreview, isRecording]);
+  }, [interactive, showDebugStats, isPreview, isRecording, tv]);
 
   const selectedDecoration = (appearance?.decorationInstances ?? []).find(
     (item) => item.id === selectedDecorationId,

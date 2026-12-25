@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { drawSmall } from './smallPicture';
 import { FAR_GROUND_GLSL } from './farGround';
 import type { AquariumEnvironmentPreset } from './presets';
 
@@ -12,7 +13,12 @@ const HAZE_MIX = 0.42;
 
 const displayColor = (hex: string) => new THREE.Color().setStyle(hex, THREE.LinearSRGBColorSpace);
 
-export function createBackground(scene: THREE.Scene, preset: AquariumEnvironmentPreset) {
+export function createBackground(
+  scene: THREE.Scene,
+  preset: AquariumEnvironmentPreset,
+  /** Set on a TV, to draw the water with less work. */
+  tvRenderer?: THREE.WebGLRenderer,
+) {
   const uniforms = {
     topColor: { value: displayColor(preset.background.top) },
     bottomColor: { value: displayColor(preset.background.bottom) },
@@ -132,6 +138,7 @@ export function createBackground(scene: THREE.Scene, preset: AquariumEnvironment
   mesh.frustumCulled = false;
   mesh.renderOrder = -10000;
   scene.add(mesh);
+  const small = tvRenderer && drawSmall(tvRenderer, mesh);
 
   return {
     setPreset(nextPreset: AquariumEnvironmentPreset) {
@@ -163,12 +170,14 @@ export function createBackground(scene: THREE.Scene, preset: AquariumEnvironment
     },
     update(elapsed: number) {
       uniforms.uTime.value = elapsed;
+      small?.update();
     },
     resize(camera: THREE.PerspectiveCamera) {
       uniforms.uAspect.value = camera.aspect;
     },
     destroy() {
       scene.remove(mesh);
+      small?.destroy();
       geometry.dispose();
       material.dispose();
     },

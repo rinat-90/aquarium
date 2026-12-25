@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { shapeSteps } from './fishDetail';
 
 type SurfacePoint = {
   point: THREE.Vector3;
@@ -12,11 +13,13 @@ type SurfacePoint = {
  * are given for each point.
  */
 export function buildSurface(
-  columns: number,
-  rows: number,
+  fullColumns: number,
+  fullRows: number,
   at: (across: number, along: number) => SurfacePoint,
   attributes: Record<string, (across: number, along: number) => number[]>,
 ) {
+  const columns = shapeSteps(fullColumns);
+  const rows = shapeSteps(fullRows);
   const positions: number[] = [];
   const normals: number[] = [];
   const extra = Object.entries(attributes).map(([name, read]) => ({
