@@ -177,6 +177,9 @@ describe('fish HTTP routes', () => {
     'turtle',
     'jellyfish',
     'seahorse',
+    'sea-dragon',
+    'lionfish',
+    'pufferfish',
     'finny',
   ])('creates a %s', async (species) => {
     const response = await request({

@@ -136,6 +136,17 @@ const themes = [
     emoji: '🪨',
     appearance: { background: 'cave', substrate: 'sand', lighting: 'sunny', bubbles: 'some' },
   },
+  {
+    id: 'sunken-castle',
+    name: 'Sunken Castle',
+    emoji: '🏰',
+    appearance: {
+      background: 'kelp-forest',
+      substrate: 'sand',
+      lighting: 'sunny',
+      bubbles: 'some',
+    },
+  },
 ] as const;
 
 function canonical(value: unknown): string {

@@ -16,6 +16,9 @@ const CLOSER: Partial<Record<FishSpeciesId, Framing>> = {
   turtle: { preview: 0.88, picture: 0.88 },
   jellyfish: { preview: 1.08, picture: 1.08 },
   seahorse: { preview: 1.08, picture: 1.08 },
+  'sea-dragon': { preview: 0.98, picture: 0.98 },
+  lionfish: { preview: 1, picture: 0.96 },
+  pufferfish: { preview: 1.12, picture: 1 },
 };
 
 /** How much larger than the animal's bounding sphere the view around it is. */

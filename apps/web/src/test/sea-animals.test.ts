@@ -7,7 +7,17 @@ import { createThreeModelFish } from '../components/Aquarium3D/ThreeModelFish';
 import { createFishModel } from '../components/Fish3D/createFishModel';
 import { FISH_SPECIES_LIST } from '../config/fishSpecies';
 
-const ANIMALS = ['turtle', 'jellyfish', 'seahorse', 'stingray', 'octopus', 'shark'] as const;
+const ANIMALS = [
+  'turtle',
+  'jellyfish',
+  'seahorse',
+  'stingray',
+  'octopus',
+  'shark',
+  'sea-dragon',
+  'lionfish',
+  'pufferfish',
+] as const;
 
 beforeAll(() => {
   // jsdom has no canvas, and nothing is painted here.
@@ -134,6 +144,60 @@ describe('how sea animals turn', () => {
       expect(back.z).toBeGreaterThan(0.2);
       turtle.destroy();
     }
+  });
+});
+
+describe('a pufferfish', () => {
+  const makeTank = () => {
+    const tank = new Aquarium({ width: 16, height: 10, depth: 10 });
+    const puffer = tank.createFish('puffer', 1, 'pufferfish');
+    const swim = (seconds: number) => {
+      for (let i = 0; i < seconds * 30; i += 1) tank.update(1 / 30);
+    };
+    return { tank, puffer, swim };
+  };
+
+  it('blows itself up when it is touched, and calms down again', () => {
+    const { tank, swim } = makeTank();
+    swim(1);
+    expect(tank.isPuffed('puffer')).toBe(false);
+    tank.touchFish('puffer');
+    swim(1);
+    expect(tank.isPuffed('puffer')).toBe(true);
+    swim(6);
+    expect(tank.isPuffed('puffer')).toBe(false);
+  });
+
+  it('does so when a shark comes close, but not all the time', () => {
+    const { tank, puffer, swim } = makeTank();
+    const shark = tank.createFish('shark', 1, 'shark');
+    const meet = () => {
+      shark.position = { ...puffer.position, x: puffer.position.x + 1.5 };
+      tank.update(1 / 30);
+    };
+    meet();
+    expect(tank.isPuffed('puffer')).toBe(true);
+    swim(7);
+    meet();
+    expect(tank.isPuffed('puffer')).toBe(false);
+  });
+
+  it('leaves other fish as they are', () => {
+    const { tank, swim } = makeTank();
+    tank.createFish('fish', 1, 'basic');
+    tank.touchFish('fish');
+    swim(1);
+    expect(tank.isPuffed('fish')).toBe(false);
+  });
+
+  it('carries its fins and eyes along when it swells', () => {
+    const { fish } = createFishModel('pufferfish', '#ffffff', '#ffffff');
+    fish.group.traverse((part) => {
+      if (!(part instanceof THREE.Mesh)) return;
+      const { position, aThorn } = part.geometry.attributes;
+      expect(aThorn.count).toBe(position.count);
+    });
+    fish.dispose();
   });
 });
 

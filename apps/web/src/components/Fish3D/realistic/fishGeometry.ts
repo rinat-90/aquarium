@@ -35,6 +35,8 @@ export type FinShape = {
   wing?: Wing;
   /** How much of the body color the whole fin takes, from 0 to 1. */
   bodyColor?: number;
+  /** Shows only this share of the drawn rays, from the root. Leaves out the free tips of `finNotch`. */
+  reach?: number;
   /** How black the outer edge is, and the first and last rays. */
   blackEdge?: number;
   blackSides?: number;
@@ -149,7 +151,15 @@ const curve = (points: [number, number][]) =>
   );
 
 function buildFin(shape: FinShape, detail: number, side: number, splay = 0) {
-  const { wave = 1, bow = 0, pairAt = 0, bodyColor = 0, blackEdge = 0, blackSides = 0 } = shape;
+  const {
+    wave = 1,
+    bow = 0,
+    pairAt = 0,
+    bodyColor = 0,
+    blackEdge = 0,
+    blackSides = 0,
+    reach = 1,
+  } = shape;
   const columns = Math.round(26 * detail);
   const rows = Math.round(10 * detail);
   const root = curve(shape.root);
@@ -170,7 +180,7 @@ function buildFin(shape: FinShape, detail: number, side: number, splay = 0) {
       point.y += bow * (1 - 2 * u) * Math.sin(v * Math.PI);
       const cup = side ? 0 : 0.03 * Math.sin(v * Math.PI) * Math.sin(u * Math.PI);
       points.push(point.x, point.y, side * pairAt + cup + splay * v);
-      uvs.push(u, v);
+      uvs.push(u, v * reach);
       moves.push(v * wave, hinge.x, side * pairAt, side);
       looks.push(bodyColor, blackEdge, blackSides);
       if (i === columns || j === rows) continue;

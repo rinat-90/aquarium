@@ -158,9 +158,10 @@ const FIN_SIZE = 256;
 
 /**
  * Rays run from the root (v = 0) to the edge (v = 1) and fork on the way. With no rays
- * it is a smooth fin of a shark. The edge is `clear` by that much.
+ * it is a smooth fin of a shark. The edge is `clear` by that much. With a `notch` the skin
+ * ends early between the rays, so their tips stand free, and `bands` cross them.
  */
-export function drawFin(rays: number, spots: number, clear: number) {
+export function drawFin(rays: number, spots: number, clear: number, notch = 0, bands = 0) {
   const data = new Uint8Array(FIN_SIZE * FIN_SIZE * 4);
   const dots = Array.from({ length: spots }, (_, i) => ({
     x: 0.04 + noise(i, 7) * 0.92,
@@ -173,15 +174,24 @@ export function drawFin(rays: number, spots: number, clear: number) {
       const u = (px + 0.5) / FIN_SIZE;
       const ray = u * rays;
       const index = Math.floor(ray);
-      const fork = smooth(0.4, 0.95, v) * 0.22;
+      const fork = notch ? 0 : smooth(0.4, 0.95, v) * 0.22;
       const off = Math.abs(ray - index - 0.5);
       const line = rays === 0 ? 0 : 1 - smooth(0.05, 0.17, Math.abs(off - fork));
       // The skin is worn a little between the tips of the rays.
       const edge =
-        rays === 0 ? 0.99 : 0.99 - 0.016 * smooth(0.2, 0.5, off) - noise(index, 4) * 0.012;
+        rays === 0
+          ? 0.99
+          : 0.99 -
+            0.016 * smooth(0.2, 0.5, off) -
+            noise(index, 4) * 0.012 -
+            notch * smooth(0.09, 0.4, off) ** 0.6;
 
-      let dark = 1 - 0.36 * line;
-      let solid = 0.97 - clear * smooth(0.1, 0.95, v) + 0.25 * line * v;
+      let dark = 1 - 0.36 * line * (notch ? 0.3 : 1);
+      // Bands do not quite meet from one ray to the next.
+      const wave = Math.sin((v + noise(index, 5) * 0.03) * bands * Math.PI * 2);
+      const band = smooth(-0.1, 0.35, wave);
+      let solid = 0.97 - clear * smooth(0.1, notch ? 0.4 : 0.95, v) + 0.25 * line * v;
+      if (notch) solid += clear * line;
       for (const dot of dots) {
         const reach = Math.hypot(u - dot.x, (v - dot.y) * 1.4) / dot.size;
         if (reach < 1.2) {
@@ -194,6 +204,7 @@ export function drawFin(rays: number, spots: number, clear: number) {
       const i = (py * FIN_SIZE + px) * 4;
       data[i] = Math.round(clamp01(dark) * 255);
       data[i + 1] = Math.round(clamp01(solid) * 255);
+      data[i + 2] = Math.round(band * 0.92 * 255);
       data[i + 3] = 255;
     }
   }

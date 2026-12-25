@@ -15,6 +15,7 @@ import { MeshBuilder } from './meshBuilder';
 import { buildAnchor, buildDiver, buildStatue } from './figures';
 import { buildStepTemple, buildTemple } from './masonry';
 import { buildStarlightCoral, buildStarlightFingers } from './starlight';
+import { buildCastle, buildCastleTower } from './castle';
 import { buildSubmarine } from './submarine';
 import { buildCrab, buildSeaUrchin } from './animals';
 import { buildAnchorIce, buildFrostyRocks } from './ice';
@@ -66,6 +67,8 @@ const BUILDERS: Record<ReefAssetId, Builder> = {
   'step-temple': buildStepTemple,
   temple: buildTemple,
   statue: buildStatue,
+  castle: buildCastle,
+  'castle-tower': buildCastleTower,
   'starlight-coral': buildStarlightCoral,
   'starlight-fingers': buildStarlightFingers,
 };
@@ -83,6 +86,8 @@ const THIN = new Set<ReefAssetId>([
   'moss-carpet',
   'forest-kelp',
   'anchor-ice',
+  'castle',
+  'castle-tower',
 ]);
 
 export function hash(text: string): number {

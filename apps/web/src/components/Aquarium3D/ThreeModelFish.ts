@@ -13,6 +13,8 @@ export type ThreeModelFish = {
     horizontalVelocity?: number,
     /** It lies on the sand or sits behind something. */
     isSettled?: boolean,
+    /** A pufferfish has blown itself up. */
+    isPuffed?: boolean,
   ) => void;
   destroy: () => void;
 };
@@ -71,6 +73,9 @@ const MOVEMENT: Record<FishSpeciesId, Movement> = {
   },
   jellyfish: { strokeRate: 0.72, finRate: 0.55, turnRate: 0.5, towardsViewer: 0, drifts: true },
   seahorse: { strokeRate: 0.6, finRate: 3.4, turnRate: 0.6, towardsViewer: 0.25 },
+  'sea-dragon': { strokeRate: 0.55, finRate: 1.5, turnRate: 0.42, towardsViewer: 0.14, scale: 1.5 },
+  lionfish: { strokeRate: 0.8, finRate: 0.62, turnRate: 0.5, towardsViewer: 0.2, scale: 1.25 },
+  pufferfish: { strokeRate: 1.3, finRate: 2.8, turnRate: 0.7, towardsViewer: 0.34, scale: 1.15 },
   // Finny's face is on the front, so show more of it.
   finny: { strokeRate: 2.8, finRate: 1, turnRate: 0.8, towardsViewer: 0.42 },
 };
@@ -115,6 +120,7 @@ export function createThreeModelFish(
   let depthTurn = 0;
   let curl = 0;
   let rest = 0;
+  let puff = 0;
   let driftX = 0;
   let driftZ = 0;
 
@@ -125,6 +131,7 @@ export function createThreeModelFish(
     depthVelocity,
     horizontalVelocity,
     isSettled = false,
+    isPuffed = false,
   ) => {
     // The clock already runs faster for a faster fish.
     const delta = lastTime === null ? 0 : THREE.MathUtils.clamp(time - lastTime, 0, 0.3);
@@ -147,6 +154,8 @@ export function createThreeModelFish(
     effort += (wanted - effort) * ease(2.5);
     strokePhase = (strokePhase + delta * strokeRate * pace * (0.55 + effort * 0.5)) % (Math.PI * 2);
     finPhase += delta * finRate * pace;
+    // It swallows water in a few gulps, and lets it out slowly.
+    puff += ((isPuffed ? 1 : 0) - puff) * ease(isPuffed ? 1.5 : 0.4);
     // At rest only a slow breath is left of the strokes.
     const strength = effort * (1 - rest * 0.88);
 
@@ -200,7 +209,7 @@ export function createThreeModelFish(
     // Lean into the turn.
     model.group.rotation.x = lean * (1 - rest * 0.8) - curl * 0.14;
 
-    model.swim({ phase: strokePhase, effort: strength, curl, finPhase });
+    model.swim({ phase: strokePhase, effort: strength, curl, finPhase, puff });
   };
 
   return { group: model.group, update, destroy: model.dispose };

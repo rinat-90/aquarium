@@ -30,7 +30,16 @@ const CALM_STROKE_SPEED: Partial<Record<FishSpeciesId, number>> = {
   shark: 3.4,
   stingray: 3,
   octopus: 2.1,
+  'sea-dragon': 1.8,
+  lionfish: 2.6,
+  pufferfish: 4.2,
 };
+
+/** Every now and then a pufferfish shows how round it can get. */
+function puffAt(seconds: number) {
+  const time = seconds % 14;
+  return THREE.MathUtils.smoothstep(time, 4, 5.2) * (1 - THREE.MathUtils.smoothstep(time, 8, 11));
+}
 
 type InteractionMode = 'paint' | 'rotate';
 
@@ -716,7 +725,8 @@ export function Fish3DPreview({
         // The fish holds still for the brush, which paints exactly where it touches.
         effort += ((modeRef.current === 'paint' ? 0 : 0.8) - effort) * (1 - Math.exp(-5 * delta));
         phase += delta * strokeSpeed;
-        fish.swim({ phase, effort, curl: 0, finPhase: seconds * 3.2 });
+        const puff = modeRef.current === 'paint' ? 0 : puffAt(seconds);
+        fish.swim({ phase, effort, curl: 0, finPhase: seconds * 3.2, puff });
       }
 
       renderer.render(scene, camera);

@@ -6,6 +6,7 @@ import {
   createEyeMaterial,
   createFinMaterial,
   createSkinMaterial,
+  type Motion,
   type SwimUniforms,
 } from './fishMaterials';
 import { createGlance } from './glance';
@@ -17,6 +18,9 @@ export type FishKind = {
   skin: SkinPattern;
   finRays: number;
   finSpots?: number;
+  /** How far the skin between the rays ends before their tips, and dark bands across them. */
+  finNotch?: number;
+  finBands?: number;
   /** How see-through the edges of the fins are, from 0 to 1. */
   finClear: number;
   /** How much of the body color runs into the fins. */
@@ -25,12 +29,14 @@ export type FishKind = {
   /** How far the body swings, and how far the fins wave. */
   stroke: number;
   ripple: number;
+  /** For one that does more than bend, and what its movement needs on every shape. */
+  motion?: Motion;
+  dress?: (shapes: Shapes) => Shapes;
 };
 
-type SharedParts = {
-  body: THREE.BufferGeometry;
-  fins: THREE.BufferGeometry;
-  eyes: THREE.BufferGeometry;
+type Shapes = Record<'body' | 'fins' | 'eyes', THREE.BufferGeometry>;
+
+type SharedParts = Shapes & {
   skin: THREE.Texture;
   fin: THREE.Texture;
 };
@@ -42,12 +48,15 @@ const sharedParts = new WeakMap<FishKind, SharedParts>();
 function getSharedParts(kind: FishKind): SharedParts {
   let parts = sharedParts.get(kind);
   if (!parts) {
-    parts = {
+    const shapes = {
       body: buildBody(kind.body),
       fins: buildFins(kind.fins, kind.body.detail),
       eyes: buildEyes(kind.body, kind.eye.place, kind.eye.height, kind.eye.radius),
+    };
+    parts = {
+      ...(kind.dress?.(shapes) ?? shapes),
       skin: drawSkin(kind.skin),
-      fin: drawFin(kind.finRays, kind.finSpots ?? 0, kind.finClear),
+      fin: drawFin(kind.finRays, kind.finSpots ?? 0, kind.finClear, kind.finNotch, kind.finBands),
     };
     sharedParts.set(kind, parts);
   }
@@ -66,23 +75,29 @@ export function createFishParts(kind: FishKind) {
     uSwim: { value: new THREE.Vector4(0, 0, 0, 0) },
     uSpine: { value: new THREE.Vector4(nose, nose - tailEnd, kind.stroke, kind.ripple) },
     uGaze: { value: new THREE.Vector2() },
+    uPuff: { value: 0 },
   };
   const bodyColor = new THREE.Color('#ff8a3d');
   const finColor = new THREE.Color('#ffb347');
 
-  const skinMaterial = createSkinMaterial(swim, {
-    uSkin: { value: parts.skin },
-    uAccent: { value: finColor },
-    uPaint: paint.uPaint,
-  });
+  const { motion } = kind;
+  const skinMaterial = createSkinMaterial(
+    swim,
+    { uSkin: { value: parts.skin }, uAccent: { value: finColor }, uPaint: paint.uPaint },
+    motion,
+  );
   skinMaterial.color = bodyColor;
-  const finMaterial = createFinMaterial(swim, {
-    uFin: { value: parts.fin },
-    uBody: { value: bodyColor },
-    uRootMix: { value: kind.finRootMix },
-  });
+  const finMaterial = createFinMaterial(
+    swim,
+    {
+      uFin: { value: parts.fin },
+      uBody: { value: bodyColor },
+      uRootMix: { value: kind.finRootMix },
+    },
+    motion,
+  );
   finMaterial.color = finColor;
-  const eyeMaterial = createEyeMaterial(swim, new THREE.Color(kind.eye.iris));
+  const eyeMaterial = createEyeMaterial(swim, new THREE.Color(kind.eye.iris), motion);
 
   const glance = createGlance(swim.uGaze.value);
 
@@ -91,8 +106,9 @@ export function createFishParts(kind: FishKind) {
     materials: { skin: skinMaterial, fin: finMaterial, eye: eyeMaterial },
     model: {
       ...paint.model,
-      swim: ({ phase, effort, curl, finPhase }: SwimPose) => {
+      swim: ({ phase, effort, curl, finPhase, puff = 0 }: SwimPose) => {
         swim.uSwim.value.set(phase, effort, curl, finPhase);
+        swim.uPuff!.value = puff;
         glance(finPhase);
       },
       setBodyColor: (color: string) => {

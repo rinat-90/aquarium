@@ -13,6 +13,9 @@ export type FishSpeciesId =
   | 'turtle'
   | 'jellyfish'
   | 'seahorse'
+  | 'sea-dragon'
+  | 'lionfish'
+  | 'pufferfish'
   | 'finny';
 
 export type FishSpeciesDefinition = {
@@ -121,6 +124,25 @@ export const FISH_SPECIES: Record<FishSpeciesId, FishSpeciesDefinition> = {
     bodyColor: '#f5a21f',
     finColor: '#ffd98a',
     finLabel: 'Fins',
+  },
+  'sea-dragon': {
+    id: 'sea-dragon',
+    name: 'Sea dragon',
+    bodyColor: '#d9a63a',
+    finColor: '#8fae3c',
+    finLabel: 'Leaves',
+  },
+  lionfish: {
+    id: 'lionfish',
+    name: 'Lionfish',
+    bodyColor: '#9a2f1a',
+    finColor: '#f0c9a6',
+  },
+  pufferfish: {
+    id: 'pufferfish',
+    name: 'Pufferfish',
+    bodyColor: '#c99a4a',
+    finColor: '#e6bf6a',
   },
   finny: {
     id: 'finny',

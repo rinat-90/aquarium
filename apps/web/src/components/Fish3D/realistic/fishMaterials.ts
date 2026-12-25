@@ -8,6 +8,8 @@ export type SwimUniforms = {
   /** Where the nose is, the length from nose to tail, the height of the stroke, fin ripple. */
   uSpine: { value: THREE.Vector4 };
   uGaze: { value: THREE.Vector2 };
+  /** How far a pufferfish has blown itself up. */
+  uPuff?: { value: number };
 };
 
 type Uniforms = Record<string, { value: unknown }>;
@@ -23,7 +25,7 @@ vec2 beat() { return uSwim.xw; }
 `;
 
 // The whole fish bends along one curve, so the fins stay on the body.
-const SWIM_GLSL = /* glsl */ `
+export const SWIM_GLSL = /* glsl */ `
 float spineOffset(float s) {
   float stroke = (0.012 + 0.115 * s * s) * uSpine.z * uSwim.y * sin(beat().x - s * 3.6);
   return (stroke - uSwim.z * (s - 0.42) * (s - 0.42)) * uSpine.y;
@@ -219,12 +221,12 @@ export function createFinMaterial(swim: SwimUniforms, uniforms: FinUniforms, mot
       uniform vec3 uBody;
       uniform float uRootMix;`,
       color: /* glsl */ `
-      // Red darkens the rays and spots, green is how solid the skin is.
+      // Red darkens the rays and spots, green is how solid the skin is, blue is a band of body color.
       vec4 fin = texture2D(uFin, vFin);
       float black = max(vFinLook.y * smoothstep(0.74, 0.86, vFin.y),
         vFinLook.z * smoothstep(0.36, 0.42, abs(vFin.x - 0.5)));
       diffuseColor.rgb = mix(diffuseColor.rgb, uBody,
-        max(vFinLook.x, uRootMix * (1.0 - smoothstep(0.0, 0.55, vFin.y)))) * fin.r;
+        max(max(vFinLook.x, fin.b), uRootMix * (1.0 - smoothstep(0.0, 0.55, vFin.y)))) * fin.r;
       diffuseColor.rgb *= 1.0 - 0.94 * black;
       diffuseColor.a = min(1.0, fin.g * (1.0 + 0.4 * black));`,
       light: /* glsl */ `
