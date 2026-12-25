@@ -2,7 +2,6 @@ import { Link, useNavigate } from 'react-router';
 import { useEffect, useState, type FormEvent } from 'react';
 import { authClient } from '../../lib/auth-client';
 import { aquariumApi } from '../../lib/aquarium-api';
-import { visitsApi } from '../../lib/visits-api';
 import { Button } from '../../components/ui/Button';
 import { Icon } from '../../components/ui/Icon';
 import { InstallHint } from '../../components/InstallHint/InstallHint';
@@ -38,7 +37,6 @@ export function ProfilePage() {
   const [name, setName] = useState('');
   const [aquariumCount, setAquariumCount] = useState<number | null>(null);
   const [fishCount, setFishCount] = useState<number | null>(null);
-  const [ownsSite, setOwnsSite] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -101,11 +99,6 @@ export function ProfilePage() {
 
     void loadProfile();
     void loadStatistics();
-    visitsApi.access().then(
-      ({ allowed }) => !cancelled && setOwnsSite(allowed),
-      // The page also opens by its address.
-      () => undefined,
-    );
 
     // Verification links may return to an already-open profile tab.
     // Re-read the account when the tab becomes active again.
@@ -389,11 +382,6 @@ export function ProfilePage() {
       <InstallHint />
 
       <div className="profile-actions">
-        {ownsSite && (
-          <Link className="ui-button ui-button--secondary" to="/visitors">
-            Visitors
-          </Link>
-        )}
         <Link className="ui-button ui-button--secondary" to="/feedback">
           Send feedback
         </Link>

@@ -4,6 +4,7 @@ import { preloadMainPages } from '../app/page-loaders';
 import { Icon, type IconName } from '../components/ui/Icon';
 import { Skeleton } from '../components/ui/Skeleton';
 import { authClient } from '../lib/auth-client.ts';
+import { usePacks } from '../lib/packs-api';
 import '../components/ui/ui.css';
 import './AppLayout.css';
 
@@ -13,6 +14,7 @@ const navItems: { to: string; icon: IconName; label: string }[] = [
   { to: '/album', icon: 'album', label: 'Album' },
   { to: '/fish/create', icon: 'fish', label: 'Add fish' },
   { to: '/tv/manage', icon: 'tv', label: 'TV' },
+  { to: '/shop', icon: 'shop', label: 'Shop' },
   { to: '/profile', icon: 'user', label: 'Profile' },
 ];
 
@@ -28,6 +30,9 @@ export function AppLayout({ children }: { children?: ReactNode }) {
 
   const displayName = session?.user?.name?.trim() || 'Aquarium User';
 
+  const { open: hasShop } = usePacks();
+  const shownItems = navItems.filter((item) => item.to !== '/shop' || hasShop);
+
   const { pathname } = useLocation();
 
   useEffect(() => preloadMainPages(), []);
@@ -39,7 +44,7 @@ export function AppLayout({ children }: { children?: ReactNode }) {
           <img src="/drawarium-header.webp" alt="Drawarium" width={720} height={195} />
         </Link>
         <nav className="app-bar__nav" aria-label="Main navigation">
-          {navItems
+          {shownItems
             .filter((item) => item.to !== '/profile')
             .map((item) => (
               <NavLink key={item.to} to={item.to} className="app-bar__link">
@@ -61,7 +66,7 @@ export function AppLayout({ children }: { children?: ReactNode }) {
         {children ?? <Outlet />}
       </main>
       <nav className="app-tabs" aria-label="Main navigation">
-        {navItems.map((item) => (
+        {shownItems.map((item) => (
           <NavLink key={item.to} to={item.to} className="app-tabs__item">
             <Icon name={item.icon} size={24} />
             {item.label}

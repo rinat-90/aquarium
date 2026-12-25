@@ -91,10 +91,8 @@ const FeedbackPage = lazy(() =>
 const ProfilePage = lazy(() =>
   import('../pages/ProfilePage/ProfilePage').then((module) => ({ default: module.ProfilePage })),
 );
-const VisitorsPage = lazy(() =>
-  import('../pages/VisitorsPage/VisitorsPage').then((module) => ({
-    default: module.VisitorsPage,
-  })),
+const ShopPage = lazy(() =>
+  import('../pages/ShopPage/ShopPage').then((module) => ({ default: module.ShopPage })),
 );
 const TvManagerPage = lazy(() =>
   import('../pages/TvManagerPage/TvManagerPage').then((module) => ({
@@ -219,14 +217,14 @@ const routes: RouteObject[] = [
             path: '/tv/manage',
             element: lazyPage(<TvManagerPage />),
           },
+          // Until the shop opens for everyone, others get "page not found".
+          {
+            path: '/shop',
+            element: lazyPage(<ShopPage />),
+          },
           {
             path: '/profile',
             element: lazyPage(<ProfilePage />),
-          },
-          // Only for the owner of the site. Anyone else gets "page not found".
-          {
-            path: '/visitors',
-            element: lazyPage(<VisitorsPage />),
           },
         ],
       },

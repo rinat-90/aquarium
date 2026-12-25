@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
-import { missingPacks, type Pack } from '@aquarium/aquarium-engine/packs';
+import { missingPacks } from '@aquarium/aquarium-engine/packs';
 import { canGrow } from '@aquarium/aquarium-engine/growth';
 import { socket } from '../../lib/socket';
 
@@ -109,10 +109,11 @@ export function AquariumPage() {
   const packs = usePacks();
   // Stripe and Google bring the person back to the pack they were getting.
   const [cameBack] = useState(() => readPackReturn(searchParams));
-  const [shownPack, setShownPack] = useState<Pack | null>(cameBack.pack ?? null);
+  const [shownPackId, setShownPackId] = useState(cameBack.packId);
+  const shownPack = packs.packs.find((pack) => pack.id === shownPackId);
   const savedAppearance = { ...DEFAULT_AQUARIUM_CUSTOMIZATION, ...(aquarium?.appearance ?? {}) };
   // Something from a pack is being tried. It stays on this screen.
-  const trying = packs.open && missingPacks(appearance, savedAppearance, packs.owned).length > 0;
+  const trying = missingPacks(packs.packs, appearance, savedAppearance, packs.owned).length > 0;
 
   // Preview edits on paired TVs without persisting every tap to PostgreSQL.
   // This is deliberately separate from the existing Done/save flow.
@@ -146,7 +147,7 @@ export function AquariumPage() {
       ...(aquarium.appearance ?? {}),
     };
     lastSavedAppearanceRef.current = hydrated;
-    setAppearance((firstLoad && cameBack.pack && readTrial(aquarium.id).look) || hydrated);
+    setAppearance((firstLoad && cameBack.packId && readTrial(aquarium.id).look) || hydrated);
     if (switched) {
       setAppearanceSaveError(null);
       if (!firstLoad) setAppearanceOpen(false);
@@ -159,7 +160,9 @@ export function AquariumPage() {
 
   useUnsavedChanges(
     // Leaving from the pack window, to pay or to sign in, keeps the changes.
-    appearanceOpen && !shownPack && JSON.stringify(appearance) !== JSON.stringify(savedAppearance),
+    appearanceOpen &&
+      !shownPackId &&
+      JSON.stringify(appearance) !== JSON.stringify(savedAppearance),
   );
 
   const handleDecorationMove = (id: string, place: DecorationPlace) => {
@@ -816,25 +819,25 @@ export function AquariumPage() {
         packs={
           packs.open
             ? {
-                owned: packs.owned,
+                ...packs,
                 saved: savedAppearance,
                 onSeePack: (pack) => {
                   if (aquarium) keepTrial({ aquariumId: aquarium.id, look: appearance });
-                  setShownPack(pack);
+                  setShownPackId(pack.id);
                 },
               }
             : undefined
         }
       />
 
-      {shownPack && packs.open && aquarium && (
+      {shownPack && aquarium && (
         <PackWindow
           pack={shownPack}
           returnTo={`/aquariums/${encodeURIComponent(aquarium.id)}?decorate=1&pack=${shownPack.id}`}
           cameBack={searchParams.has('pack') ? readPackReturn(searchParams) : null}
           onGot={packs.refresh}
           onClose={() => {
-            setShownPack(null);
+            setShownPackId(null);
             setSearchParams(withoutPackReturn(searchParams), { replace: true });
           }}
         />

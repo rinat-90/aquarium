@@ -37,5 +37,8 @@ export function googleProblem(code: string | null): string {
   if (code === 'account_not_linked') {
     return 'This email already has an account. Sign in with your password instead.';
   }
+  if (code === 'ACCOUNT_BLOCKED') {
+    return 'This account is blocked. If you think this is a mistake, write to us at drawarium.app/feedback.';
+  }
   return 'Google sign-in did not work. Please try again.';
 }

@@ -1,4 +1,3 @@
-import { findPack } from '@aquarium/aquarium-engine/packs';
 import type { FishCreation } from '../components/FishDrawing/FishDrawingCanvas';
 import type { AquariumCustomization } from '../features/aquarium-customization/types';
 
@@ -33,7 +32,7 @@ export function readTrial(aquariumId: string | null): Omit<Trial, 'aquariumId'> 
 
 /** What the address says when Stripe or Google sends the person back to a pack. */
 export const readPackReturn = (params: URLSearchParams) => ({
-  pack: findPack(params.get('pack')),
+  packId: params.get('pack'),
   /** What Google answered, if something went wrong there. */
   error: params.get('error'),
   /** Stripe's number of the payment, or "canceled". */

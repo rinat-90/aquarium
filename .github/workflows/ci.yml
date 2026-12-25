@@ -51,3 +51,6 @@ jobs:
 
       - name: Build web
         run: pnpm --filter @aquarium/web build
+
+      - name: Build admin
+        run: pnpm --filter @aquarium/admin build

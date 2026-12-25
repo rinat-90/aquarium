@@ -20,7 +20,7 @@ export type VisibleFish = Pick<
 > &
   Meals & { fromGuest?: boolean; artist?: string | null };
 
-type GetTexture = (fishId: string) => Promise<Blob>;
+export type GetTexture = (fishId: string) => Promise<Blob>;
 
 export async function mapApiFish(
   item: VisibleFish,

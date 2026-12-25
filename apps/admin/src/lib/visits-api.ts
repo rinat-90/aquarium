@@ -1,4 +1,4 @@
-import { apiFetch } from './api-client';
+import { apiFetch } from '@aquarium/web/src/lib/api-client';
 
 export type VisitReport = {
   /** The first day that was counted, or null before the first visit. */
@@ -10,7 +10,5 @@ export type VisitReport = {
 };
 
 export const visitsApi = {
-  /** Whether this account may see the numbers. */
-  access: () => apiFetch<{ allowed: boolean }>('/api/visits/access'),
-  report: (days: number) => apiFetch<VisitReport>(`/api/visits?days=${days}`),
+  report: (days: number) => apiFetch<VisitReport>(`/api/admin/visitors?days=${days}`),
 };

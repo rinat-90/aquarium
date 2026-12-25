@@ -1,7 +1,8 @@
 import { lazy, Suspense, useEffect, useRef, useState, type PointerEvent } from 'react';
 
 import { cropDrawing } from '@aquarium/drawing';
-import { packOfSpecies, type Pack } from '@aquarium/aquarium-engine/packs';
+import type { Pack } from '@aquarium/aquarium-engine/packs';
+import { isHeldBack, lockedPack, type PackAccess } from '../../lib/packs-api';
 import type { TriedFish } from '../../lib/pack-trial';
 import {
   FISH_TEMPLATES,
@@ -63,7 +64,9 @@ type FishDrawingCanvasProps = {
   /** The person started to paint or color a 3D fish, which is not kept as a draft. */
   onStarted3D?: () => void;
   /** Packs this person has. Without it every kind of 3D fish is free. */
-  packs?: { owned: readonly string[]; onSeePack: (pack: Pack, tried: TriedFish) => void };
+  packs?: Pick<PackAccess, 'packs' | 'hidden' | 'owned'> & {
+    onSeePack: (pack: Pack, tried: TriedFish) => void;
+  };
   /** A 3D fish to go on with. */
   startFish?: TriedFish;
 };
@@ -791,13 +794,10 @@ export function FishDrawingCanvas({
     </div>
   );
 
-  const lockedPack = (id: FishSpeciesId) => {
-    const pack = packOfSpecies(id);
-    return packs && pack && !packs.owned.includes(pack.id) ? pack : undefined;
-  };
+  const packFor = (id: FishSpeciesId) => lockedPack(packs, 'species', id);
   // This kind can be painted, but not added yet.
-  const triedPack = mode === 'color-3d' ? lockedPack(fishSpecies) : undefined;
-  const packSpecies = FISH_SPECIES_LIST.filter(({ id }) => lockedPack(id));
+  const triedPack = mode === 'color-3d' ? packFor(fishSpecies) : undefined;
+  const packSpecies = FISH_SPECIES_LIST.filter(({ id }) => packFor(id));
 
   const speciesButtons = (list: typeof FISH_SPECIES_LIST, label: string) => (
     <div className="fish-editor__species" role="group" aria-label={label}>
@@ -920,7 +920,9 @@ export function FishDrawingCanvas({
                 <div className="fish-editor__section">
                   <h2>Fish</h2>
                   {speciesButtons(
-                    FISH_SPECIES_LIST.filter(({ id }) => !lockedPack(id)),
+                    FISH_SPECIES_LIST.filter(
+                      ({ id }) => !packFor(id) && !isHeldBack(packs, 'species', id),
+                    ),
                     'Kind of fish',
                   )}
                 </div>

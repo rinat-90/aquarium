@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { VisitorsSkeleton } from '../../components/skeletons/PageSkeletons';
-import { Button } from '../../components/ui/Button';
-import { ApiError } from '../../lib/api-client';
-import { reportError } from '../../lib/report-error';
-import { visitsApi, type VisitReport } from '../../lib/visits-api';
-import { ErrorPage } from '../ErrorPage/ErrorPage';
+import { VisitorsSkeleton } from '../Skeletons';
+import { Button } from '@aquarium/web/src/components/ui/Button';
+import { ApiError } from '@aquarium/web/src/lib/api-client';
+import { reportError } from '@aquarium/web/src/lib/report-error';
+import { visitsApi, type VisitReport } from '../lib/visits-api';
+import { NotFound } from '../NotFound';
 import './VisitorsPage.css';
 
 const PERIODS = [7, 30, 90];
@@ -54,7 +54,7 @@ export function VisitorsPage() {
     };
   }, [days, attempt]);
 
-  if (problem === 'not-found') return <ErrorPage notFound />;
+  if (problem === 'not-found') return <NotFound />;
 
   return (
     <div className="visitors">

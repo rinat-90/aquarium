@@ -44,6 +44,7 @@ export class FakeStripe {
       object: 'checkout.session',
       url: session.url,
       livemode: false,
+      amount_total: Number(request['line_items[0][price_data][unit_amount]']),
       metadata: { userId: request['metadata[userId]'], packId: request['metadata[packId]'] },
       payment_status: session.paid ? 'paid' : 'unpaid',
       payment_intent: session.paid

@@ -1,7 +1,8 @@
 import Stripe from 'stripe';
 import { prisma } from '@aquarium/database';
-import { findPack, type Pack } from '@aquarium/aquarium-engine/packs';
+import type { Pack } from '@aquarium/aquarium-engine/packs';
 import { lockOwner, type Transaction } from './capacity.service.js';
+import { findPack } from './pack-catalog.service.js';
 import { addPack, removePackIn } from './pack.service.js';
 
 /** How long a paid pack can be given back for the money. */
@@ -10,7 +11,7 @@ const REFUND_DAYS = 14;
 /** Stripe's tax category "Software as a service, personal use". */
 const TAX_CODE = 'txcd_10103000';
 
-const isRefundable = (purchase: { createdAt: Date }) =>
+export const isRefundable = (purchase: { createdAt: Date }) =>
   Date.now() - purchase.createdAt.getTime() < REFUND_DAYS * 24 * 60 * 60 * 1000;
 
 const activePurchase = (userId: string, packId: string) =>
@@ -100,7 +101,7 @@ export async function finishCheckout(
     expand: ['payment_intent.latest_charge'],
   });
   const { userId, packId } = session.metadata ?? {};
-  if (!userId || !findPack(packId) || (onlyFor && onlyFor !== userId)) return null;
+  if (!userId || !packId || (onlyFor && onlyFor !== userId)) return null;
   if (session.livemode) throw new Error('A real payment arrived while only tests are allowed');
 
   const payment = session.payment_intent;
@@ -118,13 +119,22 @@ export async function finishCheckout(
     if (known) return known.refundedAt ? 'refunded' : 'got';
     if (isRefunded) return 'refunded';
 
-    // The account is gone, or two payment pages were open and both got paid.
-    if ((await tx.user.count({ where: { id: userId } })) === 0) return 'nobody';
-    const paid = { userId, packId: packId! };
+    // The account or the pack is gone, or two payment pages were open and both got paid.
+    const pack = await findPack(packId, tx);
+    if (!pack || (await tx.user.count({ where: { id: userId } })) === 0) return 'nobody';
+    const paid = { userId, packId };
     if (await tx.packPurchase.findFirst({ where: { ...paid, refundedAt: null } })) return 'twice';
 
-    await tx.packPurchase.create({ data: { id: sessionId, ...paid, paymentId: payment.id } });
-    await addPack(userId, paid.packId, tx);
+    await tx.packPurchase.create({
+      data: {
+        id: sessionId,
+        ...paid,
+        packName: pack.name,
+        amount: session.amount_total ?? pack.price,
+        paymentId: payment.id,
+      },
+    });
+    await addPack(userId, packId, tx);
     return 'got';
   });
 

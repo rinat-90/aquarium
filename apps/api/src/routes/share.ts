@@ -15,10 +15,14 @@ import {
 } from '../lib/texture-storage.js';
 import { fishIdParamsSchema, shareCodeParamsSchema } from '../schemas/fish.schema.js';
 import { lockOwner } from '../services/capacity.service.js';
+import { stopSharingFish } from '../services/fish.service.js';
 import { addOne } from '../services/visits.service.js';
 
 const NOT_SHARED = 'This fish is not shared.';
 const MAX_PICTURE_BYTES = 3 * 1024 * 1024;
+
+/** The fish behind a link. Links to a blocked account do not work. */
+const sharedBy = (shareCode: string) => ({ shareCode, owner: { blockedAt: null } });
 
 /** The shape that messengers and social networks show in full. */
 const PICTURE = { width: 1200, height: 630 };
@@ -103,20 +107,9 @@ export async function shareRoutes(app: FastifyInstance) {
     async (request, reply) => {
       const user = await getAuthenticatedUser(request);
       if (!user) return reply.code(401).send({ error: 'Unauthorized' });
-      const mine = { id: request.params.id, ownerId: user.id };
-
-      const fish = await prisma.$transaction(async (tx) => {
-        await lockOwner(tx, user.id);
-        const found = await tx.fish.findFirst({ where: mine, select: { sharePictureKey: true } });
-        await tx.fish.updateMany({
-          where: mine,
-          data: { shareCode: null, sharePictureKey: null },
-        });
-        return found;
-      });
-      if (!fish) return reply.code(404).send({ error: 'Fish not found' });
-
-      await removeTextures([fish.sharePictureKey], request.log);
+      if (!(await stopSharingFish({ id: request.params.id, ownerId: user.id }, request.log))) {
+        return reply.code(404).send({ error: 'Fish not found' });
+      }
       return reply.code(204).send();
     },
   );
@@ -126,7 +119,7 @@ export async function shareRoutes(app: FastifyInstance) {
     { schema: { params: shareCodeParamsSchema } },
     async (request, reply) => {
       const fish = await prisma.fish.findUnique({
-        where: { shareCode: request.params.code },
+        where: sharedBy(request.params.code),
         select: {
           name: true,
           species: true,
@@ -148,7 +141,7 @@ export async function shareRoutes(app: FastifyInstance) {
     { schema: { params: shareCodeParamsSchema } },
     async (request, reply) => {
       const fish = await prisma.fish.findUnique({
-        where: { shareCode: request.params.code },
+        where: sharedBy(request.params.code),
         select: { paintKey: true },
       });
       const drawing =
@@ -169,7 +162,7 @@ export async function shareRoutes(app: FastifyInstance) {
     { schema: { params: shareCodeParamsSchema } },
     async (request, reply) => {
       const fish = await prisma.fish.findUnique({
-        where: { shareCode: request.params.code },
+        where: sharedBy(request.params.code),
         select: { sharePictureKey: true },
       });
       const key = fish?.sharePictureKey;

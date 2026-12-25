@@ -4,18 +4,20 @@ import { Loading, Skeleton } from '../ui/Skeleton';
 // The skeletons use the pages' own styles, so that nothing moves when the page takes over.
 import '../AquariumRemote/AquariumRemote.css';
 import '../AquariumWindow/AquariumWindow.css';
+import '../AquariumAppearanceEditor/AquariumAppearanceEditor.css';
 import '../Auth/AuthScreen.css';
 import '../FishDrawing/FishDrawingCanvas.css';
 import '../MakeFish/MakeFishOptions.css';
+import '../PackWindow/PackWindow.css';
 import '../../pages/AlbumPage/AlbumPage.css';
 import '../../pages/AquariumsPage/AquariumsPage.css';
 import '../../pages/ColoringPages/ColoringPages.css';
 import '../../pages/DrawFishPage/DrawFishPage.css';
 import '../../pages/LegalPage/LegalPage.css';
 import '../../pages/ProfilePage/ProfilePage.css';
+import '../../pages/ShopPage/ShopPage.css';
 import '../../pages/TvManagerPage/TvManagerPage.css';
 import '../../pages/TvPairPage/TvPairPage.css';
-import '../../pages/VisitorsPage/VisitorsPage.css';
 import './skeletons.css';
 
 const times = (count: number, item: (index: number) => ReactNode) =>
@@ -26,7 +28,7 @@ const line = (width: string) => <Skeleton shape="text" width={width} />;
 const logo = <img src="/drawarium-header.webp" alt="" width={720} height={195} />;
 
 /** A page's heading, while the code of the page itself is loading. */
-function PageHead({ title }: { title: string }) {
+function PageHead({ title }: { title: ReactNode }) {
   return (
     <div className="page-head">
       <h1>{title}</h1>
@@ -190,18 +192,19 @@ export function ProfileSkeleton() {
   );
 }
 
-export function VisitorsSkeleton({ title }: Titled) {
+export function ShopSkeleton({ title }: Titled) {
   return (
-    <Loading label="Loading the numbers…" className={title && 'visitors'}>
+    <Loading label="Opening the shop…">
       {title && <PageHead title={title} />}
-      {title && <Skeleton className="visitors__period skeleton-segments" />}
-      <p className="visitors__total">{line('6em')}</p>
-      <Skeleton className="visitors__chart" />
-      <div className="skeleton-list visitors__table">
-        {times(6, (index) => (
-          <span key={index}>{line('100%')}</span>
+      <ul className="shop">
+        {times(3, (index) => (
+          <li key={index} className="shop__pack">
+            <Skeleton className="pack-scene shop__scene" />
+            <strong>{line('50%')}</strong>
+            <span>{line('80%')}</span>
+          </li>
         ))}
-      </div>
+      </ul>
     </Loading>
   );
 }

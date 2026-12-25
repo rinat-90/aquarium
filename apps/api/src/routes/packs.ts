@@ -3,7 +3,6 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import Stripe from 'stripe';
 import { z } from 'zod';
 import { prisma } from '@aquarium/database';
-import { findPack, PACKS, type PackId } from '@aquarium/aquarium-engine/packs';
 import { auth } from '../lib/auth.js';
 import { authHeaders, hasPassword, isRightPassword } from '../lib/confirm-identity.js';
 import { reportServerError } from '../lib/error-alerts.js';
@@ -16,12 +15,13 @@ import {
   refundPack,
   startCheckout,
 } from '../services/pack-payment.service.js';
-import { addPack, hasShop, ownedPacks, removePack } from '../services/pack.service.js';
+import { findPack } from '../services/pack-catalog.service.js';
+import { addPack, hasShop, ownedPacks, removePack, shopFor } from '../services/pack.service.js';
 
 /** Without a password, coming straight from Google is the proof that this is a grown-up. */
 const JUST_SIGNED_IN_MS = 5 * 60 * 1000;
 
-const packParams = z.object({ id: z.enum(PACKS.map((pack) => pack.id) as [PackId, ...PackId[]]) });
+const packParams = z.object({ id: z.string().min(1).max(100) });
 const getPackSchema = z.object({
   password: z.string().max(128).optional(),
   /** The page to come back to after paying. */
@@ -34,7 +34,7 @@ const getPackSchema = z.object({
 const checkoutParams = z.object({ sessionId: z.string().regex(/^cs_\w{1,200}$/) });
 
 /** Stripe's own words are for us, not for the person who pays. */
-function stripeProblem(error: unknown, request: FastifyRequest, reply: FastifyReply) {
+export function stripeProblem(error: unknown, request: FastifyRequest, reply: FastifyReply) {
   if (!(error instanceof Stripe.errors.StripeError)) throw error;
   request.log.error({ err: error }, 'Stripe refused');
   reportServerError(error, `${request.method} ${request.routeOptions.url}`);
@@ -74,14 +74,22 @@ export async function packRoutes(app: FastifyInstance) {
     void reply.header('Cache-Control', 'private, no-store');
     const person = await shopper(request);
     if (!person) {
-      return { open: false, owned: [], proof: 'nothing' as const, payments: false, paid: {} };
+      return {
+        open: false,
+        packs: [],
+        hidden: { themes: [], species: [], decorations: [] },
+        owned: [],
+        proof: 'nothing' as const,
+        payments: false,
+        paid: {},
+      };
     }
-    const [owned, proof, paid] = await Promise.all([
-      ownedPacks(person.user.id),
+    const [shop, proof, paid] = await Promise.all([
+      shopFor(person.user.id),
       proofNeeded(person),
       paidPacks(person.user.id),
     ]);
-    return { open: true, owned, proof, payments: payments() !== null, paid };
+    return { open: true, ...shop, proof, payments: payments() !== null, paid };
   });
 
   api.post(
@@ -90,6 +98,9 @@ export async function packRoutes(app: FastifyInstance) {
     async (request, reply) => {
       const person = await shopper(request);
       if (!person) return reply.code(404).send({ error: 'Not found' });
+
+      const pack = await findPack(request.params.id);
+      if (!pack?.published) return reply.code(404).send({ error: 'This pack is not for sale.' });
 
       const proof = await proofNeeded(person);
       if (proof === 'sign-in') {
@@ -103,7 +114,6 @@ export async function packRoutes(app: FastifyInstance) {
         return reply.code(403).send({ error: 'That is not your password. Try again.' });
       }
 
-      const pack = findPack(request.params.id)!;
       if ((await ownedPacks(person.user.id)).includes(pack.id)) {
         return reply.code(409).send({ error: 'You already have this pack.' });
       }

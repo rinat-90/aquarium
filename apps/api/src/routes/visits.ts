@@ -3,6 +3,7 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { getAuthenticatedUser } from '../lib/get-authenticated-user.js';
 import { countLimit } from '../lib/rate-limit.js';
+import { requireSiteOwner } from '../lib/require-site-owner.js';
 import { isSiteOwner } from '../lib/site-owner.js';
 import { addOne, BROWSER_COUNTS, visitReport } from '../services/visits.service.js';
 
@@ -25,21 +26,17 @@ export async function visitRoutes(app: FastifyInstance) {
     },
   );
 
-  // Lets the profile show the way to the numbers.
-  api.get('/api/visits/access', async (request) => ({
+  // Lets the admin tell someone signed in that they may not come in.
+  api.get('/api/admin/access', async (request) => ({
     allowed: isSiteOwner(await getAuthenticatedUser(request)),
   }));
 
   api.get(
-    '/api/visits',
-    { schema: { querystring: z.object({ days: z.coerce.number().int().min(1).max(90) }) } },
-    async (request, reply) => {
-      if (!isSiteOwner(await getAuthenticatedUser(request))) {
-        return reply.code(404).send({ error: 'Not found' });
-      }
-      return reply
-        .header('Cache-Control', 'private, no-store')
-        .send(await visitReport(request.query.days));
+    '/api/admin/visitors',
+    {
+      onRequest: requireSiteOwner,
+      schema: { querystring: z.object({ days: z.coerce.number().int().min(1).max(90) }) },
     },
+    async (request) => visitReport(request.query.days),
   );
 }

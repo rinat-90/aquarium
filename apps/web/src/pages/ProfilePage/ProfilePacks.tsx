@@ -1,13 +1,13 @@
 import { useState } from 'react';
-import { PACKS, type Pack } from '@aquarium/aquarium-engine/packs';
+import type { Pack } from '@aquarium/aquarium-engine/packs';
 import { Button } from '../../components/ui/Button';
 import { ConfirmModal } from '../../components/ui/ConfirmModal';
-import { packsApi, type Packs } from '../../lib/packs-api';
+import { packPicture, packsApi, type Packs } from '../../lib/packs-api';
 
 /** The packs a person has. Hidden while there are none. */
 export function ProfilePacks({ packs }: { packs: Packs }) {
   const [returning, setReturning] = useState<Pack | null>(null);
-  const owned = PACKS.filter((pack) => packs.open && packs.owned.includes(pack.id));
+  const owned = packs.packs.filter((pack) => packs.owned.includes(pack.id));
 
   if (owned.length === 0) return null;
 
@@ -17,7 +17,7 @@ export function ProfilePacks({ packs }: { packs: Packs }) {
       <ul>
         {owned.map((pack) => (
           <li key={pack.id}>
-            <img src={`/themes/${pack.themes[0]}.webp`} alt="" />
+            <img src={packPicture(pack)} alt="" />
             <span>{pack.name}</span>
             {packs.paid[pack.id] !== 'too-late' && (
               <Button

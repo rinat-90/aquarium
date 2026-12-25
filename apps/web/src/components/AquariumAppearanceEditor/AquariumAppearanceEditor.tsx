@@ -1,12 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '../ui/Button';
 import { Icon } from '../ui/Icon';
-import {
-  missingPacks,
-  packOfDecoration,
-  packOfTheme,
-  type Pack,
-} from '@aquarium/aquarium-engine/packs';
+import { missingPacks, type Pack } from '@aquarium/aquarium-engine/packs';
+import { isHeldBack, lockedPack, type PackAccess } from '../../lib/packs-api';
 import './AquariumAppearanceEditor.css';
 import {
   applyAquariumTheme,
@@ -54,8 +50,7 @@ type Props = {
   selectedDecorationId?: string | null;
   onDecorationSelect?: (id: string | null) => void;
   /** What is locked for this person, and the look that is saved. Without it everything is free. */
-  packs?: {
-    owned: readonly string[];
+  packs?: Pick<PackAccess, 'packs' | 'hidden' | 'owned'> & {
     saved: AquariumCustomization;
     onSeePack: (pack: Pack) => void;
   };
@@ -321,20 +316,25 @@ export function AquariumAppearanceEditor({
 
   const full = decorationInstances.length >= MAX_DECORATIONS;
 
-  const isLocked = (pack: Pack | undefined) =>
-    packs !== undefined && pack !== undefined && !packs.owned.includes(pack.id);
   // The saved theme stays free to go back to, whatever pack it is in now.
+  const isSaved = (theme: AquariumTheme) => theme.id === packs?.saved.themeId;
   const isPackTheme = (theme: AquariumTheme) =>
-    isLocked(packOfTheme(theme.id)) && theme.id !== packs?.saved.themeId;
-  const isPackDecoration = (item: DecorationAssetDefinition) => isLocked(packOfDecoration(item.id));
-  const freeThemes = themes.filter((theme) => !isPackTheme(theme));
-  const packThemes = themes.filter(isPackTheme);
+    lockedPack(packs, 'themes', theme.id) !== undefined && !isSaved(theme);
+  const isPackDecoration = (item: DecorationAssetDefinition) =>
+    lockedPack(packs, 'decorations', item.id) !== undefined;
+  const shownThemes = themes.filter(
+    (theme) => isSaved(theme) || !isHeldBack(packs, 'themes', theme.id),
+  );
+  const freeThemes = shownThemes.filter((theme) => !isPackTheme(theme));
+  const packThemes = shownThemes.filter(isPackTheme);
   const shownDecorations = DECORATION_CATALOG.filter(
-    (item) => catalogCategory === 'all' || item.category === catalogCategory,
+    (item) =>
+      (catalogCategory === 'all' || item.category === catalogCategory) &&
+      !isHeldBack(packs, 'decorations', item.id),
   );
   const packDecorations = shownDecorations.filter(isPackDecoration);
   // Something in the aquarium is only being tried, so there is nothing to save yet.
-  const tried = packs && missingPacks(value, packs.saved, packs.owned)[0];
+  const tried = packs && missingPacks(packs.packs, value, packs.saved, packs.owned)[0];
 
   const themeChoice = (theme: AquariumTheme, pack?: Pack) => (
     <button
@@ -444,7 +444,9 @@ export function AquariumAppearanceEditor({
               <div className="look-packs">
                 {packTitle}
                 <div className="look-grid look-grid--themes">
-                  {packThemes.map((theme) => themeChoice(theme, packOfTheme(theme.id)))}
+                  {packThemes.map((theme) =>
+                    themeChoice(theme, lockedPack(packs, 'themes', theme.id)),
+                  )}
                 </div>
               </div>
             )}
