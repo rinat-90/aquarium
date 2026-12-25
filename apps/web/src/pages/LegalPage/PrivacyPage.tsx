@@ -147,7 +147,8 @@ export function PrivacyPage() {
         </li>
         <li>
           <strong>Resend</strong> delivers our emails, such as the one that confirms your address.
-          It receives your name and email address, and what you write on the feedback page.
+          It receives your name and email address, the pack if you buy one, and what you write on
+          the feedback page.
         </li>
         <li>
           <strong>Stripe</strong> takes the payment when you buy a pack, as described above.

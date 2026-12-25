@@ -3,8 +3,8 @@ import Fastify from 'fastify';
 import { serializerCompiler, validatorCompiler } from 'fastify-type-provider-zod';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
-const mocks = vi.hoisted(() => ({ changed: vi.fn() }));
-vi.mock('../lib/mailer.js', () => ({ sendEmail: async () => undefined }));
+const mocks = vi.hoisted(() => ({ changed: vi.fn(), sendEmail: vi.fn(async () => undefined) }));
+vi.mock('../lib/mailer.js', () => ({ sendEmail: mocks.sendEmail }));
 vi.mock('../realtime/socket.js', () => ({
   notifyAquariumChanged: mocks.changed,
   disconnectGuests: vi.fn(),
@@ -98,6 +98,7 @@ afterEach(async () => {
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   mocks.changed.mockClear();
+  mocks.sendEmail.mockReset().mockResolvedValue(undefined);
   await prisma.user.deleteMany({ where: { email: { in: emails } } });
   await prisma.pack.deleteMany({ where: { id: { startsWith: 'test' } } });
 });
@@ -366,6 +367,12 @@ describe('paying for packs', () => {
     return answer.statusCode === 200 ? answer.json().status : answer.statusCode;
   };
 
+  /** The emails about packs, without those about signing up. */
+  const packEmails = () =>
+    (mocks.sendEmail.mock.calls as unknown as [{ to: string; subject: string; text: string }][])
+      .map(([email]) => email)
+      .filter(({ subject }) => subject.endsWith('pack is ready'));
+
   it('opens a payment page and gives the pack only when it is paid', async () => {
     const { stripe, tell } = connectStripe();
     const owner = await person();
@@ -406,6 +413,23 @@ describe('paying for packs', () => {
     ]);
     expect(stripe.refunds).toEqual([]);
     expect(await owner.get('lost-worlds', PASSWORD)).toBe(409);
+
+    // However often the payment is told about, one email goes out.
+    expect(packEmails()).toHaveLength(1);
+    const { email } = await prisma.user.findUniqueOrThrow({ where: { id: owner.id } });
+    expect(packEmails()[0]).toMatchObject({ to: email, subject: 'Your Lost Worlds pack is ready' });
+    expect(packEmails()[0].text).toContain('https://site.test/profile');
+  });
+
+  it('gives the pack also when the email about it fails', async () => {
+    const { stripe } = connectStripe();
+    const owner = await person();
+    await owner.buy('big-reef');
+    const [session] = stripe.sessions.values();
+    stripe.pay(session.id);
+    mocks.sendEmail.mockRejectedValue(new Error('No connection'));
+    expect(await finish(owner, session.id)).toBe('got');
+    expect((await owner.access()).owned).toEqual(['big-reef']);
   });
 
   it('believes only Stripe, and gives a pack only to the one who paid', async () => {
@@ -468,6 +492,7 @@ describe('paying for packs', () => {
     expect(await finish(owner, session.id)).toBe('refunded');
     await tell('checkout.session.completed', session.id);
     expect((await owner.access()).owned).toEqual([]);
+    expect(packEmails()).toHaveLength(1);
 
     // It can be bought again.
     await owner.buy('lost-worlds');
@@ -533,6 +558,7 @@ describe('paying for packs', () => {
     await prisma.user.delete({ where: { id: owner.id } });
     expect(await tell('checkout.session.completed', late.id)).toBe(200);
     expect(stripe.refunds).toEqual([second.payment, late.payment]);
+    expect(packEmails()).toHaveLength(1);
   });
 
   it('returns the money when the pack was deleted while somebody paid', async () => {
