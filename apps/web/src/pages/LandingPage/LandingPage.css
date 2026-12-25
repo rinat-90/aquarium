@@ -23,6 +23,7 @@
   display: flex;
   flex-direction: column;
   /* svh: the address bar of a phone must not resize the 3D scene. */
+  height: 100vh;
   height: 100svh;
   min-height: 560px;
   overflow: hidden;
@@ -72,6 +73,7 @@
 /* The water behind the words can be tapped too. */
 .landing-hero__words {
   max-width: 880px;
+  padding: clamp(28px, 9vh, 110px) var(--edge) 0;
   padding: clamp(28px, 9svh, 110px) var(--edge) 0;
   pointer-events: none;
 }
@@ -82,6 +84,7 @@
 .landing-hero h1 {
   max-width: 9.5em;
   margin: 0;
+  font-size: clamp(46px, min(8vw, 14vh), 116px);
   font-size: clamp(46px, min(8vw, 14svh), 116px);
   font-weight: 700;
   letter-spacing: -0.045em;
@@ -108,6 +111,7 @@
 
 .landing-film {
   /* Never taller than the window, so the whole film is in view. */
+  width: min(100%, calc((100vh - 60px) * 16 / 9));
   width: min(100%, calc((100svh - 60px) * 16 / 9));
   min-width: min(100%, 560px);
   aspect-ratio: 16 / 9;

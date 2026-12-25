@@ -1,11 +1,13 @@
 .auth-page {
   display: grid;
   grid-template-columns: minmax(0, 1.35fr) minmax(420px, 1fr);
+  min-height: 100vh;
   min-height: 100dvh;
 }
 .auth-view {
   position: sticky;
   top: 0;
+  height: 100vh;
   height: 100svh;
   overflow: hidden;
   isolation: isolate;
@@ -145,6 +147,7 @@
   .auth-view {
     position: relative;
     /* svh: the address bar of a phone must not resize the 3D scene. */
+    height: clamp(120px, 24vh, 220px);
     height: clamp(120px, 24svh, 220px);
   }
   /* The strip is too small for words. The fish still come to a tap. */
