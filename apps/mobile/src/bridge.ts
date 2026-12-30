@@ -1,3 +1,4 @@
+import { isDevice } from 'expo-device';
 import { File, Paths } from 'expo-file-system';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
@@ -38,6 +39,8 @@ async function signInWithGoogle(challenge: string, email?: string) {
 }
 
 async function takePhoto() {
+  // Opening the camera of an iPhone simulator closes the whole app.
+  if (!isDevice) throw new Error('A simulator has no camera. Choose a photo.');
   const { granted } = await ImagePicker.requestCameraPermissionsAsync();
   if (!granted) {
     throw new Error("Allow the camera for Drawarium in your phone's settings, or choose a photo.");

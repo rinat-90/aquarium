@@ -20,6 +20,13 @@ export function readSignIn(address: string): { code?: string; error?: string } {
   return code ? { code } : { error: params.get('error') ?? 'failed' };
 }
 
+/**
+ * Pages that have no way back of their own. In a browser its Back button does this,
+ * and an iPhone has none.
+ */
+export const needsBackButton = (path: string) =>
+  /^\/(coloring-pages|privacy|terms|feedback)(\/|$)/.test(path);
+
 /** A name that is safe for a file on the phone. */
 export const safeFileName = (name: string) =>
   name.replace(/[^\w.-]+/g, '-').replace(/^[.-]+/, '') || 'drawarium';

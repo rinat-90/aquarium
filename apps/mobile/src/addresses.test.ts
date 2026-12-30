@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { isOurs, readSignIn, safeFileName, whereToOpen } from './addresses';
+import { isOurs, needsBackButton, readSignIn, safeFileName, whereToOpen } from './addresses';
 import { TABS, WIDEST_WITH_TABS } from './tabs';
 
 const SITE = 'https://drawarium.app';
@@ -29,6 +29,13 @@ describe('addresses', () => {
     expect(readSignIn('drawarium://signed-in?code=abc')).toEqual({ code: 'abc' });
     expect(readSignIn('drawarium://signed-in?error=expired')).toEqual({ error: 'expired' });
     expect(readSignIn('drawarium://signed-in')).toEqual({ error: 'failed' });
+  });
+
+  it('adds a Back button only where the page has none', () => {
+    expect(needsBackButton('/coloring-pages/clownfish/scan')).toBe(true);
+    expect(needsBackButton('/terms')).toBe(true);
+    expect(needsBackButton('/')).toBe(false);
+    expect(needsBackButton('/aquariums/1')).toBe(false);
   });
 
   it('keeps a file name inside its folder', () => {

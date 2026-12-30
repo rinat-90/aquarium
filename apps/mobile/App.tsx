@@ -13,9 +13,10 @@ import {
 } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView, type WebViewMessageEvent } from './src/WebView';
-import { isOurs, whereToOpen } from './src/addresses';
+import { isOurs, needsBackButton, whereToOpen } from './src/addresses';
 import { answer, type Message } from './src/bridge';
 import { APP_NAME, COLORS, SITE } from './src/config';
+import { BackBar } from './src/BackBar';
 import { NoConnection } from './src/NoConnection';
 import { TabBar } from './src/TabBar';
 import { isTab, WIDEST_WITH_TABS } from './src/tabs';
@@ -50,6 +51,7 @@ function Site() {
   const [offline, setOffline] = useState(false);
   // Android can close the page to save memory. A new window is the only way back.
   const [windowNumber, setWindowNumber] = useState(0);
+  const currentWindow = useRef(0);
 
   useEffect(() => {
     const timer = setTimeout(hideSplash, LONGEST_SPLASH_MS);
@@ -103,7 +105,8 @@ function Site() {
   const openAgain = () => {
     setOffline(false);
     setHasTabs(false);
-    setWindowNumber((number) => number + 1);
+    currentWindow.current += 1;
+    setWindowNumber(currentWindow.current);
   };
 
   const showTabs = hasTabs && !offline && !keyboardOpen && width <= WIDEST_WITH_TABS;
@@ -116,6 +119,7 @@ function Site() {
       ]}
     >
       <StatusBar style="light" />
+      {!offline && needsBackButton(path) && <BackBar onBack={() => web.current?.goBack()} />}
       <KeyboardAvoidingView
         style={styles.page}
         behavior="padding"
@@ -138,6 +142,8 @@ function Site() {
           setSupportMultipleWindows={false}
           onLoadStart={() => setHasTabs(false)}
           onError={() => {
+            // A window that was just replaced can still report its failure.
+            if (windowNumber !== currentWindow.current) return;
             setOffline(true);
             hideSplash();
           }}
