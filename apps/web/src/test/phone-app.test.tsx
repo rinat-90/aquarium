@@ -117,7 +117,7 @@ describe('inside the phone app', () => {
     await waitFor(() => expect(lastOf('google')).toBeDefined());
     const { id, challenge } = lastOf('google')!;
     expect(challenge).toMatch(/^[A-Za-z0-9_-]{43}$/);
-    answer({ type: 'answer', id, value: { code: 'one-time' } });
+    answer({ type: 'answer', id, value: { code: 'one-time#' } });
     await waitFor(() => expect(fetch).toHaveBeenCalledOnce());
     const [address, options] = fetch.mock.calls[0] as unknown as [string, { body: string }];
     expect(address).toBe('/api/app-sign-in/exchange');

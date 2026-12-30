@@ -126,7 +126,9 @@ export async function signInWithPhoneApp(
     const { error } = (await response.json().catch(() => ({}))) as { error?: string };
     return error ?? 'failed';
   }
-  if (!answer.code) return answer.error ?? 'failed';
-  const response = await post('exchange', { code: answer.code, secret });
+  // An iPhone keeps the "#" that Google ends its address with, and the first app sends it along.
+  const code = answer.code?.split('#', 1)[0];
+  if (!code) return answer.error?.split('#', 1)[0] || 'failed';
+  const response = await post('exchange', { code, secret });
   return response.ok ? null : 'failed';
 }

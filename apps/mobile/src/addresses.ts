@@ -15,7 +15,8 @@ export function whereToOpen(url: string, site: string): 'here' | 'outside' | 'no
 
 /** The code or the problem in the address that the browser opens the app with. */
 export function readSignIn(address: string): { code?: string; error?: string } {
-  const params = new URLSearchParams(address.split('?')[1] ?? '');
+  // An iPhone keeps the "#" that Google ends its address with.
+  const params = new URLSearchParams(address.split('#', 1)[0]?.split('?')[1] ?? '');
   const code = params.get('code');
   return code ? { code } : { error: params.get('error') ?? 'failed' };
 }
