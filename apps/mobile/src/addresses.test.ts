@@ -27,6 +27,7 @@ describe('addresses', () => {
 
   it('reads what the browser came back with', () => {
     expect(readSignIn('drawarium://signed-in?code=abc')).toEqual({ code: 'abc' });
+    expect(readSignIn('drawarium://signed-in?code=abc#')).toEqual({ code: 'abc' });
     expect(readSignIn('drawarium://signed-in?error=expired')).toEqual({ error: 'expired' });
     expect(readSignIn('drawarium://signed-in')).toEqual({ error: 'failed' });
   });
