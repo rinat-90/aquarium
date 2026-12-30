@@ -1,7 +1,7 @@
 import type { FishCreation } from '../components/FishDrawing/FishDrawingCanvas';
 import type { AquariumCustomization } from '../features/aquarium-customization/types';
 
-// Paying, and signing in with Google, leave the page. What the person was trying waits here.
+// Paying, and signing in with Google or Apple, leave the page. What the person was trying waits here.
 const KEY = 'drawarium:pack-trial';
 
 /** A 3D fish that is not finished yet. */
@@ -30,10 +30,10 @@ export function readTrial(aquariumId: string | null): Omit<Trial, 'aquariumId'> 
   }
 }
 
-/** What the address says when Stripe or Google sends the person back to a pack. */
+/** What the address says when Stripe, Google or Apple sends the person back to a pack. */
 export const readPackReturn = (params: URLSearchParams) => ({
   packId: params.get('pack'),
-  /** What Google answered, if something went wrong there. */
+  /** What Google or Apple answered, if something went wrong there. */
   error: params.get('error'),
   /** Stripe's number of the payment, or "canceled". */
   checkout: params.get('checkout'),

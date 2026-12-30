@@ -260,7 +260,12 @@ describe('getting a pack', () => {
   });
 
   it('sends people without a password to Google, and goes on when they come back', async () => {
-    mocks.access.mockResolvedValue({ open: true, owned: [], proof: 'sign-in' });
+    mocks.access.mockResolvedValue({
+      open: true,
+      owned: [],
+      proof: 'sign-in',
+      signIns: ['google'],
+    });
     show();
     fireEvent.click(screen.getByRole('button', { name: 'Get it for $4.99' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Continue with Google' }));

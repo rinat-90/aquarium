@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { authClient } from '../../lib/auth-client';
 import { firstFishName, readFirstFish } from '../../lib/first-fish';
-import { googleProblem, useGoogleOffered } from '../../lib/google-sign-in';
+import { signInProblem, useOtherSignIns } from '../../lib/other-sign-ins';
 import {
   loginPath,
   safeRedirect,
@@ -12,7 +12,7 @@ import {
 } from '../../lib/safe-redirect';
 import { wasSignedIn } from '../../lib/signed-in-hint';
 import { confirmedAddress } from '../../lib/waiting-fish';
-import { GoogleButton } from '../GoogleButton/GoogleButton';
+import { SignInButtons } from '../SignInButtons/SignInButtons';
 import { countStep } from '../../lib/visit-counts';
 import { AuthFormSkeleton } from '../skeletons/PageSkeletons';
 
@@ -26,7 +26,7 @@ export function AuthScreen() {
 
   const isSignUp = location.pathname === '/signup';
 
-  const googleOffered = useGoogleOffered();
+  const otherSignIns = useOtherSignIns();
 
   const [expectSession] = useState(wasSignedIn);
   const [firstFish] = useState(readFirstFish);
@@ -36,7 +36,7 @@ export function AuthScreen() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState(
     () =>
-      googleProblem(params.get('error')) ||
+      signInProblem(params.get('error')) ||
       (brokenLink ? 'That link no longer works. Sign in, and we can send you a new one.' : ''),
   );
   const [loading, setLoading] = useState(false);
@@ -115,11 +115,12 @@ export function AuthScreen() {
         </div>
       )}
 
-      {googleOffered !== false && (
-        <div className="auth-google">
+      {otherSignIns?.length !== 0 && (
+        <div className={`auth-others ${otherSignIns ? '' : 'auth-others--waiting'}`}>
           {/* Its place is kept while the server is asked, so the form does not jump. */}
-          {googleOffered && (
-            <GoogleButton
+          {otherSignIns && (
+            <SignInButtons
+              names={otherSignIns}
               returnTo={redirectTo}
               errorPath={isSignUp ? signupPath(redirectTo) : loginPath(redirectTo)}
               onError={setError}

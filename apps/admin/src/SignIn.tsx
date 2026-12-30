@@ -4,7 +4,7 @@ import { authClient } from '@aquarium/web/src/lib/auth-client';
 
 const FORGOT_PASSWORD = 'https://drawarium.app/forgot-password';
 
-/** With a password only: Google brings people back to the families' site. */
+/** With a password only: Google and Apple bring people back to the families' site. */
 export function SignIn() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -70,7 +70,7 @@ export function SignIn() {
         </Button>
       </form>
       <p>
-        Do you use Google, or forgot your password?{' '}
+        Do you use Google or Apple, or forgot your password?{' '}
         <a href={FORGOT_PASSWORD}>Get a password by email</a>
       </p>
     </main>

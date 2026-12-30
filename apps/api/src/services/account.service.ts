@@ -1,5 +1,6 @@
 import { prisma } from '@aquarium/database';
 import type { FastifyBaseLogger } from 'fastify';
+import { endAppleSignIns } from '../lib/apple-sign-in.js';
 import { removeTextures } from '../lib/texture-storage.js';
 import { disconnectAccount } from '../realtime/socket.js';
 import { lockOwner } from './capacity.service.js';
@@ -52,7 +53,7 @@ export async function unblockAccount(userId: string) {
  * links, sign-ins and TVs. Either all of the rows go or none of them.
  */
 export async function deleteAccount(userId: string, log: FastifyBaseLogger) {
-  const { fish, ...shown } = await prisma.$transaction(async (tx) => {
+  const { fish, appleTokens, ...shown } = await prisma.$transaction(async (tx) => {
     // A guest who is adding a fish right now either finishes first or finds no aquarium.
     await lockOwner(tx, userId);
 
@@ -64,6 +65,11 @@ export async function deleteAccount(userId: string, log: FastifyBaseLogger) {
     const aquariums = await tx.aquarium.findMany(owned);
     const displays = await tx.tvDisplaySession.findMany(owned);
 
+    const apple = await tx.account.findMany({
+      where: { userId, providerId: 'apple' },
+      select: { refreshToken: true },
+    });
+
     // These only hold the person's id, so the database does not remove them by itself.
     await tx.tvDisplaySession.deleteMany({ where: { ownerId: userId } });
     await tx.tvPairingSession.deleteMany({ where: { approvedByUserId: userId } });
@@ -71,10 +77,12 @@ export async function deleteAccount(userId: string, log: FastifyBaseLogger) {
 
     // Takes the aquariums, fish, sessions and passwords with it.
     await tx.user.deleteMany({ where: { id: userId } });
-    return { fish, aquariums, displays };
+    const appleTokens = apple.flatMap(({ refreshToken }) => refreshToken ?? []);
+    return { fish, appleTokens, aquariums, displays };
   });
 
   disconnect(userId, shown);
+  await endAppleSignIns(appleTokens);
   await removeTextures(
     fish.flatMap(({ paintKey, sharePictureKey }) => [paintKey, sharePictureKey]),
     log,

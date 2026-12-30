@@ -12,7 +12,7 @@ import './ShopPage.css';
 export function ShopPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const packs = usePacks();
-  // Stripe and Google bring the person back to the pack they were getting.
+  // Stripe, Google and Apple bring the person back to the pack they were getting.
   const [shownId, setShownId] = useState(searchParams.get('pack'));
   const shown = packs.packs.find((pack) => pack.id === shownId);
 

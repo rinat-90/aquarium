@@ -4,21 +4,23 @@ import { SignInAgain } from '../../components/SignInAgain/SignInAgain';
 import { Button } from '../../components/ui/Button';
 import { ConfirmModal } from '../../components/ui/ConfirmModal';
 import { accountApi, leaveDeletedAccount } from '../../lib/account-api';
-import { googleProblem } from '../../lib/google-sign-in';
+import { signInProblem, type OtherSignIn } from '../../lib/other-sign-ins';
 
 const RETURN_PATH = '/profile?delete=1';
 
 export function DeleteAccount({ email, hasPacks = false }: { email: string; hasPacks?: boolean }) {
   const [params, setParams] = useSearchParams();
   const [step, setStep] = useState<'password' | 'word' | 'sign-in' | null>(null);
+  const [signIns, setSignIns] = useState<OtherSignIn[]>([]);
   const [checking, setChecking] = useState(false);
-  const [error, setError] = useState(() => googleProblem(params.get('error')));
+  const [error, setError] = useState(() => signInProblem(params.get('error')));
 
   const start = useCallback(async () => {
     setChecking(true);
     setError('');
     try {
-      const { needsPassword, needsSignIn } = await accountApi.checkDeletion();
+      const { needsPassword, needsSignIn, signIns } = await accountApi.checkDeletion();
+      setSignIns(signIns);
       setStep(needsSignIn ? 'sign-in' : needsPassword ? 'password' : 'word');
     } catch {
       setError('Could not reach the server. Please try again.');
@@ -27,7 +29,7 @@ export function DeleteAccount({ email, hasPacks = false }: { email: string; hasP
     }
   }, []);
 
-  // Back from Google: carry on, but still ask before deleting.
+  // Back from Google or Apple: carry on, but still ask before deleting.
   const [resume] = useState(() => params.has('delete') && !params.has('error'));
   useEffect(() => {
     if (resume) void start();
@@ -51,6 +53,7 @@ export function DeleteAccount({ email, hasPacks = false }: { email: string; hasP
 
       {step === 'sign-in' && (
         <SignInAgain
+          names={signIns}
           description={`Before deleting the account ${email}, sign in again. Nothing is deleted yet.`}
           returnTo={RETURN_PATH}
           email={email}

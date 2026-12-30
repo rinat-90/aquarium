@@ -37,8 +37,8 @@ export function TermsPage() {
       <PacksNotOnSale />
       <p>
         A pack adds themes, animals or decorations to your account. Before you pay, you see
-        everything that is in it. Only adults can buy, so we ask for your password or a new Google
-        sign-in every time.
+        everything that is in it. Only adults can buy, so we ask for your password or a new sign-in
+        every time.
       </p>
       <p>
         <strong>Price:</strong> you pay once, and there is no subscription. Prices are in US dollars

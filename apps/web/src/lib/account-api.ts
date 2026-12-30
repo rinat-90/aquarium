@@ -1,3 +1,4 @@
+import type { OtherSignIn } from './other-sign-ins';
 import { apiFetch } from './api-client';
 import { forgetDrawingDraft } from './drawing-draft';
 import { forgetFirstFish } from './first-fish';
@@ -8,10 +9,12 @@ type DeletionCheck = {
   needsPassword: boolean;
   /** There is no password, and the last sign-in was too long ago. */
   needsSignIn: boolean;
+  /** Where this person can sign in without a password. */
+  signIns: OtherSignIn[];
 };
 
 export const accountApi = {
-  signInOptions: () => apiFetch<{ google: boolean }>('/api/sign-in-options'),
+  signInOptions: () => apiFetch<Record<OtherSignIn, boolean>>('/api/sign-in-options'),
   checkDeletion: () => apiFetch<DeletionCheck>('/api/account/deletion'),
   delete: (password?: string) =>
     apiFetch<void>('/api/account/delete', { method: 'POST', body: JSON.stringify({ password }) }),

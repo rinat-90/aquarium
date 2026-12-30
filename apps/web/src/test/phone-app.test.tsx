@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { GoogleButton } from '../components/GoogleButton/GoogleButton';
+import { SignInButtons } from '../components/SignInButtons/SignInButtons';
 import { AppLayout } from '../layout/AppLayout';
 import { inPhoneApp, onAppTab, takePhotoInApp } from '../lib/phone-app';
 import { shareOrDownload } from '../lib/share-file';
@@ -97,12 +97,19 @@ describe('inside the phone app', () => {
     const fetch = vi.fn(async () => ({ ok: false }));
     vi.stubGlobal('fetch', fetch);
     const onError = vi.fn();
-    render(<GoogleButton returnTo="/aquariums" errorPath="/login" onError={onError} />);
+    render(
+      <SignInButtons
+        names={['google', 'apple']}
+        returnTo="/aquariums"
+        errorPath="/login"
+        onError={onError}
+      />,
+    );
 
-    fireEvent.click(screen.getByRole('button'));
+    fireEvent.click(screen.getByRole('button', { name: 'Continue with Google' }));
     await waitFor(() => expect(lastOf('google')).toBeDefined());
     answer({ type: 'answer', id: lastOf('google')!.id, value: { error: 'access_denied' } });
-    await waitFor(() => expect(onError).toHaveBeenCalledWith('Google sign-in was cancelled.'));
+    await waitFor(() => expect(onError).toHaveBeenCalledWith('Sign-in was cancelled.'));
     expect(fetch).not.toHaveBeenCalled();
 
     messages.length = 0;
@@ -118,5 +125,41 @@ describe('inside the phone app', () => {
     expect(code).toBe('one-time');
     const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(secret));
     expect(Buffer.from(digest).toString('base64url')).toBe(challenge);
+  });
+
+  it('signs in with what an iPhone gets from Apple', async () => {
+    const fetch = vi.fn(async () => ({
+      ok: false,
+      json: async () => ({ error: 'ACCOUNT_BLOCKED' }),
+    }));
+    vi.stubGlobal('fetch', fetch);
+    const onError = vi.fn();
+    render(
+      <SignInButtons
+        names={['apple']}
+        returnTo="/aquariums"
+        errorPath="/login"
+        onError={onError}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Continue with Apple' }));
+    await waitFor(() => expect(lastOf('apple')).toBeDefined());
+    const { id, challenge } = lastOf('apple')!;
+    answer({
+      type: 'answer',
+      id,
+      value: { identityToken: 'token', appleCode: 'code', firstName: 'Ann' },
+    });
+
+    await waitFor(() => expect(fetch).toHaveBeenCalledOnce());
+    const [address, options] = fetch.mock.calls[0] as unknown as [string, { body: string }];
+    expect(address).toBe('/api/app-sign-in/apple');
+    const { secret, ...rest } = JSON.parse(options.body) as { secret: string };
+    expect(rest).toEqual({ identityToken: 'token', code: 'code', firstName: 'Ann' });
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(secret));
+    expect(Buffer.from(digest).toString('base64url')).toBe(challenge);
+    await waitFor(() =>
+      expect(onError).toHaveBeenCalledWith(expect.stringContaining('This account is blocked')),
+    );
   });
 });

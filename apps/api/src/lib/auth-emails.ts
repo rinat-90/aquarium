@@ -170,7 +170,7 @@ export async function sendAccountExistsEmail(email: string, name: string, loginU
       '',
       `Sign in: ${loginUrl}`,
       '',
-      'If you used Google before, choose "Continue with Google". If you forgot your password, you can set a new one on the same page.',
+      'If you used Google or Apple before, choose that button. If you forgot your password, you can set a new one on the same page.',
       '',
       "If this wasn't you, you can ignore this email.",
       '',
@@ -187,7 +187,7 @@ export async function sendAccountExistsEmail(email: string, name: string, loginU
             <p style="font-size:16px;line-height:1.6;">Hi ${safeName},</p>
             <p style="font-size:15px;line-height:1.7;color:#476779;">Somebody tried to sign up for Drawarium with this email. You already have an account, so there is no need for a new one.</p>
             <table role="presentation" cellpadding="0" cellspacing="0" style="margin:28px 0;"><tr><td style="background:#0786ba;border-radius:12px;"><a href="${safeUrl}" style="display:inline-block;padding:15px 28px;color:#ffffff;text-decoration:none;font-size:16px;font-weight:700;">Sign in</a></td></tr></table>
-            <p style="font-size:15px;line-height:1.7;color:#476779;">If you used Google before, choose “Continue with Google”. If you forgot your password, you can set a new one on the same page.</p>
+            <p style="font-size:15px;line-height:1.7;color:#476779;">If you used Google or Apple before, choose that button. If you forgot your password, you can set a new one on the same page.</p>
             <p style="font-size:13px;line-height:1.6;color:#6c8998;">If this wasn't you, you can ignore this email.</p>
           </td></tr>
         </table>

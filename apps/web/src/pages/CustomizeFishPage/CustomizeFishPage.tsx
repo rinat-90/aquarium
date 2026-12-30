@@ -39,7 +39,7 @@ export function CustomizeFishPage() {
 
   const [started, setStarted] = useState(false);
   const packs = usePacks();
-  // Stripe and Google bring the person back to the pack they were getting.
+  // Stripe, Google and Apple bring the person back to the pack they were getting.
   const [cameBack] = useState(() => readPackReturn(searchParams));
   const [startFish] = useState(() => {
     if (!cameBack.packId) return undefined;

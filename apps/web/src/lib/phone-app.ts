@@ -7,6 +7,7 @@ type AppWindow = Window & { ReactNativeWebView?: { postMessage: (message: string
 
 type Request =
   | { type: 'google'; challenge: string; email?: string }
+  | { type: 'apple'; challenge: string; email?: string }
   | { type: 'photo' }
   | { type: 'share-link'; title: string; url: string }
   | { type: 'share-file'; name: string; mimeType: string; base64: string }
@@ -90,25 +91,42 @@ const toBase64Url = (bytes: Uint8Array) =>
     .replace(/\//g, '_')
     .replace(/=+$/, '');
 
-/**
- * Google refuses to work in an app's window, so the app opens the phone's browser.
- * Only this page knows the secret, so nobody else can use the code that comes back.
- * See apps/api/src/lib/app-sign-in.ts. Returns null, or a code that googleProblem explains.
- */
-export async function googleSignInInApp(email?: string): Promise<string | null> {
-  const secret = toBase64Url(crypto.getRandomValues(new Uint8Array(32)));
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(secret));
-  const answer = await ask<{ code?: string; error?: string }>({
-    type: 'google',
-    challenge: toBase64Url(new Uint8Array(digest)),
-    email,
-  });
-  if (!answer.code) return answer.error ?? 'failed';
-  const response = await fetch('/api/app-sign-in/exchange', {
+/** The first comes from the phone's browser, the second from the iPhone itself. */
+type SignInAnswer =
+  | { code?: string; error?: string }
+  | { identityToken: string; appleCode: string; firstName?: string; lastName?: string };
+
+const post = (path: string, body: object) =>
+  fetch(`/api/app-sign-in/${path}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     credentials: 'include',
-    body: JSON.stringify({ code: answer.code, secret }),
+    body: JSON.stringify(body),
   });
+
+/**
+ * Google refuses to work in an app's window, so the app opens the phone's browser. For
+ * Apple, an iPhone has a window of its own. Only this page knows the secret, so nobody
+ * else can use the answer. See apps/api/src/lib/app-sign-in.ts.
+ * Returns null, or a code that signInProblem explains.
+ */
+export async function signInWithPhoneApp(
+  type: 'google' | 'apple',
+  email?: string,
+): Promise<string | null> {
+  const secret = toBase64Url(crypto.getRandomValues(new Uint8Array(32)));
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(secret));
+  const challenge = toBase64Url(new Uint8Array(digest));
+  const answer = await ask<SignInAnswer>({ type, challenge, email });
+
+  if ('identityToken' in answer) {
+    const { appleCode: code, identityToken, firstName, lastName } = answer;
+    const response = await post('apple', { identityToken, code, firstName, lastName, secret });
+    if (response.ok) return null;
+    const { error } = (await response.json().catch(() => ({}))) as { error?: string };
+    return error ?? 'failed';
+  }
+  if (!answer.code) return answer.error ?? 'failed';
+  const response = await post('exchange', { code: answer.code, secret });
   return response.ok ? null : 'failed';
 }

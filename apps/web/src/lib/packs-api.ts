@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { packOf, type Pack, type PackThings } from '@aquarium/aquarium-engine/packs';
 import { apiFetch } from './api-client';
+import type { OtherSignIn } from './other-sign-ins';
 
 export type PackAccess = {
   /** Whether this account sees packs at all. Without them everything is free. */
@@ -12,6 +13,8 @@ export type PackAccess = {
   owned: string[];
   /** What a grown-up has to show before getting the next pack. */
   proof: 'password' | 'sign-in' | 'nothing';
+  /** Where this person can sign in without a password. */
+  signIns: OtherSignIn[];
   /** Whether a pack is paid for. Until payments are set up, packs are given for nothing. */
   payments: boolean;
   /** The packs that were paid for, and whether their money can still go back. */
@@ -40,6 +43,7 @@ const NO_PACKS: PackAccess = {
   hidden: { themes: [], species: [], decorations: [] },
   owned: [],
   proof: 'nothing',
+  signIns: [],
   payments: false,
   paid: {},
 };

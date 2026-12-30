@@ -1,15 +1,17 @@
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { prisma } from '@aquarium/database';
+import { appleRefreshToken } from './apple-sign-in.js';
 import { auth } from './auth.js';
 
 /**
- * Google does not allow its sign-in inside an app's own window. So the phone app
+ * Google does not allow its sign-in inside an app's own window, and Apple's works
+ * better outside it. So the phone app
  * opens the browser for it, and the browser hands the sign-in over with a code
  * that works once:
  *
  * 1. The page in the app makes a secret and sends only its hash to `start`.
- * 2. After Google, `finish` opens the app again with a code tied to that hash.
+ * 2. After Google or Apple, `finish` opens the app again with a code tied to that hash.
  * 3. The page sends the code with the secret, and gets the sign-in cookie.
  *
  * Another app that catches the code cannot use it, because it has no secret.
@@ -41,20 +43,24 @@ const cookie = (name: string, value: string, path: string, maxAge: number) =>
 const appAddress = (params: Record<string, string>) =>
   `${APP_ADDRESS}?${new URLSearchParams(params)}`;
 
-/** Where to send the browser, and the cookies that Google's answer is checked against. */
-export async function startAppSignIn(challenge: string, email?: string) {
+/** Where to send the browser, and the cookies that the answer is checked against. */
+export async function startAppSignIn(
+  provider: 'google' | 'apple',
+  challenge: string,
+  email?: string,
+) {
   const finish = new URL(`${COOKIE_PATH}/finish`, webAddress());
 
   const { headers, response } = await auth.api.signInSocial({
     body: {
-      provider: 'google',
+      provider,
       callbackURL: finish.toString(),
       errorCallbackURL: finish.toString(),
       loginHint: email,
     },
     returnHeaders: true,
   });
-  if (!response.url) throw new Error('Google sign-in gave no address to open.');
+  if (!response.url) throw new Error(`No address to open for ${provider}.`);
 
   return {
     url: response.url,
@@ -125,5 +131,40 @@ export async function exchangeAppCode(code: string, secret: string): Promise<str
     body: { token: code },
     returnHeaders: true,
   });
+  return headers.getSetCookie();
+}
+
+type AppleAnswer = {
+  identityToken: string;
+  /** Its hash went to Apple as the nonce, which ties the answer to this one question. */
+  secret: string;
+  code: string;
+  firstName?: string;
+  lastName?: string;
+};
+
+/**
+ * An iPhone asks for an Apple sign-in itself, without a browser. Better Auth checks
+ * that Apple signed the answer, for our app and this secret. Returns the cookies.
+ */
+export async function signInWithAppleAnswer(answer: AppleAnswer): Promise<string[]> {
+  const { headers, response } = await auth.api.signInSocial({
+    body: {
+      provider: 'apple',
+      idToken: {
+        token: answer.identityToken,
+        nonce: hash(answer.secret),
+        user: { name: { firstName: answer.firstName, lastName: answer.lastName } },
+      },
+    },
+    returnHeaders: true,
+  });
+  const refreshToken = await appleRefreshToken(answer.code);
+  if (refreshToken && 'user' in response && response.user) {
+    await prisma.account.updateMany({
+      where: { userId: response.user.id, providerId: 'apple' },
+      data: { refreshToken },
+    });
+  }
   return headers.getSetCookie();
 }

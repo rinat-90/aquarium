@@ -6,9 +6,20 @@ import { auth } from './auth.js';
 export const authHeaders = (request: FastifyRequest) =>
   new Headers({ cookie: request.headers.cookie ?? '' });
 
-/** People who only use Google have none. */
+/** People who only use Google or Apple have none. */
 export async function hasPassword(userId: string) {
   return (await prisma.account.count({ where: { userId, password: { not: null } } })) > 0;
+}
+
+/** Whether this person comes in through Google, Apple or both. Another one would open another account. */
+export async function signInsOf(userId: string) {
+  const accounts = await prisma.account.findMany({
+    where: { userId },
+    select: { providerId: true },
+  });
+  return (['google', 'apple'] as const).filter((provider) =>
+    accounts.some(({ providerId }) => providerId === provider),
+  );
 }
 
 /** Without a password, having just signed in is the proof that this is the account's owner. */
@@ -23,6 +34,7 @@ export async function checkIdentity(headers: Headers) {
   return {
     userId: current.user.id,
     needsPassword,
+    signIns: await signInsOf(current.user.id),
     needsSignIn: !needsPassword && age > RECENT_SIGN_IN_MS,
   };
 }
