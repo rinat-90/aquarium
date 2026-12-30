@@ -65,7 +65,8 @@ export function AquariumHUD({
             <>
               <strong>{name}</strong>
               <span>
-                {fishCount} fish{readyToGrow > 0 && `, ${readyToGrow} ready to grow`}
+                {/* One text, so that it also changes on a page translated by the browser. */}
+                {`${fishCount} fish${readyToGrow > 0 ? `, ${readyToGrow} ready to grow` : ''}`}
               </span>
             </>
           )}

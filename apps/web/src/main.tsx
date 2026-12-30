@@ -8,9 +8,11 @@ import App from './App';
 import './index.css';
 import { startInstalledApp } from './lib/installed-app';
 import { startErrorReports } from './lib/report-error';
+import { keepTranslatedPageOpen } from './lib/translated-page';
 import { countVisit } from './lib/visit-counts';
 
 startErrorReports();
+keepTranslatedPageOpen();
 countVisit();
 window.appStarted = true;
 
