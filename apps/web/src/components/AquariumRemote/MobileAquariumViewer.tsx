@@ -108,8 +108,8 @@ export function MobileAquariumViewer({
 
       {!touched && fish.length > 0 && (
         <p className="mobile-aquarium-viewer__hint">
-          Tap the water to feed. Tap a fish to say hello.
-          {onTv && ' Your TV shows it too.'}
+          {/* One text, so that it also changes on a page translated by the browser. */}
+          {`Tap the water to feed. Tap a fish to say hello.${onTv ? ' Your TV shows it too.' : ''}`}
         </p>
       )}
     </div>
