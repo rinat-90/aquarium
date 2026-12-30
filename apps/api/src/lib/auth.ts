@@ -1,6 +1,7 @@
 import { betterAuth } from 'better-auth';
 import { APIError } from 'better-auth/api';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
+import { oneTimeToken } from 'better-auth/plugins/one-time-token';
 import { prisma } from '@aquarium/database';
 import { reportServerError } from './error-alerts.js';
 import { googleProvider } from './google-sign-in.js';
@@ -195,6 +196,10 @@ export const auth = betterAuth({
   },
 
   trustedOrigins,
+
+  // Only lib/app-sign-in.ts uses these, which also checks that the app is the one asking.
+  plugins: [oneTimeToken({ storeToken: 'hashed' })],
+  disabledPaths: ['/one-time-token/generate', '/one-time-token/verify'],
 
   rateLimit: {
     // Every sign-up sends an email.

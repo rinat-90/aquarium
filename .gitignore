@@ -78,3 +78,7 @@ android/app/build/
 *.backup
 *.backup-*
 *-backup
+
+# The app projects of Xcode and Android Studio. Expo makes them from app.json.
+apps/mobile/ios/
+apps/mobile/android/

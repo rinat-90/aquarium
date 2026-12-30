@@ -1,0 +1,106 @@
+import { File, Paths } from 'expo-file-system';
+import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
+import * as ImagePicker from 'expo-image-picker';
+import * as Print from 'expo-print';
+import * as Sharing from 'expo-sharing';
+import * as WebBrowser from 'expo-web-browser';
+import { Platform, Share } from 'react-native';
+import { isOurs, readSignIn, safeFileName } from './addresses';
+import { SITE } from './config';
+
+/**
+ * What the site asks the phone to do. The other side is apps/web/src/lib/phone-app.ts.
+ * The site is updated any day and the app only through the stores, so a request that
+ * is already here must keep working the way it does.
+ */
+export type Request =
+  | { type: 'google'; challenge: string; email?: string }
+  | { type: 'photo' }
+  | { type: 'share-link'; title: string; url: string }
+  | { type: 'share-file'; name: string; mimeType: string; base64: string }
+  | { type: 'print'; url: string }
+  | { type: 'save'; url: string; name: string };
+
+export type Message =
+  { type: 'page'; path: string } | { type: 'tabs'; shown: boolean } | (Request & { id: string });
+
+const SIGNED_IN = 'drawarium://signed-in';
+/** Plenty for cutting out a drawing, and light enough for an old phone. */
+const LONGEST_SIDE = 2400;
+
+async function signInWithGoogle(challenge: string, email?: string) {
+  const params = new URLSearchParams({ challenge, ...(email ? { email } : {}) });
+  const result = await WebBrowser.openAuthSessionAsync(
+    `${SITE}/api/app-sign-in/start?${params}`,
+    SIGNED_IN,
+  );
+  return result.type === 'success' ? readSignIn(result.url) : { error: 'access_denied' };
+}
+
+async function takePhoto() {
+  const { granted } = await ImagePicker.requestCameraPermissionsAsync();
+  if (!granted) {
+    throw new Error("Allow the camera for Drawarium in your phone's settings, or choose a photo.");
+  }
+  const result = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 1 });
+  const photo = result.canceled ? undefined : result.assets[0];
+  if (!photo) return null;
+
+  const context = ImageManipulator.manipulate(photo.uri);
+  if (Math.max(photo.width, photo.height) > LONGEST_SIDE) {
+    context.resize(photo.width > photo.height ? { width: LONGEST_SIDE } : { height: LONGEST_SIDE });
+  }
+  const image = await context.renderAsync();
+  const { base64 } = await image.saveAsync({
+    base64: true,
+    compress: 0.9,
+    format: SaveFormat.JPEG,
+  });
+  if (!base64) throw new Error('The photo could not be read. Try again.');
+  return { base64, mimeType: 'image/jpeg' };
+}
+
+async function shareFile(name: string, mimeType: string, fill: (file: File) => unknown) {
+  const file = new File(Paths.cache, safeFileName(name));
+  if (file.exists) file.delete();
+  await fill(file);
+  await Sharing.shareAsync(file.uri, { mimeType });
+}
+
+/** Only files of our own site. */
+function checkOurs(url: string) {
+  if (!isOurs(url, SITE)) throw new Error('This file is not from Drawarium.');
+}
+
+export async function answer(request: Request): Promise<unknown> {
+  switch (request.type) {
+    case 'google':
+      return signInWithGoogle(request.challenge, request.email);
+    case 'photo':
+      return takePhoto();
+    case 'share-link':
+      // Android ignores the address and shares only the message.
+      await Share.share(
+        Platform.OS === 'ios'
+          ? { url: request.url }
+          : { message: request.url, title: request.title },
+        { dialogTitle: request.title },
+      );
+      return;
+    case 'share-file':
+      return shareFile(request.name, request.mimeType, (file) =>
+        file.write(request.base64, { encoding: 'base64' }),
+      );
+    case 'print':
+      checkOurs(request.url);
+      await Print.printAsync({ uri: request.url });
+      return;
+    case 'save':
+      checkOurs(request.url);
+      return shareFile(request.name, 'application/pdf', (file) =>
+        File.downloadFileAsync(request.url, file),
+      );
+    default:
+      throw new Error('Update the Drawarium app to do this.');
+  }
+}

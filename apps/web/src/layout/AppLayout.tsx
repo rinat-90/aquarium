@@ -5,6 +5,7 @@ import { Icon, type IconName } from '../components/ui/Icon';
 import { Skeleton } from '../components/ui/Skeleton';
 import { authClient } from '../lib/auth-client.ts';
 import { usePacks } from '../lib/packs-api';
+import { inPhoneApp, tellAppTabs } from '../lib/phone-app';
 import '../components/ui/ui.css';
 import './AppLayout.css';
 
@@ -31,11 +32,18 @@ export function AppLayout({ children }: { children?: ReactNode }) {
   const displayName = session?.user?.name?.trim() || 'Aquarium User';
 
   const { open: hasShop } = usePacks();
-  const shownItems = navItems.filter((item) => item.to !== '/shop' || hasShop);
+  const shownItems = navItems.filter((item) => item.to !== '/shop' || (hasShop && !inPhoneApp()));
 
   const { pathname } = useLocation();
 
   useEffect(() => preloadMainPages(), []);
+
+  // The app shows its own tabs under these pages, in place of the ones here.
+  useEffect(() => {
+    if (!inPhoneApp()) return;
+    tellAppTabs(true);
+    return () => tellAppTabs(false);
+  }, []);
 
   return (
     <div className="app-layout">
