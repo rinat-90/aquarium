@@ -25,7 +25,7 @@ export function readSignIn(address: string): { code?: string; error?: string } {
  * and an iPhone has none.
  */
 export const needsBackButton = (path: string) =>
-  /^\/(coloring-pages|privacy|terms|feedback)(\/|$)/.test(path);
+  /^\/(coloring-pages(\/[^/]+)?|privacy|terms|feedback)\/?$/.test(path);
 
 /** A name that is safe for a file on the phone. */
 export const safeFileName = (name: string) =>

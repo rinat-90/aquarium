@@ -32,7 +32,10 @@ describe('addresses', () => {
   });
 
   it('adds a Back button only where the page has none', () => {
-    expect(needsBackButton('/coloring-pages/clownfish/scan')).toBe(true);
+    expect(needsBackButton('/coloring-pages')).toBe(true);
+    expect(needsBackButton('/coloring-pages/clownfish')).toBe(true);
+    // This one has its own.
+    expect(needsBackButton('/coloring-pages/clownfish/scan')).toBe(false);
     expect(needsBackButton('/terms')).toBe(true);
     expect(needsBackButton('/')).toBe(false);
     expect(needsBackButton('/aquariums/1')).toBe(false);
