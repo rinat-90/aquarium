@@ -203,9 +203,9 @@ describe('Google sign-in', () => {
   it('is offered only when its keys are set', async () => {
     const options = async () =>
       (await app.inject({ method: 'GET', url: '/api/sign-in-options' })).json();
-    expect(await options()).toEqual({ google: true });
+    expect(await options()).toEqual({ google: true, apple: false });
     vi.stubEnv('GOOGLE_CLIENT_SECRET', '');
-    expect(await options()).toEqual({ google: false });
+    expect(await options()).toEqual({ google: false, apple: false });
     vi.unstubAllEnvs();
   });
 
@@ -257,7 +257,11 @@ describe('deleting an account', () => {
     const mine = await fill(email);
     const other = await fill(otherEmail);
 
-    expect((await check(cookie)).json()).toEqual({ needsPassword: true, needsSignIn: false });
+    expect((await check(cookie)).json()).toEqual({
+      needsPassword: true,
+      needsSignIn: false,
+      signIns: [],
+    });
     const response = await remove(cookie, { password: PASSWORD });
 
     expect(response.statusCode).toBe(204);
@@ -287,12 +291,20 @@ describe('deleting an account', () => {
   it('asks a person without a password to have signed in just now', async () => {
     const email = newEmail();
     const { cookie } = await signInWithGoogle(email);
-    expect((await check(cookie)).json()).toEqual({ needsPassword: false, needsSignIn: false });
+    expect((await check(cookie)).json()).toEqual({
+      needsPassword: false,
+      needsSignIn: false,
+      signIns: ['google'],
+    });
 
     const { id: userId } = (await findUser(email))!;
     const anHourAgo = new Date(Date.now() - 60 * 60 * 1000);
     await prisma.session.updateMany({ where: { userId }, data: { createdAt: anHourAgo } });
-    expect((await check(cookie)).json()).toEqual({ needsPassword: false, needsSignIn: true });
+    expect((await check(cookie)).json()).toEqual({
+      needsPassword: false,
+      needsSignIn: true,
+      signIns: ['google'],
+    });
     expect((await remove(cookie)).statusCode).toBe(403);
 
     const again = await signInWithGoogle(email, { sub: (await subOf(userId))! });

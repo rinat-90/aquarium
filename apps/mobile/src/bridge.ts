@@ -1,3 +1,4 @@
+import * as AppleAuthentication from 'expo-apple-authentication';
 import { isDevice } from 'expo-device';
 import { File, Paths } from 'expo-file-system';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
@@ -16,6 +17,7 @@ import { SITE } from './config';
  */
 export type Request =
   | { type: 'google'; challenge: string; email?: string }
+  | { type: 'apple'; challenge: string; email?: string }
   | { type: 'photo' }
   | { type: 'share-link'; title: string; url: string }
   | { type: 'share-file'; name: string; mimeType: string; base64: string }
@@ -29,13 +31,36 @@ const SIGNED_IN = 'drawarium://signed-in';
 /** Plenty for cutting out a drawing, and light enough for an old phone. */
 const LONGEST_SIDE = 2400;
 
-async function signInWithGoogle(challenge: string, email?: string) {
-  const params = new URLSearchParams({ challenge, ...(email ? { email } : {}) });
+async function signInWithBrowser(provider: 'google' | 'apple', challenge: string, email?: string) {
+  const params = new URLSearchParams({ provider, challenge, ...(email ? { email } : {}) });
   const result = await WebBrowser.openAuthSessionAsync(
     `${SITE}/api/app-sign-in/start?${params}`,
     SIGNED_IN,
   );
   return result.type === 'success' ? readSignIn(result.url) : { error: 'access_denied' };
+}
+
+/** An iPhone has its own window for this. Android has none, so it uses the browser. */
+async function signInWithApple(challenge: string, email?: string) {
+  if (!(await AppleAuthentication.isAvailableAsync())) {
+    return signInWithBrowser('apple', challenge, email);
+  }
+  const { FULL_NAME, EMAIL } = AppleAuthentication.AppleAuthenticationScope;
+  try {
+    const answer = await AppleAuthentication.signInAsync({
+      requestedScopes: [FULL_NAME, EMAIL],
+      nonce: challenge,
+    });
+    return {
+      identityToken: answer.identityToken,
+      appleCode: answer.authorizationCode,
+      firstName: answer.fullName?.givenName ?? undefined,
+      lastName: answer.fullName?.familyName ?? undefined,
+    };
+  } catch (error) {
+    const cancelled = (error as { code?: string }).code === 'ERR_REQUEST_CANCELED';
+    return { error: cancelled ? 'access_denied' : 'failed' };
+  }
 }
 
 async function takePhoto() {
@@ -78,7 +103,9 @@ function checkOurs(url: string) {
 export async function answer(request: Request): Promise<unknown> {
   switch (request.type) {
     case 'google':
-      return signInWithGoogle(request.challenge, request.email);
+      return signInWithBrowser('google', request.challenge, request.email);
+    case 'apple':
+      return signInWithApple(request.challenge, request.email);
     case 'photo':
       return takePhoto();
     case 'share-link':

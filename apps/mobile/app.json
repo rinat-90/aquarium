@@ -8,6 +8,7 @@
     "userInterfaceStyle": "dark",
     "ios": {
       "supportsTablet": true,
+      "usesAppleSignIn": true,
       "bundleIdentifier": "com.ribroff.finny",
       "appleTeamId": "CT74URJQTW",
       "infoPlist": {
@@ -40,6 +41,7 @@
           "backgroundColor": "#0c222c"
         }
       ],
+      "expo-apple-authentication",
       "expo-status-bar",
       "expo-web-browser",
       "expo-sharing"

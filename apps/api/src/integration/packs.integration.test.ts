@@ -119,6 +119,7 @@ describe('packs', () => {
       hidden: { themes: [], species: [], decorations: [] },
       owned: [],
       proof: 'nothing',
+      signIns: [],
       payments: false,
       paid: {},
     });

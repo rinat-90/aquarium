@@ -109,7 +109,7 @@ export function AquariumPage() {
   const lastSavedAppearanceRef = useRef<AquariumCustomization>(DEFAULT_AQUARIUM_CUSTOMIZATION);
 
   const packs = usePacks();
-  // Stripe and Google bring the person back to the pack they were getting.
+  // Stripe, Google and Apple bring the person back to the pack they were getting.
   const [cameBack] = useState(() => readPackReturn(searchParams));
   const [shownPackId, setShownPackId] = useState(cameBack.packId);
   const shownPack = packs.packs.find((pack) => pack.id === shownPackId);

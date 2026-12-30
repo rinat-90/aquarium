@@ -131,71 +131,79 @@ async function start() {
 
     // Better Auth routes.
     // Better Auth handles its own request validation.
-    app.route({
-      method: ['GET', 'POST'],
-      url: '/api/auth/*',
+    await app.register(async (signIn) => {
+      // Apple sends people back with a form. Only here, so no other route accepts forms.
+      signIn.addContentTypeParser(
+        'application/x-www-form-urlencoded',
+        { parseAs: 'string' },
+        (_request, body, done) => done(null, body),
+      );
+      signIn.route({
+        method: ['GET', 'POST'],
+        url: '/api/auth/*',
 
-      handler: async (request, reply) => {
-        const baseURL = process.env.BETTER_AUTH_URL ?? 'http://localhost:3001';
+        handler: async (request, reply) => {
+          const baseURL = process.env.BETTER_AUTH_URL ?? 'http://localhost:3001';
 
-        const url = new URL(request.url, baseURL);
+          const url = new URL(request.url, baseURL);
 
-        const headers = new Headers();
+          const headers = new Headers();
 
-        for (const [key, value] of Object.entries(request.headers)) {
-          if (value !== undefined) {
-            headers.set(key, Array.isArray(value) ? value.join(', ') : value);
+          for (const [key, value] of Object.entries(request.headers)) {
+            if (value !== undefined) {
+              headers.set(key, Array.isArray(value) ? value.join(', ') : value);
+            }
           }
-        }
 
-        // Better Auth limits sign-in attempts by this address.
-        headers.set('x-client-ip', clientIp(request.headers, request.socket.remoteAddress));
-        headers.delete('x-proxy-secret');
+          // Better Auth limits sign-in attempts by this address.
+          headers.set('x-client-ip', clientIp(request.headers, request.socket.remoteAddress));
+          headers.delete('x-proxy-secret');
 
-        const hasBody = request.method !== 'GET' && request.method !== 'HEAD';
+          const hasBody = request.method !== 'GET' && request.method !== 'HEAD';
 
-        const body = hasBody
-          ? typeof request.body === 'string'
-            ? request.body
-            : request.body == null
-              ? undefined
-              : JSON.stringify(request.body)
-          : undefined;
+          const body = hasBody
+            ? typeof request.body === 'string'
+              ? request.body
+              : request.body == null
+                ? undefined
+                : JSON.stringify(request.body)
+            : undefined;
 
-        const webRequest = new Request(url, {
-          method: request.method,
-          headers,
-          body,
-        });
+          const webRequest = new Request(url, {
+            method: request.method,
+            headers,
+            body,
+          });
 
-        const response = await auth.handler(webRequest);
+          const response = await auth.handler(webRequest);
 
-        // Better Auth answers with 500 instead of throwing.
-        if (response.status >= 500) {
-          reportServerError(
-            new Error(`Sign-in service answered ${response.status}`),
-            `${request.method} ${url.pathname}`,
-          );
-        }
-
-        reply.code(response.status);
-
-        // Forward response headers except Set-Cookie,
-        // which must preserve multiple values.
-        for (const [key, value] of response.headers) {
-          if (key !== 'set-cookie') {
-            reply.header(key, value);
+          // Better Auth answers with 500 instead of throwing.
+          if (response.status >= 500) {
+            reportServerError(
+              new Error(`Sign-in service answered ${response.status}`),
+              `${request.method} ${url.pathname}`,
+            );
           }
-        }
 
-        const cookies = response.headers.getSetCookie();
+          reply.code(response.status);
 
-        if (cookies.length > 0) {
-          reply.header('set-cookie', cookies);
-        }
+          // Forward response headers except Set-Cookie,
+          // which must preserve multiple values.
+          for (const [key, value] of response.headers) {
+            if (key !== 'set-cookie') {
+              reply.header(key, value);
+            }
+          }
 
-        return reply.send(Buffer.from(await response.arrayBuffer()));
-      },
+          const cookies = response.headers.getSetCookie();
+
+          if (cookies.length > 0) {
+            reply.header('set-cookie', cookies);
+          }
+
+          return reply.send(Buffer.from(await response.arrayBuffer()));
+        },
+      });
     });
 
     // Database health check.

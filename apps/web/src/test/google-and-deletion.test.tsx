@@ -25,7 +25,7 @@ const origin = window.location.origin;
 
 beforeEach(() => {
   mocks.social.mockResolvedValue({ error: null });
-  mocks.options.mockResolvedValue({ google: true });
+  mocks.options.mockResolvedValue({ google: true, apple: false });
   mocks.remove.mockResolvedValue(undefined);
 });
 afterEach(() => {
@@ -52,8 +52,16 @@ describe('continue with Google', () => {
     });
   });
 
+  it('offers Apple too when the server has its keys', async () => {
+    mocks.options.mockResolvedValue({ google: true, apple: true });
+    await openSignIn('/login');
+    fireEvent.click(await screen.findByRole('button', { name: 'Continue with Apple' }));
+    expect(mocks.social).toHaveBeenCalledWith(expect.objectContaining({ provider: 'apple' }));
+    expect(screen.getByRole('button', { name: 'Continue with Google' })).toBeDisabled();
+  });
+
   it('is hidden when the server has no Google keys', async () => {
-    mocks.options.mockResolvedValue({ google: false });
+    mocks.options.mockResolvedValue({ google: false, apple: false });
     await openSignIn('/login');
     await screen.findByLabelText('Email address');
     await waitFor(() => expect(screen.queryByText('or')).toBeNull());
@@ -84,7 +92,7 @@ describe('delete account', () => {
   const confirm = () => screen.getAllByRole('button', { name: 'Delete account' }).at(-1)!;
 
   it('asks for the password and keeps the account when it is wrong', async () => {
-    mocks.check.mockResolvedValue({ needsPassword: true, needsSignIn: false });
+    mocks.check.mockResolvedValue({ needsPassword: true, needsSignIn: false, signIns: [] });
     mocks.remove.mockRejectedValueOnce(new Error('That is not your password. Try again.'));
     await openProfile();
     fireEvent.click(confirm());
@@ -103,7 +111,7 @@ describe('delete account', () => {
   });
 
   it('sends a Google account to sign in again first', async () => {
-    mocks.check.mockResolvedValue({ needsPassword: false, needsSignIn: true });
+    mocks.check.mockResolvedValue({ needsPassword: false, needsSignIn: true, signIns: ['google'] });
     await openProfile();
     fireEvent.click(confirm());
     fireEvent.click(await screen.findByRole('button', { name: 'Continue with Google' }));
@@ -117,7 +125,7 @@ describe('delete account', () => {
   });
 
   it('carries on after Google, but still asks', async () => {
-    mocks.check.mockResolvedValue({ needsPassword: false, needsSignIn: false });
+    mocks.check.mockResolvedValue({ needsPassword: false, needsSignIn: false, signIns: [] });
     await openProfile('/profile?delete=1');
     fireEvent.change(await screen.findByLabelText('Type “delete” to confirm'), {
       target: { value: 'delete' },

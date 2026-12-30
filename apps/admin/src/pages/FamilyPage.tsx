@@ -12,7 +12,11 @@ import { countOf, dayOf, nameOf } from './admin-text';
 import { LoadFailed } from './Parts';
 import { PurchaseList } from './PurchaseList';
 
-const SIGN_IN_NAMES: Record<string, string> = { credential: 'Password', google: 'Google' };
+const SIGN_IN_NAMES: Record<string, string> = {
+  credential: 'Password',
+  google: 'Google',
+  apple: 'Apple',
+};
 
 /** One account: what it has, and what the owner of the site can do about it. */
 export function FamilyPage() {

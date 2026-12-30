@@ -4,6 +4,7 @@ import { prismaAdapter } from 'better-auth/adapters/prisma';
 import { oneTimeToken } from 'better-auth/plugins/one-time-token';
 import { prisma } from '@aquarium/database';
 import { reportServerError } from './error-alerts.js';
+import { appleProvider } from './apple-sign-in.js';
 import { googleProvider } from './google-sign-in.js';
 import { verificationReturnUrl } from './verification-return-url.js';
 import { claimWaitingFish } from '../services/waiting-fish.service.js';
@@ -87,6 +88,7 @@ async function answerRepeatedSignUp(
 }
 
 const google = googleProvider();
+const apple = appleProvider();
 
 export const auth = betterAuth({
   baseURL: process.env.BETTER_AUTH_URL ?? 'http://localhost:3001',
@@ -111,15 +113,21 @@ export const auth = betterAuth({
     },
   },
 
-  socialProviders: google ? { google } : {},
+  socialProviders: { ...(google && { google }), ...(apple && { apple }) },
 
-  // Google's keys to someone's profile are used once, at sign-in, and never stored.
+  // The keys to someone's profile are used once, at sign-in, and not stored. Only Apple's
+  // refresh token is: it opens nothing, but Apple wants it back when the account is deleted.
   account: { updateAccountOnSignIn: false },
   databaseHooks: {
     account: {
       create: {
         before: async (account) => ({
-          data: { ...account, accessToken: null, refreshToken: null, idToken: null },
+          data: {
+            ...account,
+            accessToken: null,
+            refreshToken: account.providerId === 'apple' ? (account.refreshToken ?? null) : null,
+            idToken: null,
+          },
         }),
       },
     },
@@ -141,7 +149,7 @@ export const auth = betterAuth({
     },
     user: {
       create: {
-        // Google has confirmed the email already. Other sign-ups get this after confirming theirs.
+        // Google and Apple have confirmed the email already. Other sign-ups get this after confirming theirs.
         after: async (user) => {
           if (user.emailVerified) void welcome(user);
         },
@@ -149,7 +157,7 @@ export const auth = betterAuth({
     },
   },
 
-  // Where a Google sign-in that went wrong ends when nothing says where it began.
+  // Where a Google or Apple sign-in that went wrong ends when nothing says where it began.
   onAPIError: {
     errorURL: new URL('/login', process.env.WEB_APP_URL ?? 'http://localhost:5173').toString(),
   },

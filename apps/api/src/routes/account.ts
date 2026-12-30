@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 
+import { appleProvider } from '../lib/apple-sign-in.js';
 import { auth } from '../lib/auth.js';
 import { authHeaders, checkIdentity, isRightPassword } from '../lib/confirm-identity.js';
 import { googleProvider } from '../lib/google-sign-in.js';
@@ -14,12 +15,16 @@ export async function accountRoutes(app: FastifyInstance) {
   const api = app.withTypeProvider<ZodTypeProvider>();
 
   // Which ways to sign in the page can offer.
-  api.get('/api/sign-in-options', async () => ({ google: googleProvider() !== undefined }));
+  api.get('/api/sign-in-options', async () => ({
+    google: googleProvider() !== undefined,
+    apple: appleProvider() !== undefined,
+  }));
 
   api.get('/api/account/deletion', async (request, reply) => {
     const check = await checkIdentity(authHeaders(request));
     if (!check) return reply.code(401).send({ error: 'Unauthorized' });
-    return { needsPassword: check.needsPassword, needsSignIn: check.needsSignIn };
+    const { needsPassword, needsSignIn, signIns } = check;
+    return { needsPassword, needsSignIn, signIns };
   });
 
   api.post(

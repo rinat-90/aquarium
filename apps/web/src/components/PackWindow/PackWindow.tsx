@@ -6,12 +6,12 @@ import {
   decorationPicture,
 } from '../../features/aquarium-customization/decorationRegistry';
 import { AQUARIUM_THEMES } from '../../features/aquarium-customization/themeRegistry';
-import { googleProblem } from '../../lib/google-sign-in';
+import { signInProblem } from '../../lib/other-sign-ins';
 import type { PackReturn } from '../../lib/pack-trial';
 import { inPhoneApp } from '../../lib/phone-app';
 import { formatPrice, packPicture, packsApi, type PackAccess } from '../../lib/packs-api';
 import { ModelSprite } from '../AquariumWindow/FishSprite';
-import { GoogleButton } from '../GoogleButton/GoogleButton';
+import { SignInButtons } from '../SignInButtons/SignInButtons';
 import { Button } from '../ui/Button';
 import { Modal } from '../ui/Modal';
 import './PackWindow.css';
@@ -230,7 +230,7 @@ export function PackWindow({
   const proof = access?.proof ?? null;
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(() => googleProblem(cameBack?.error ?? null));
+  const [error, setError] = useState(() => signInProblem(cameBack?.error ?? null));
 
   // Asked anew each time, because a sign-in is good for a short while and one pack.
   useEffect(() => {
@@ -331,7 +331,7 @@ export function PackWindow({
         proof === 'password'
           ? `Enter your account password to get ${pack.name}.`
           : proof === 'sign-in'
-            ? `Sign in with Google again to get ${pack.name}.`
+            ? `Sign in again to get ${pack.name}.`
             : undefined
       }
       onClose={close}
@@ -341,7 +341,12 @@ export function PackWindow({
             Cancel
           </Button>
           {proof === 'sign-in' ? (
-            <GoogleButton returnTo={returnTo} errorPath={returnTo} onError={setError} />
+            <SignInButtons
+              names={access?.signIns ?? []}
+              returnTo={returnTo}
+              errorPath={returnTo}
+              onError={setError}
+            />
           ) : (
             <Button
               disabled={busy || proof === null || (proof === 'password' && !password)}

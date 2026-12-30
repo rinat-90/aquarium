@@ -4,7 +4,7 @@ import Stripe from 'stripe';
 import { z } from 'zod';
 import { prisma } from '@aquarium/database';
 import { auth } from '../lib/auth.js';
-import { authHeaders, hasPassword, isRightPassword } from '../lib/confirm-identity.js';
+import { authHeaders, hasPassword, isRightPassword, signInsOf } from '../lib/confirm-identity.js';
 import { reportServerError } from '../lib/error-alerts.js';
 import { createLimit, passwordLimit } from '../lib/rate-limit.js';
 import { payments } from '../lib/stripe.js';
@@ -18,7 +18,7 @@ import {
 import { findPack } from '../services/pack-catalog.service.js';
 import { addPack, hasShop, ownedPacks, removePack, shopFor } from '../services/pack.service.js';
 
-/** Without a password, coming straight from Google is the proof that this is a grown-up. */
+/** Without a password, coming straight from Google or Apple is the proof that this is a grown-up. */
 const JUST_SIGNED_IN_MS = 5 * 60 * 1000;
 
 const packParams = z.object({ id: z.string().min(1).max(100) });
@@ -80,16 +80,18 @@ export async function packRoutes(app: FastifyInstance) {
         hidden: { themes: [], species: [], decorations: [] },
         owned: [],
         proof: 'nothing' as const,
+        signIns: [],
         payments: false,
         paid: {},
       };
     }
-    const [shop, proof, paid] = await Promise.all([
+    const [shop, proof, paid, signIns] = await Promise.all([
       shopFor(person.user.id),
       proofNeeded(person),
       paidPacks(person.user.id),
+      signInsOf(person.user.id),
     ]);
-    return { open: true, ...shop, proof, payments: payments() !== null, paid };
+    return { open: true, ...shop, proof, signIns, payments: payments() !== null, paid };
   });
 
   api.post(

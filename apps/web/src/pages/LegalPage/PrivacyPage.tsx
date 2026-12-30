@@ -16,9 +16,11 @@ export function PrivacyPage() {
       <ul>
         <li>
           <strong>Your account:</strong> your name, email address and password. The password is
-          stored scrambled, so we cannot read it. If you sign in with Google, there is no password:
-          Google tells us your name, your email address and the number of your Google account, and
-          we keep those. We don&apos;t keep your Google photo and cannot see anything else there.
+          stored scrambled, so we cannot read it. If you sign in with Google or Apple, there is no
+          password: they tell us your name, your email address and the number of your account there,
+          and we keep those. Apple lets you hide your name and email address from us. We also keep a
+          key from Apple that we use only to end the sign-in when you delete your account. We
+          don&apos;t keep your Google photo and cannot see anything else at either.
         </li>
         <li>
           <strong>Your aquariums:</strong> their names and decorations, and when you last used them.
@@ -156,8 +158,8 @@ export function PrivacyPage() {
       </ul>
       <p>
         All three are US companies, and Stripe also has companies in other countries. If you choose
-        to sign in with Google, Google learns that you use Drawarium. We share data with no one
-        else, unless the law requires us to.
+        to sign in with Google or Apple, that company learns that you use Drawarium. We share data
+        with no one else, unless the law requires us to.
       </p>
 
       <h2>Deleting your data</h2>

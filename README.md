@@ -79,6 +79,15 @@ The admin is a service of its own: build it with `pnpm --filter @aquarium/admin 
 
 Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` for the API. Without them, the button is not shown. In the Google Cloud console, the client is a web application with one redirect address: `BETTER_AUTH_URL` followed by `/api/auth/callback/google`.
 
+## Sign in with Apple
+
+Set these for the API. Without them, the button is not shown.
+
+- `APPLE_SERVICES_ID`: the id of the website at Apple. Its return address is `BETTER_AUTH_URL` followed by `/api/auth/callback/apple`.
+- `APPLE_KEY_ID` and `APPLE_PRIVATE_KEY`: a key made for Sign in with Apple, and everything in its `.p8` file.
+
+The iPhone app is known by its bundle id, which must have Sign in with Apple turned on at Apple. When somebody deletes their account, the API also ends the sign-in at Apple.
+
 ## Error alerts
 
 The website, the TV page and the API report unexpected errors to the API at `/api/error-reports`. It removes emails, ids and typed text, groups equal errors, and writes them to the log.
@@ -99,7 +108,7 @@ The site's owner sees them in the admin. The owner is the account with the confi
 
 `apps/admin` is where the site's owner looks after the site: families, shared fish, payments, packs and visitor numbers. It is a site of its own, and the website has no admin pages. It uses the components, pictures and server of `apps/web`.
 
-- **Only the owner gets in**, with the email and password of their Drawarium account. An owner who signs in with Google gets a password at `/forgot-password` on the website. The API answers 404 to everyone else under `/api/admin`.
+- **Only the owner gets in**, with the email and password of their Drawarium account. An owner who signs in with Google or Apple gets a password at `/forgot-password` on the website. The API answers 404 to everyone else under `/api/admin`.
 - **The sign-ins are separate.** The website's server does not pass on requests under `/api/admin`, and the admin's server refuses requests from pages of other sites, the website included.
 
 - **Families:** find an account, block it or delete it. Blocking deletes nothing except the TV pairings: it signs the family out, stops new sign-ins, and pauses their shared links and guest codes. Deleting asks for the owner's password.

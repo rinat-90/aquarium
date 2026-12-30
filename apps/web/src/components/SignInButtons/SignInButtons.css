@@ -1,0 +1,10 @@
+.sign-in-buttons {
+  display: grid;
+  gap: 12px;
+}
+/* Apple allows only its black or white button, and black is lost on this background. */
+.ui-button.sign-in-apple,
+.ui-button.sign-in-apple:hover:not(:disabled) {
+  background: #fff;
+  color: #000;
+}
