@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 
 import { fishApi } from '../../lib/aquarium-api';
 import { mapApiFish } from '../../lib/mapApiFish';
+import { inPhoneApp, shareLinkInApp } from '../../lib/phone-app';
 import { reportError } from '../../lib/report-error';
 import { shareApi, shareLink } from '../../lib/share-api';
 import { shareOrDownload } from '../../lib/share-file';
@@ -99,6 +100,7 @@ export function ShareFishDialog({ fishId, name, onClose }: Props) {
 
   async function sendLink(link: string) {
     try {
+      if (inPhoneApp()) return await shareLinkInApp(`Meet ${name}`, link);
       await navigator.share({ title: `Meet ${name}`, url: link });
     } catch (reason) {
       // Closing the share sheet is not a problem.
@@ -113,7 +115,7 @@ export function ShareFishDialog({ fishId, name, onClose }: Props) {
     }, `The ${kind} wasn't saved. Try again.`);
 
   const link = code && shareLink(code);
-  const canSend = typeof navigator.share === 'function';
+  const canSend = inPhoneApp() || typeof navigator.share === 'function';
 
   return (
     <Modal open size="small" title={`Share ${name}`} onClose={onClose}>

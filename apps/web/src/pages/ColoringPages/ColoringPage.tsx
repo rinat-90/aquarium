@@ -5,6 +5,7 @@ import {
   findFishTemplate,
   getFishTemplateAssets,
 } from '../../lib/image-processing/fishTemplateRegistry';
+import { inPhoneApp, printInApp, saveInApp } from '../../lib/phone-app';
 import { countPrint } from '../../lib/visit-counts';
 import { ErrorPage } from '../ErrorPage/ErrorPage';
 import { ColoringLayout } from './ColoringLayout';
@@ -15,6 +16,8 @@ export function ColoringPage() {
   const page = findFishTemplate(useParams().id);
   if (!page) return <ErrorPage notFound />;
   const title = `${page.name} coloring page`;
+  const { pdf } = getFishTemplateAssets(page.id);
+  const pdfName = `drawarium-${page.id}.pdf`;
 
   return (
     <ColoringLayout title={title}>
@@ -27,16 +30,22 @@ export function ColoringPage() {
             <Button
               onClick={() => {
                 countPrint();
-                window.print();
+                if (inPhoneApp()) void printInApp(pdf).catch(() => undefined);
+                else window.print();
               }}
             >
               Print it
             </Button>
             <a
               className="ui-button ui-button--secondary"
-              href={getFishTemplateAssets(page.id).pdf}
-              download={`drawarium-${page.id}.pdf`}
-              onClick={countPrint}
+              href={pdf}
+              download={pdfName}
+              onClick={(event) => {
+                countPrint();
+                if (!inPhoneApp()) return;
+                event.preventDefault();
+                void saveInApp(pdf, pdfName).catch(() => undefined);
+              }}
             >
               <Icon name="download" />
               Download PDF

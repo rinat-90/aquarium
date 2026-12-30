@@ -8,6 +8,7 @@ import {
 import { AQUARIUM_THEMES } from '../../features/aquarium-customization/themeRegistry';
 import { googleProblem } from '../../lib/google-sign-in';
 import type { PackReturn } from '../../lib/pack-trial';
+import { inPhoneApp } from '../../lib/phone-app';
 import { formatPrice, packPicture, packsApi, type PackAccess } from '../../lib/packs-api';
 import { ModelSprite } from '../AquariumWindow/FishSprite';
 import { GoogleButton } from '../GoogleButton/GoogleButton';
@@ -218,8 +219,10 @@ export function PackWindow({
   cameBack = null,
   onGot,
   onClose,
-  lookOnly = false,
+  lookOnly: isOwned = false,
 }: Props) {
+  // The stores want what is sold in an app to go through them, which it can't yet.
+  const lookOnly = isOwned || inPhoneApp();
   const [confirming, setConfirming] = useState(
     !lookOnly && cameBack !== null && !cameBack.error && !cameBack.checkout,
   );

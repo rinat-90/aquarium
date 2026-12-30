@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router';
 import { AQUARIUM_CAPACITY, createFish } from '../../lib/create-fish';
 import { FISH_NAME_MAX_LENGTH } from '../../lib/fish-name';
 import { fishApi } from '../../lib/aquarium-api';
+import { inPhoneApp, takePhotoInApp } from '../../lib/phone-app';
 import { reportError } from '../../lib/report-error';
 
 import { cutOutDrawing } from '../../lib/image-processing/cutOutDrawing';
@@ -159,6 +160,16 @@ export function ScanPaperFish({ aquariumId, onSaved, onFish, page = null }: Scan
     void processPhoto(file);
   };
 
+  // The app has the phone's own camera, with its focus and flash.
+  const takePhoto = async () => {
+    try {
+      const photo = await takePhotoInApp();
+      if (photo) await processPhoto(photo);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "The camera didn't open. Choose a photo.");
+    }
+  };
+
   const handleAddToAquarium = async () => {
     if (!processedImage || savingRef.current || isProcessing) {
       return;
@@ -300,7 +311,7 @@ export function ScanPaperFish({ aquariumId, onSaved, onFish, page = null }: Scan
                   </p>
                 )}
                 <Button
-                  onClick={() => setCameraOpen(true)}
+                  onClick={() => (inPhoneApp() ? void takePhoto() : setCameraOpen(true))}
                   disabled={(scanMode === 'template' && !selectedTemplate) || busy}
                 >
                   <Icon name="camera" />

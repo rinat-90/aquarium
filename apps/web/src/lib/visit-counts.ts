@@ -1,3 +1,4 @@
+import { inPhoneApp } from './phone-app';
 import { wasSignedIn } from './signed-in-hint';
 
 const SOURCES = ['home', 'shared', 'coloring', 'printed', 'guest', 'other'] as const;
@@ -5,7 +6,7 @@ type Source = (typeof SOURCES)[number];
 type Step = 'visit' | 'fish' | 'account';
 
 /**
- * Which part of the site brought somebody here. Null for a TV, the iPhone app and
+ * Which part of the site brought somebody here. Null for a TV and
  * the pages that open from our own emails, which bring nobody new.
  */
 export function visitSource(pathname: string): Source | null {
@@ -71,7 +72,7 @@ const returnedFromGoogle = () => new URLSearchParams(window.location.search).has
 
 /** Counts somebody new opening the site. People with an account here are not news. */
 export function countVisit(): void {
-  if (navigator.webdriver) return;
+  if (navigator.webdriver || inPhoneApp()) return;
   countNewGoogleAccount();
   if (wasSignedIn() || !arrivedFromOutside() || returnedFromGoogle()) return;
   // A browser may load a page in advance that nobody ends up opening.

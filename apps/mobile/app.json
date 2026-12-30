@@ -3,29 +3,55 @@
     "name": "Drawarium",
     "slug": "finny",
     "version": "1.0.0",
-    "orientation": "portrait",
-    "userInterfaceStyle": "light",
+    "platforms": ["ios", "android"],
+    "orientation": "default",
+    "userInterfaceStyle": "dark",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.ribroff.finny",
+      "appleTeamId": "CT74URJQTW",
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false,
-        "UISupportedInterfaceOrientations": ["UIInterfaceOrientationPortrait"]
-      },
-      "appleTeamId": "CT74URJQTW"
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
-      "predictiveBackGestureEnabled": false
+      "package": "app.drawarium",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon-android.png",
+        "backgroundColor": "#1c5a78"
+      },
+      "permissions": ["android.permission.CAMERA"],
+      "blockedPermissions": ["android.permission.RECORD_AUDIO"]
     },
-    "web": {
-      "favicon": "./assets/favicon.png"
-    },
-    "plugins": ["expo-secure-store"],
+    "plugins": [
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Take a picture of a drawing to bring it to life, or scan the code on your TV.",
+          "photosPermission": "Choose a picture of a drawing to bring it to life.",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash.png",
+          "imageWidth": 180,
+          "backgroundColor": "#0c222c"
+        }
+      ],
+      "expo-status-bar",
+      "expo-web-browser",
+      "expo-sharing"
+    ],
     "extra": {
       "eas": {
         "projectId": "22200a7a-8358-4c9d-bd93-20f84f80355f"
       }
     },
-    "owner": "ribroff"
+    "owner": "ribroff",
+    "scheme": "drawarium",
+    "icon": "./assets/icon.png",
+    "backgroundColor": "#0c222c"
   }
 }

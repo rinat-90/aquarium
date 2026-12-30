@@ -46,6 +46,9 @@ jobs:
       - name: Typecheck API
         run: pnpm --filter @aquarium/api typecheck
 
+      - name: Typecheck phone app
+        run: pnpm --filter @aquarium/mobile typecheck
+
       - name: Run unit tests
         run: pnpm test
 

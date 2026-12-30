@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { authClient } from '../../lib/auth-client';
+import { googleProblem } from '../../lib/google-sign-in';
+import { googleSignInInApp, inPhoneApp } from '../../lib/phone-app';
 import { newAccountAddress } from '../../lib/visit-counts';
 import { Button } from '../ui/Button';
 
@@ -50,6 +52,7 @@ export function GoogleButton({ returnTo, errorPath, email, onError }: GoogleButt
   async function signIn() {
     setLeaving(true);
     onError('');
+    if (inPhoneApp()) return signInWithApp();
     const returnUrl = `${window.location.origin}${returnTo}`;
     try {
       // On success the browser leaves for Google.
@@ -65,6 +68,21 @@ export function GoogleButton({ returnTo, errorPath, email, onError }: GoogleButt
       // Told below.
     }
     onError('Could not open Google. Please try again.');
+    setLeaving(false);
+  }
+
+  async function signInWithApp() {
+    try {
+      const problem = await googleSignInInApp(email);
+      if (!problem) {
+        // Opened anew, so that every part of the page knows who is signed in.
+        window.location.assign(returnTo);
+        return;
+      }
+      onError(googleProblem(problem));
+    } catch {
+      onError('Could not open Google. Please try again.');
+    }
     setLeaving(false);
   }
 

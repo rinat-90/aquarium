@@ -161,3 +161,8 @@
     padding: 8px 14px;
   }
 }
+
+/* The phone app has its own tabs in the same place. */
+.in-phone-app .app-tabs {
+  display: none;
+}

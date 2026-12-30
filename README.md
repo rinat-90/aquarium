@@ -9,7 +9,7 @@ Drawarium is a family aquarium filled with the fish you make. Draw one on screen
 ## What it does
 
 - **Scan:** finds the fish in a photo and removes the paper around it. White details inside the outline, such as eyes, stay.
-- **Draw:** create a fish in the browser. An iPhone app is in progress in `apps/mobile`.
+- **Draw:** create a fish in the browser. An app for iPhone, iPad and Android is in progress in `apps/mobile`.
 - **Swim:** a 3D tank in Three.js. Fish cruise, idle, turn and chase food.
 - **Introduce:** a new fish drops in from the surface and swims up to the glass, while the TV shows its name and who drew it.
 - **Play:** the phone is a remote for the TV. Tap the water to drop food in the same place, or tap a fish: shy ones dart away, brave ones swim up to the glass.
@@ -21,16 +21,16 @@ Drawarium is a family aquarium filled with the fish you make. Draw one on screen
 
 ## How it is built
 
-| Part                       | Technology                                      |
-| -------------------------- | ----------------------------------------------- |
-| `apps/web`                 | React, Vite, Three.js                           |
-| `apps/admin`               | The owner's admin, a site of its own            |
-| `apps/api`                 | Fastify, Socket.IO, Better Auth                 |
-| `apps/mobile`              | Expo, React Native (in progress)                |
-| `packages/database`        | PostgreSQL, Prisma                              |
-| `packages/aquarium-engine` | How fish move, separate from how they are drawn |
-| `packages/drawing`         | Shared drawing tools                            |
-| `packages/types`           | Shared types                                    |
+| Part                       | Technology                                       |
+| -------------------------- | ------------------------------------------------ |
+| `apps/web`                 | React, Vite, Three.js                            |
+| `apps/admin`               | The owner's admin, a site of its own             |
+| `apps/api`                 | Fastify, Socket.IO, Better Auth                  |
+| `apps/mobile`              | Expo, React Native: the site plus phone features |
+| `packages/database`        | PostgreSQL, Prisma                               |
+| `packages/aquarium-engine` | How fish move, separate from how they are drawn  |
+| `packages/drawing`         | Shared drawing tools                             |
+| `packages/types`           | Shared types                                     |
 
 ### Decisions worth knowing
 
@@ -137,3 +137,14 @@ pnpm build
 ```
 
 GitHub Actions checks formatting, types, unit tests and the builds of the website and the admin on every pull request.
+
+## The phone and tablet app
+
+`apps/mobile` shows the site in its own window and adds what a phone does better: tabs, the camera, sharing, printing, and Google sign-in through the phone's browser. The site and the app talk through `apps/web/src/lib/phone-app.ts` and `apps/mobile/src/bridge.ts`.
+
+```bash
+cd apps/mobile
+EXPO_PUBLIC_SITE_URL=http://localhost:5173 pnpm ios
+```
+
+Without `EXPO_PUBLIC_SITE_URL` the app opens drawarium.app. Expo makes the `ios` and `android` folders from `app.json`, so they are not in the repository.

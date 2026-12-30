@@ -1,5 +1,7 @@
 import { useSyncExternalStore } from 'react';
 
+import { inPhoneApp } from './phone-app';
+
 /** Chrome and other Android browsers send this when the site can be installed. */
 type InstallPromptEvent = Event & { prompt: () => Promise<unknown> };
 
@@ -33,7 +35,7 @@ function isAppleTouchDevice(): boolean {
 }
 
 function installWay(): InstallWay {
-  if (isInstalled()) return null;
+  if (inPhoneApp() || isInstalled()) return null;
   if (androidPrompt) return 'one-tap';
   return isAppleTouchDevice() ? 'by-hand' : null;
 }
