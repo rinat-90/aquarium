@@ -1,6 +1,10 @@
-const RELOADED_AT = 'drawarium-reloaded-at';
-/** A second failure this soon means that reloading does not help. */
-const RETRY_AFTER_MS = 60_000;
+const RELOADS = 'drawarium-reloads';
+/** How long to wait before each reload. A weak connection may need more than one. */
+const WAIT_MS = [0, 2_000, 5_000];
+/** A failure this long after the last reload is a new problem. */
+const FORGET_AFTER_MS = 60_000;
+
+let reloading = false;
 
 /** The code of a page could not be loaded. Every browser words it differently. */
 function isMissingPageCode(error: unknown): boolean {
@@ -14,23 +18,31 @@ function isMissingPageCode(error: unknown): boolean {
 
 /**
  * Each release replaces the built files, so a page opened before it can no longer
- * load the others. Reloading brings the new version. Returns false when the error
- * is something else or a reload has just been tried.
+ * load the others. A weak connection can lose a file too, and Firefox does not ask
+ * for it again on the same page. Reloading helps in both cases. Returns false when
+ * the error is something else or reloading has not helped.
  */
-export function reloadForNewVersion(
+export function reloadForMissingCode(
   error: unknown,
   reload: () => void = () => window.location.reload(),
 ): boolean {
   if (!isMissingPageCode(error) || !navigator.onLine) return false;
+  // Other parts of the page can fail while it waits.
+  if (reloading) return true;
+  let wait: number | undefined;
   try {
-    const last = Number(sessionStorage.getItem(RELOADED_AT) ?? 0);
-    if (Date.now() - last < RETRY_AFTER_MS) return false;
-    sessionStorage.setItem(RELOADED_AT, String(Date.now()));
+    const [count = 0, last = 0] = (sessionStorage.getItem(RELOADS) ?? '').split(' ').map(Number);
+    const tried = Date.now() - last < FORGET_AFTER_MS ? count : 0;
+    wait = WAIT_MS[tried];
+    if (wait === undefined) return false;
+    sessionStorage.setItem(RELOADS, `${tried + 1} ${Date.now() + wait}`);
   } catch {
     // Without a record of the last reload, the page could reload forever.
     return false;
   }
-  reload();
+  reloading = true;
+  if (wait) setTimeout(reload, wait);
+  else reload();
   return true;
 }
 
