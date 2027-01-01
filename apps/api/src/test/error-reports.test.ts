@@ -99,6 +99,49 @@ describe('error alerts', () => {
     expect(send.mock.calls[1]![0].text).toContain('Times: 2');
   });
 
+  it.each([
+    'THREE.WebGLRenderer: Error creating WebGL context.',
+    'error loading dynamically imported module',
+    '[object Event]',
+  ])('only logs a single "%s" on the website, but emails it from a TV', async (message) => {
+    const { alerts, send, log } = setup();
+    alerts.report(problem(message));
+    await vi.advanceTimersByTimeAsync(COLLECT_MS);
+    expect(log).toHaveBeenCalledOnce();
+    expect(send).not.toHaveBeenCalled();
+    alerts.report({ ...problem(message), source: 'tv' });
+    await vi.advanceTimersByTimeAsync(COLLECT_MS);
+    expect(send).toHaveBeenCalledOnce();
+  });
+
+  it('emails a lost file when it happens three times within a day', async () => {
+    const { alerts, send } = setup();
+    const lost = problem('error loading dynamically imported module');
+    alerts.report(lost);
+    alerts.report(lost);
+    await vi.advanceTimersByTimeAsync(DAY);
+    alerts.report(lost);
+    alerts.report(lost);
+    await vi.advanceTimersByTimeAsync(COLLECT_MS);
+    expect(send).not.toHaveBeenCalled();
+    alerts.report(lost);
+    await vi.advanceTimersByTimeAsync(COLLECT_MS);
+    expect(send).toHaveBeenCalledOnce();
+    expect(send.mock.calls[0]![0].text).toContain('Times: 3');
+  });
+
+  it('never emails about a browser without 3D graphics on the website', async () => {
+    const { alerts, send } = setup();
+    for (let i = 0; i < 20; i++) alerts.report(problem('Error creating WebGL context.'));
+    alerts.report({
+      source: 'web',
+      name: 'AppDidNotStart',
+      message: 'This browser is too old to run the app',
+    });
+    await vi.advanceTimersByTimeAsync(COLLECT_MS);
+    expect(send).not.toHaveBeenCalled();
+  });
+
   it('still emails server errors after a flood of browser reports', async () => {
     const { alerts, send } = setup();
     for (const letter of 'abcdefghijklmnop') {

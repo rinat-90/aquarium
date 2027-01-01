@@ -22,6 +22,10 @@ type Problem = {
   version: string;
   /** Times seen since the last email about it. */
   count: number;
+  /** When counting started. */
+  since: number;
+  /** How many times it must be seen within a day to be worth an email. */
+  needed: number;
   /** When it was last emailed, or null while its first email waits. */
   emailedAt: number | null;
 };
@@ -54,6 +58,21 @@ const SOURCE_NAMES: Record<ErrorSource, string> = {
   app: 'iPhone app',
 };
 
+/** The visitor's browser has no 3D graphics or is too old. Mostly robots, and nothing to fix. */
+const VISITORS_BROWSER =
+  /Error creating WebGL context|^AppDidNotStart: This browser is too old to run the app$/;
+/** A file did not arrive. Once is a weak connection, several times may be a broken release. */
+const LOST_FILE =
+  /dynamically imported module|Importing a module script failed|Unable to preload CSS|\[object Event\]$/i;
+const LOST_FILE_TIMES = 3;
+
+/** A TV always counts, since families buy one to show the aquarium. */
+function timesNeeded(source: ErrorSource, title: string): number {
+  if (source !== 'web') return 1;
+  if (VISITORS_BROWSER.test(title)) return Infinity;
+  return LOST_FILE.test(title) ? LOST_FILE_TIMES : 1;
+}
+
 function describe(problem: Problem): string {
   return [
     `${SOURCE_NAMES[problem.source]}: ${problem.title}`,
@@ -65,7 +84,7 @@ function describe(problem: Problem): string {
   ].join('\n');
 }
 
-/** Groups equal errors and emails each new one to the owner, without personal data. */
+/** Groups equal errors and emails those worth a look to the owner, without personal data. */
 export function createErrorAlerts({ send, log, now = Date.now }: Options) {
   const problems = new Map<string, Problem>();
   const lanes = {
@@ -79,7 +98,7 @@ export function createErrorAlerts({ send, log, now = Date.now }: Options) {
     return [...problems.values()].filter(
       (item) =>
         laneOf(item.source) === lane &&
-        item.count > 0 &&
+        item.count >= item.needed &&
         (item.emailedAt === null || now() - item.emailedAt >= REPEAT_MS),
     );
   }
@@ -150,8 +169,18 @@ export function createErrorAlerts({ send, log, now = Date.now }: Options) {
       let problem = problems.get(key);
       if (!problem) {
         if (problems.size >= MAX_PROBLEMS) problems.delete(problems.keys().next().value!);
-        problem = { ...details, count: 0, emailedAt: null };
+        problem = {
+          ...details,
+          count: 0,
+          since: now(),
+          needed: timesNeeded(report.source, title),
+          emailedAt: null,
+        };
         problems.set(key, problem);
+      }
+      if (problem.needed > 1 && now() - problem.since >= DAY) {
+        problem.count = 0;
+        problem.since = now();
       }
       problem.count += 1;
 
