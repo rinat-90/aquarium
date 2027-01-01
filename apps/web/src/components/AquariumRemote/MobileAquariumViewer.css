@@ -48,3 +48,11 @@
   /* A finger on the hint still reaches the water. */
   pointer-events: none;
 }
+.mobile-aquarium-viewer__hint span {
+  display: block;
+}
+@media (orientation: landscape) {
+  .mobile-aquarium-viewer__hint span {
+    display: none;
+  }
+}

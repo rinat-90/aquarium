@@ -14,6 +14,7 @@ import {
 } from '../../features/aquarium-customization/types';
 import type { DecorationPlace } from '../../features/aquarium-customization/decorationPlace';
 import { useAquarium } from '../../hooks/useAquarium';
+import { useIsPhone } from '../../hooks/useIsPhone';
 import { useUnsavedChanges } from '../../hooks/useUnsavedChanges';
 import { ErrorPage } from '../ErrorPage/ErrorPage';
 import { AquariumHUD } from '../../components/AquariumHUD/AquariumHUD';
@@ -221,18 +222,7 @@ export function AquariumPage() {
     setSearchParams(next, { replace: true });
   }, [searchParams, setSearchParams]);
 
-  const [isMobile, setIsMobile] = useState(() => window.matchMedia('(max-width: 767px)').matches);
-
-  useEffect(() => {
-    const media = window.matchMedia('(max-width: 767px)');
-
-    const update = () => setIsMobile(media.matches);
-
-    update();
-    media.addEventListener('change', update);
-
-    return () => media.removeEventListener('change', update);
-  }, []);
+  const isMobile = useIsPhone();
 
   const evening = aquarium?.eveningMode;
   const [ownSound, setOwnSound] = useOwnSound();
