@@ -7,9 +7,13 @@ import type { AquariumTouch, AquariumViewHandle } from '../../types/aquarium-tou
 import type { CreatedFish } from '../../types/fish';
 import type { AquariumCustomization } from '../../features/aquarium-customization/types';
 
+import { tellAppLandscape } from '../../lib/phone-app';
 import { Icon } from '../ui/Icon';
 import { SceneSkeleton } from '../skeletons/PageSkeletons';
 import './MobileAquariumViewer.css';
+
+/** TypeScript leaves it out, because Safari has none. */
+type TurnableScreen = ScreenOrientation & { lock?: (to: 'landscape') => Promise<void> };
 
 type Props = {
   /** The aquarium and its fish are not here yet. */
@@ -53,14 +57,17 @@ export function MobileAquariumViewer({
     // everything outside it, such as the first-fish celebration.
     const element = document.documentElement;
 
-    // Fullscreen isn't supported in every mobile browser.
-    if (element.requestFullscreen) {
-      void element.requestFullscreen().catch(() => {
-        // Manual landscape mode still works.
-      });
-    }
+    // An aquarium is wide. The app turns the picture itself, and Android's browsers
+    // allow it in fullscreen. On an iPhone's browser the hint asks to turn the phone.
+    tellAppLandscape(true);
+    void element
+      .requestFullscreen?.()
+      .then(() => (screen.orientation as TurnableScreen).lock?.('landscape'))
+      .catch(() => undefined);
 
     return () => {
+      tellAppLandscape(false);
+      // Leaving fullscreen also lets the screen turn back.
       if (document.fullscreenElement === element) {
         void document.exitFullscreen().catch(() => {});
       }
@@ -110,6 +117,7 @@ export function MobileAquariumViewer({
         <p className="mobile-aquarium-viewer__hint">
           {/* One text, so that it also changes on a page translated by the browser. */}
           {`Tap the water to feed. Tap a fish to say hello.${onTv ? ' Your TV shows it too.' : ''}`}
+          <span>Turn your phone sideways to see more.</span>
         </p>
       )}
     </div>

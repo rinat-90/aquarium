@@ -19,6 +19,7 @@ import { APP_NAME, COLORS, SITE } from './src/config';
 import { BackBar } from './src/BackBar';
 import { NoConnection } from './src/NoConnection';
 import { TabBar } from './src/TabBar';
+import { useTurnedScreen } from './src/useTurnedScreen';
 import { isTab, WIDEST_WITH_TABS } from './src/tabs';
 
 /** The page says when it is ready. Without that, the app still opens after this long. */
@@ -48,10 +49,14 @@ function Site() {
   const keyboardOpen = useKeyboardOpen();
   const [path, setPath] = useState('/');
   const [hasTabs, setHasTabs] = useState(false);
+  // An aquarium that fills the screen, without the edges that other pages keep free.
+  const [landscape, setLandscape] = useState(false);
   const [offline, setOffline] = useState(false);
   // Android can close the page to save memory. A new window is the only way back.
   const [windowNumber, setWindowNumber] = useState(0);
   const currentWindow = useRef(0);
+
+  useTurnedScreen(landscape);
 
   useEffect(() => {
     const timer = setTimeout(hideSplash, LONGEST_SPLASH_MS);
@@ -81,6 +86,8 @@ function Site() {
       hideSplash();
     } else if (message.type === 'tabs') {
       setHasTabs(message.shown);
+    } else if (message.type === 'landscape') {
+      setLandscape(message.on);
     } else {
       const { id } = message;
       try {
@@ -105,6 +112,7 @@ function Site() {
   const openAgain = () => {
     setOffline(false);
     setHasTabs(false);
+    setLandscape(false);
     currentWindow.current += 1;
     setWindowNumber(currentWindow.current);
   };
@@ -115,10 +123,14 @@ function Site() {
     <View
       style={[
         styles.app,
-        { paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right },
+        !landscape && {
+          paddingTop: insets.top,
+          paddingLeft: insets.left,
+          paddingRight: insets.right,
+        },
       ]}
     >
-      <StatusBar style="light" />
+      <StatusBar style="light" hidden={landscape} />
       {!offline && needsBackButton(path) && <BackBar onBack={() => web.current?.goBack()} />}
       <KeyboardAvoidingView
         style={styles.page}
@@ -140,11 +152,15 @@ function Site() {
           }}
           originWhitelist={['*']}
           setSupportMultipleWindows={false}
-          onLoadStart={() => setHasTabs(false)}
+          onLoadStart={() => {
+            setHasTabs(false);
+            setLandscape(false);
+          }}
           onError={() => {
             // A window that was just replaced can still report its failure.
             if (windowNumber !== currentWindow.current) return;
             setOffline(true);
+            setLandscape(false);
             hideSplash();
           }}
           renderError={() => <View style={styles.app} />}
@@ -169,7 +185,7 @@ function Site() {
           onOpen={(next) => tellPage({ type: 'go', path: next })}
         />
       ) : (
-        <View style={{ height: keyboardOpen ? 0 : insets.bottom }} />
+        <View style={{ height: keyboardOpen || landscape ? 0 : insets.bottom }} />
       )}
     </View>
   );

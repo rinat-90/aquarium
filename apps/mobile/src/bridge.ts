@@ -25,7 +25,10 @@ export type Request =
   | { type: 'save'; url: string; name: string };
 
 export type Message =
-  { type: 'page'; path: string } | { type: 'tabs'; shown: boolean } | (Request & { id: string });
+  | { type: 'page'; path: string }
+  | { type: 'tabs'; shown: boolean }
+  | { type: 'landscape'; on: boolean }
+  | (Request & { id: string });
 
 const SIGNED_IN = 'drawarium://signed-in';
 /** Plenty for cutting out a drawing, and light enough for an old phone. */

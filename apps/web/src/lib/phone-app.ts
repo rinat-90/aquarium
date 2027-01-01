@@ -46,6 +46,9 @@ function ask<T>(request: Request): Promise<T> {
 export const tellAppPage = (path: string) => send({ type: 'page', path });
 export const tellAppTabs = (shown: boolean) => send({ type: 'tabs', shown });
 
+/** An aquarium fills the whole screen of a phone, which the app then turns on its side. */
+export const tellAppLandscape = (on: boolean) => send({ type: 'landscape', on });
+
 /** Somebody pressed a tab of the app. */
 export function onAppTab(open: (path: string) => void) {
   window.addEventListener(EVENT, (event) => {

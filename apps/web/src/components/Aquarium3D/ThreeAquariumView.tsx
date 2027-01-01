@@ -1533,7 +1533,9 @@ export function ThreeAquariumView({
       renderer.setSize(width, height);
     };
 
-    window.addEventListener('resize', handleResize);
+    // Not the window's own event: an iPhone sends that before the page has its new size.
+    const sizeWatcher = new ResizeObserver(handleResize);
+    sizeWatcher.observe(container);
 
     /*
      * Cleanup
@@ -1548,7 +1550,7 @@ export function ThreeAquariumView({
 
       cancelAnimationFrame(animationFrame);
 
-      window.removeEventListener('resize', handleResize);
+      sizeWatcher.disconnect();
 
       container.removeEventListener('pointerdown', handlePointerDown, true);
       container.removeEventListener('pointermove', handleDecorationPointerMove, true);
